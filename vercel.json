@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/commencer",
+      "destination": "/commencer/index.html"
+    },
+    {
       "source": "/api/rdv-balance-cron",
       "destination": "/api/rdv-config?rdvBalanceAction=cron"
     },

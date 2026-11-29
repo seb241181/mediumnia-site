@@ -30,7 +30,9 @@ export function trackMediumiaMetric(eventName, source = 'unknown') {
 
   let campaign = null
   try { if (typeof window !== 'undefined') campaign = readQuizCampaign(window.location.href, window.sessionStorage) } catch { /* storage unavailable */ }
-  sendMetric(event, quizMetricSource(event, eventSource, campaign))
+  const taggedSource = quizMetricSource(event, eventSource, campaign)
+  if (taggedSource === eventSource) sendMetric(event, eventSource)
+  else sendMetric(event, taggedSource)
   if (attribution && event !== 'story_visit' && event !== 'story_attributed') {
     sendMetric('story_attributed', `${attribution}:${event}`)
   }

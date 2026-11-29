@@ -194,7 +194,8 @@ export default function DailyPayments({ practitionerId, session, onSaved }) {
   // Payments recorded elsewhere (agenda button, "Ajouter un encaissement") refresh the day.
   useEffect(() => {
     window.addEventListener('mediumia:finance-saved', load)
-    return () => window.removeEventListener('mediumia:finance-saved', load)
+    window.addEventListener('focus', load)
+    return () => { window.removeEventListener('mediumia:finance-saved', load); window.removeEventListener('focus', load) }
   }, [load])
 
   useEffect(() => {
@@ -211,7 +212,9 @@ export default function DailyPayments({ practitionerId, session, onSaved }) {
   }, [practitionerId, session, day, nonce])
 
   const dayLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${day}T12:00:00`))
-  const collected = data?.collected
+  // Ne jamais afficher les rendez-vous de la veille sous la date du jour.
+  const dayData = data?.day === day ? data : null
+  const collected = dayData?.collected
   const methodRows = collected ? Object.entries(collected.by_method).filter(([, v]) => v.count > 0) : []
 
   return (
@@ -225,20 +228,22 @@ export default function DailyPayments({ practitionerId, session, onSaved }) {
           <button type="button" onClick={() => setDay(d => shiftDay(d, -1))} aria-label="Jour précédent" className="h-10 w-10 rounded-lg border border-gold/25 bg-white/70 text-deep">‹</button>
           <input type="date" value={day} onChange={e => e.target.value && setDay(e.target.value)} className="rounded-lg border border-gold/25 bg-white/80 px-2 py-2 font-georgia text-xs text-deep" />
           <button type="button" onClick={() => setDay(d => shiftDay(d, 1))} aria-label="Jour suivant" className="h-10 w-10 rounded-lg border border-gold/25 bg-white/70 text-deep">›</button>
+          <button type="button" onClick={load} className="rounded-lg px-2 py-2 font-georgia text-xs text-deep">Actualiser</button>
           {day !== todayValue() && <button type="button" onClick={() => setDay(todayValue())} className="rounded-lg px-2 py-2 font-georgia text-xs text-gold">Aujourd’hui</button>}
         </div>
       </div>
 
-      {loading && !data && <p className="mt-4 font-georgia text-xs text-mist">Chargement des rendez-vous du jour…</p>}
+      {loading && !dayData && <p className="mt-4 font-georgia text-xs text-mist">Chargement des rendez-vous du jour…</p>}
       {error && <p role="alert" className="mt-4 font-georgia text-xs text-red-700">Caisse indisponible pour le moment ({error}).</p>}
 
-      {data && (
+      {dayData && (
         <>
-          {data.bookings.length === 0
+          <p className="mt-3 font-georgia text-xs text-mist">{dayData.bookings.length} rendez-vous MediumIA non annulé(s) · du matin au soir · réglés ou non. Les événements Google seuls sont visibles dans l’agenda.</p>
+          {dayData.bookings.length === 0
             ? <p className="mt-4 rounded-xl border border-dashed border-gold/25 px-4 py-6 text-center font-georgia text-sm text-mist">Aucun rendez-vous ce jour-là.</p>
             : (
               <ul className="mt-4 space-y-3">
-                {data.bookings.map(b => (
+                {dayData.bookings.map(b => (
                   <BookingRow key={`${b.id}-${b.remaining_cents}`} booking={b} practitionerId={practitionerId} session={session} onSaved={() => { window.dispatchEvent(new CustomEvent('mediumia:finance-saved')); onSaved?.() }} />
                 ))}
               </ul>
@@ -278,8 +283,8 @@ export default function DailyPayments({ practitionerId, session, onSaved }) {
                   </table>
                 </div>
               )}
-            {data.remaining_cents > 0 && (
-              <p className="mt-3 font-georgia text-xs text-deep">Reste à encaisser sur les RDV du jour : <strong>{money(data.remaining_cents)}</strong></p>
+            {dayData.remaining_cents > 0 && (
+              <p className="mt-3 font-georgia text-xs text-deep">Reste à encaisser sur les RDV du jour : <strong>{money(dayData.remaining_cents)}</strong></p>
             )}
             <p className="mt-2 font-georgia text-[10px] leading-relaxed text-mist/75">
               Chaque règlement est enregistré dans la comptabilité du mois avec son HT et sa TVA (taux de la prestation) et figure dans l’export CSV.

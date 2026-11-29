@@ -53,6 +53,9 @@ export default function ManualPaymentModal({ practitionerId, session, services =
   const [bookingOptions, setBookingOptions] = useState(null)
   const [loadingContext, setLoadingContext] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [paidBookingId, setPaidBookingId] = useState(null)
+  const [savingOutcome, setSavingOutcome] = useState(false)
+  const [outcomeError, setOutcomeError] = useState(null)
   const [error, setError] = useState(null)
 
   const selectedService = useMemo(() => services.find(service => service.id === serviceId) || null, [services, serviceId])
@@ -175,14 +178,57 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         throw new Error(labels[body.error] || body.error || 'encaissement_impossible')
       }
       window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
+      const canConfirmSession = mode === 'booking' && context?.id === bookingId && context.status === 'confirmed' && context.session_outcome === 'pending' && Number.isFinite(Date.parse(context.ends_at)) && Date.parse(context.ends_at) <= Date.now()
       onSaved?.(body)
-      closeModal()
+      if (canConfirmSession) setPaidBookingId(bookingId)
+      else closeModal()
     } catch (err) {
       setError(err.message || 'encaissement_impossible')
     } finally {
       setSaving(false)
     }
   }
+
+  async function confirmCompletedSession() {
+    if (!paidBookingId || savingOutcome) return
+    setSavingOutcome(true)
+    setOutcomeError(null)
+    try {
+      const params = new URLSearchParams({ action: 'finance', practitioner_id: practitionerId, booking_id: paidBookingId })
+      const read = await fetch(`/api/rdv-admin?${params}`, { headers: authHeader(session), cache: 'no-store' })
+      if (!read.ok) throw new Error('lecture impossible')
+      const { booking } = await read.json()
+      if (booking?.id !== paidBookingId || booking.status !== 'confirmed' || !Number.isFinite(Date.parse(booking.ends_at)) || Date.parse(booking.ends_at) > Date.now()) throw new Error('rendez-vous modifié')
+      if (booking.session_outcome !== 'completed') {
+        if (booking.session_outcome !== 'pending' || !Number.isFinite(Date.parse(booking.updated_at))) throw new Error('statut modifié')
+        const result = await fetch('/api/rdv-admin?action=agenda', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeader(session) },
+          body: JSON.stringify({ op: 'session_outcome', booking_id: paidBookingId, outcome: 'completed', expected_updated_at: booking.updated_at }),
+        })
+        const body = await result.json().catch(() => ({}))
+        if (!result.ok || !body.ok || body.outcome !== 'completed') throw new Error('confirmation impossible')
+      }
+      window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
+      closeModal()
+    } catch {
+      setOutcomeError('Encaissement enregistré. Impossible de confirmer la séance : réessayez ou vérifiez dans l’agenda. Ne saisissez pas une seconde fois le paiement.')
+    } finally { setSavingOutcome(false) }
+  }
+
+  if (paidBookingId) return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-deep/55 p-4">
+      <section role="dialog" aria-modal="true" aria-labelledby="rdv-confirm-after-payment" className="w-full max-w-md rounded-2xl border border-gold/25 bg-cream p-6 shadow-2xl">
+        <p className="text-sm font-bold text-emerald-800">✓ Encaissement enregistré</p>
+        <h3 id="rdv-confirm-after-payment" className="mt-3 font-georgia text-xl text-deep">La séance a-t-elle eu lieu ?</h3>
+        <p className="mt-2 text-sm leading-relaxed text-mist">Si oui, confirmez-la pour permettre l’envoi automatique de la demande d’avis. Aucun nouveau paiement ne sera enregistré.</p>
+        {outcomeError && <p role="alert" className="mt-3 text-sm text-red-800">{outcomeError}</p>}
+        <div className="mt-5 grid gap-2">
+          <button type="button" disabled={savingOutcome} onClick={confirmCompletedSession} className="min-h-[44px] rounded-xl bg-deep px-4 py-3 font-georgia text-gold disabled:opacity-50">{savingOutcome ? 'Confirmation…' : 'Oui, séance effectuée'}</button>
+          <button type="button" disabled={savingOutcome} onClick={closeModal} className="min-h-[44px] rounded-xl border border-gold/35 px-4 py-3 text-sm text-deep">Pas maintenant</button>
+        </div>
+      </section>
+    </div>
+  )
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-x-hidden bg-deep/55 px-2 pt-6 sm:items-center sm:px-4 sm:py-6">

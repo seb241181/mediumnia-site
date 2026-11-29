@@ -40,6 +40,8 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
   const [amount, setAmount] = useState(() => (booking.remaining_cents / 100).toFixed(2).replace('.', ','))
   const [paidAt, setPaidAt] = useState(() => localInput(defaultPaymentDate(booking)))
   const [saving, setSaving] = useState(false)
+  const [savingOutcome, setSavingOutcome] = useState(false)
+  const [outcomeError, setOutcomeError] = useState(null)
   const [error, setError] = useState(null)
   const settled = booking.status === 'confirmed' && booking.total_cents > 0 && booking.remaining_cents === 0
   const canCollect = booking.status === 'confirmed' && booking.remaining_cents > 0
@@ -48,6 +50,26 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
   useEffect(() => {
     setAmount((booking.remaining_cents / 100).toFixed(2).replace('.', ','))
   }, [booking.remaining_cents])
+
+  const canConfirm = booking.source === 'mediumia' && booking.status === 'confirmed' && booking.session_outcome === 'pending'
+    && Number.isFinite(Date.parse(booking.ends_at)) && Date.parse(booking.ends_at) <= Date.now()
+    && Number.isFinite(Date.parse(booking.updated_at))
+  async function confirmSession() {
+    if (!canConfirm || savingOutcome || saving) return
+    setSavingOutcome(true)
+    setOutcomeError(null)
+    try {
+      const result = await fetch('/api/rdv-admin?action=agenda', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ op: 'session_outcome', booking_id: booking.id, outcome: 'completed', expected_updated_at: booking.updated_at }),
+      })
+      const body = await result.json().catch(() => ({}))
+      if (!result.ok || !body.ok || body.outcome !== 'completed') throw new Error('confirmation')
+      onSaved()
+    } catch { setOutcomeError('Séance non confirmée. Actualisez la caisse et réessayez ; aucun paiement n’a été enregistré par cette action.') }
+    finally { setSavingOutcome(false) }
+  }
 
   async function collect() {
     setError(null)
@@ -116,6 +138,12 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
         </ul>
       )}
 
+      {canConfirm && <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" disabled={savingOutcome || saving} onClick={confirmSession} className="min-h-11 rounded-lg border border-gold/40 bg-white px-3 py-2 font-georgia text-xs font-bold text-deep disabled:opacity-50">{savingOutcome ? 'Confirmation…' : 'Confirmer : séance effectuée'}</button>
+        <span className="font-georgia text-[11px] text-mist">Déclenche l’éligibilité à la demande d’avis, sans encaissement.</span>
+        {outcomeError && <p role="alert" className="w-full font-georgia text-xs text-red-700">{outcomeError}</p>}
+      </div>}
+      {booking.session_outcome === 'completed' && <p className="mt-3 font-georgia text-xs text-emerald-800">Séance effectuée ✓</p>}
       {canCollect && (
         <div className="mt-3 space-y-2">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Moyen de paiement">
@@ -142,7 +170,7 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
               le
               <input type="datetime-local" value={paidAt} onChange={e => setPaidAt(e.target.value)} aria-label="Date du règlement" className="min-w-0 max-w-full rounded-lg border border-gold/30 bg-white px-2 py-2 font-georgia text-base text-deep sm:text-xs" />
             </label>
-            <button type="button" onClick={collect} disabled={saving || !method} className="min-h-11 rounded-lg bg-deep px-4 py-2 font-georgia text-xs font-bold text-gold disabled:opacity-40 sm:ml-auto">
+            <button type="button" onClick={collect} disabled={saving || savingOutcome || !method} className="min-h-11 rounded-lg bg-deep px-4 py-2 font-georgia text-xs font-bold text-gold disabled:opacity-40 sm:ml-auto">
               {saving ? 'Enregistrement…' : 'Encaisser'}
             </button>
           </div>

@@ -56,6 +56,15 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   const [history, setHistory] = useState([])
   const [historyError, setHistoryError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const refreshAgenda = useCallback(() => setRefreshKey(key => key + 1), [])
+  useEffect(() => {
+    window.addEventListener('mediumia:finance-saved', refreshAgenda)
+    window.addEventListener('focus', refreshAgenda)
+    return () => {
+      window.removeEventListener('mediumia:finance-saved', refreshAgenda)
+      window.removeEventListener('focus', refreshAgenda)
+    }
+  }, [refreshAgenda])
   const calendarRef = useRef(null)
   const selectedRef = useRef(null)
   const datesSet = useCallback(info => {
@@ -251,6 +260,14 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     extendedProps: { record: event },
   })), [snapshot.events, current, origin, status, payment, search])
 
+  // Le calendrier horaire peut être défilé jusqu'à 08h ; une liste sans
+  // filtre horaire montre la totalité de la journée, y compris les RDV soldés.
+  const dayRecords = useMemo(() => calendarView === 'timeGridDay'
+    ? [...events].sort((a, b) => Number(b.allDay) - Number(a.allDay) || Date.parse(a.start) - Date.parse(b.start) || a.id.localeCompare(b.id))
+    : [], [events, calendarView])
+  const filtersActive = origin !== 'all' || status !== 'all' || payment !== 'all' || search !== ''
+  const resetFilters = () => { setOrigin('all'); setStatus('all'); setPayment('all'); setSearch('') }
+
   return <section className="unified-agenda" aria-label="Agenda unifié">
     <header className="agenda-heading"><h2>Agenda</h2><span>Heure de Paris</span></header>
     <div className="agenda-filters">
@@ -269,7 +286,8 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
           <div className="agenda-calendar-navigation" role="group" aria-label="Navigation des dates">
             <button type="button" aria-label="Période précédente" title="Période précédente" onClick={() => calendarRef.current?.getApi().prev()}>‹</button>
             <button type="button" aria-label="Période suivante" title="Période suivante" onClick={() => calendarRef.current?.getApi().next()}>›</button>
-            <button type="button" onClick={() => calendarRef.current?.getApi().today()}>Aujourd’hui</button>
+            <button type="button" onClick={() => { resetFilters(); const api = calendarRef.current?.getApi(); api?.changeView('timeGridDay'); api?.today(); refreshAgenda() }}>Aujourd’hui</button>
+            <button type="button" onClick={refreshAgenda}>Actualiser</button>
           </div>
           <h3 aria-live="polite">{calendarTitle}</h3>
           <div className="agenda-calendar-views" role="group" aria-label="Vues de l’agenda">
@@ -278,6 +296,30 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
             ].map(([view, label]) => <button key={view} type="button" aria-pressed={calendarView === view} onClick={() => calendarRef.current?.getApi().changeView(view)}>{label}</button>)}
           </div>
         </div>
+        {calendarView === 'timeGridDay' && current && !snapshot.error && (
+          <section aria-label="Liste complète de la journée" className="mb-4 rounded-xl border border-gold/25 bg-white/70 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-georgia font-semibold text-deep">Journée complète · {dayRecords.length} événement{dayRecords.length !== 1 ? 's' : ''}</h4>
+              {filtersActive && <button type="button" className="min-h-11 rounded-lg border border-gold/40 px-3 text-xs" onClick={resetFilters}>Afficher tous les rendez-vous</button>}
+            </div>
+            {filtersActive && <p className="text-xs text-mist">Filtres actifs : certains événements sont masqués.</p>}
+            {dayRecords.length === 0 && <p className="py-2 text-sm text-mist">Aucun événement visible pour cette journée.</p>}
+            <ul className="mt-2 space-y-1">
+              {dayRecords.map(event => {
+                const record = event.extendedProps.record
+                const paymentState = paymentCategory(record.payment)
+                const paymentLabel = record.source === 'google' ? 'Paiement non associé' : paymentState === 'settled' ? 'Réglé' : paymentState === 'due' ? 'Reste à régler' : 'Paiement à vérifier'
+                return <li key={event.id}>
+                  <button type="button" className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-gold/15 px-3 py-2 text-left hover:bg-gold/10" onClick={() => selectAgendaEvent(record)}>
+                    <strong className="text-sm text-deep">{event.allDay ? 'Journée entière' : parisInputValue(event.start).slice(11) + ' – ' + parisInputValue(event.end).slice(11)}</strong>
+                    <span className="min-w-0 flex-1 break-words text-sm text-deep">{event.title}</span>
+                    <span className="text-xs text-mist">{statusLabel[record.status] || record.status} · {record.source === 'google' ? 'Google' : 'MediumIA'}{record.status === 'cancelled' || record.status === 'no_show' ? '' : ' · ' + paymentLabel}{record.session_outcome === 'completed' ? ' · Séance effectuée' : ''}</span>
+                  </button>
+                </li>
+              })}
+            </ul>
+          </section>
+        )}
         <div className={`agenda-calendar-scroll agenda-calendar-scroll--${calendarView}`}>
           <FullCalendar ref={calendarRef} plugins={[dayGridPlugin, timeGridPlugin, luxonPlugin]} locale={frLocale} timeZone="Europe/Paris"
             initialView={initialView} firstDay={1} height={720} slotMinTime="00:00:00" slotMaxTime="24:00:00" scrollTime="08:00:00"

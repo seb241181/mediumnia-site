@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import ConferenceRegistrationsCard from './ConferenceRegistrationsCard'
 import CommercialPilotage from './CommercialPilotage'
+import ReviewRequestPilotage from './ReviewRequestPilotage'
 import ProMembersAdmin from './ProMembersAdmin'
 import { SiteVisitsPilotageCard } from '../SiteVisitsCounter.jsx'
 
@@ -277,6 +278,7 @@ export default function PilotageDashboard({ session, demoMode = false }) {
   return (
     <div className="space-y-6">
       <CommercialPilotage session={session} demoMode={demoMode || Boolean(data?.preview)} />
+      <ReviewRequestPilotage session={session} demoMode={demoMode || Boolean(data?.preview)} />
       <section className="rounded-2xl border border-gold/25 bg-deep px-6 py-6 text-cream md:px-8">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>

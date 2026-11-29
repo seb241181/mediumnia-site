@@ -37,6 +37,42 @@ function drawBackground(ctx) {
   }
 }
 
+// Étoiles purement décoratives : elles ne représentent aucun score.
+function drawStar(ctx, x, y, radius, alpha = 1) {
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.fillStyle = GOLD
+  ctx.beginPath()
+  ctx.moveTo(x, y - radius)
+  ctx.lineTo(x + radius * .18, y - radius * .18)
+  ctx.lineTo(x + radius * .68, y)
+  ctx.lineTo(x + radius * .18, y + radius * .18)
+  ctx.lineTo(x, y + radius)
+  ctx.lineTo(x - radius * .18, y + radius * .18)
+  ctx.lineTo(x - radius * .68, y)
+  ctx.lineTo(x - radius * .18, y - radius * .18)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+function drawV3Atmosphere(ctx) {
+  const halo = ctx.createRadialGradient(W / 2, 1700, 0, W / 2, 1700, 750)
+  halo.addColorStop(0, 'rgba(228,199,122,.24)')
+  halo.addColorStop(.52, 'rgba(70,87,152,.17)')
+  halo.addColorStop(1, 'rgba(18,15,45,0)')
+  ctx.fillStyle = halo
+  ctx.fillRect(0, 0, W, H)
+  ctx.strokeStyle = 'rgba(228,199,122,.28)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.ellipse(W / 2, 2020, 700, 390, 0, Math.PI, 2 * Math.PI)
+  ctx.stroke()
+  for (const [x, y, r, a] of [[85, 270, 18, .8], [990, 330, 13, .65], [98, 575, 12, .55], [970, 580, 20, .8], [95, 1400, 14, .6], [985, 1365, 16, .7], [480, 1402, 14, .7], [540, 1394, 25, 1], [600, 1402, 14, .7], [260, 1670, 17, .65], [820, 1630, 22, .7]]) {
+    drawStar(ctx, x, y, r, a)
+  }
+}
+
 function fitText(ctx, text, maxWidth, startSize, minSize = 28, weight = '') {
   let size = startSize
   while (size > minSize) {
@@ -52,27 +88,29 @@ export async function drawQuizStoryImage(canvas, result) {
   canvas.height = H
   const ctx = canvas.getContext('2d')
   drawBackground(ctx)
+  const isV3 = result?.version === '3.0'
+  if (isV3) drawV3Atmosphere(ctx)
 
   const logo = await loadImage(LOGO)
   if (logo) {
-    const h = 145
+    const h = isV3 ? Math.min(125, 350 * logo.height / logo.width) : 145
     const w = (logo.width / logo.height) * h
-    ctx.drawImage(logo, (W - w) / 2, 120, w, h)
+    ctx.drawImage(logo, (W - w) / 2, isV3 ? 230 : 120, w, h)
   }
 
-  if (result?.version === '3.0') {
+  if (isV3) {
     ctx.textAlign = 'center'
     ctx.fillStyle = GOLD
     ctx.font = '32px Georgia, serif'
-    ctx.fillText('MON PAYSAGE PERCEPTIF', W / 2, 390)
+    ctx.fillText('MON PAYSAGE PERCEPTIF', W / 2, 410)
     ctx.fillStyle = CREAM
     const title = TITLES[result.kind]
     ctx.font = fitText(ctx, title, W - 150, 68, 32) + 'px Georgia, serif'
-    ctx.fillText(title, W / 2, 520)
+    ctx.fillText(title, W / 2, 510)
     ctx.fillStyle = MUTED
-    ctx.font = '32px Georgia, serif'
-    ctx.fillText('Fréquences déclarées · questionnaire exploratoire', W / 2, 640)
-    let y = 850
+    ctx.font = '30px Georgia, serif'
+    ctx.fillText('Fréquences déclarées · questionnaire exploratoire', W / 2, 595)
+    let y = 735
     for (const c of V3_CHANNELS) {
       const row = result.channels[c]
       ctx.textAlign = 'left'
@@ -84,23 +122,30 @@ export async function drawQuizStoryImage(canvas, result) {
       ctx.font = '26px Georgia, serif'
       ctx.fillText(row.count + '/4 réponses valides', 940, y + 42)
       if (row.mean !== null) {
+        const barY = y + 65
+        const fill = 800 * row.mean / 3
         ctx.fillStyle = 'rgba(255,255,255,.12)'
-        ctx.fillRect(140, y+65, 800, 18)
-        ctx.fillStyle = GOLD
-        ctx.fillRect(140, y+65, 800*row.mean/3, 18)
+        ctx.beginPath()
+        ctx.roundRect(140, barY, 800, 22, 11)
+        ctx.fill()
+        if (fill > 0) {
+          const gold = ctx.createLinearGradient(140, barY, 940, barY)
+          gold.addColorStop(0, '#D7B466')
+          gold.addColorStop(.55, '#F5DB95')
+          gold.addColorStop(1, '#E4C77A')
+          ctx.fillStyle = gold
+          ctx.beginPath()
+          ctx.roundRect(140, barY, fill, 22, Math.min(11, fill / 2))
+          ctx.fill()
+        }
       }
-      y += 145
+      y += 180
     }
+    // Signature en zone sûre : l'interface des stories masque souvent le bas.
     ctx.textAlign = 'center'
-    ctx.fillStyle = MUTED
-    ctx.font = '32px Georgia, serif'
-    ctx.fillText('Gratuit · sans inscription · ne mesure pas un don', W/2, 1550)
-    ctx.fillStyle = CREAM
-    ctx.font = '46px Georgia, serif'
-    ctx.fillText('Explorez votre sensibilité', W/2, 1650)
     ctx.fillStyle = GOLD
-    ctx.font = 'bold 38px Georgia, serif'
-    ctx.fillText('mediumia.fr/quiz-sensibilite', W/2, 1786)
+    ctx.font = 'italic 31px Georgia, serif'
+    ctx.fillText('mediumia.fr', W / 2, 1500)
     return canvas
   }
   const dominant = result?.dominant

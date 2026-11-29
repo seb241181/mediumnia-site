@@ -11,6 +11,7 @@ import SiteNavAccount from './SiteNavAccount.jsx'
 
 export const SITE_NAV_ITEMS = [
   { id: 'formation', label: 'Se former', href: '/formation' },
+  { id: 'quiz-sensibilite', label: 'Test gratuit', href: '/quiz-sensibilite' },
   { id: 'consulter', label: 'Consulter', href: '/#consulter' },
   { id: 'decouvrir', label: 'Tirages & ChronoSphère', href: '/#decouvrir' },
   { id: 'conferences', label: 'Conférences', href: '/conferences' },

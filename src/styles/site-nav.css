@@ -77,3 +77,11 @@ body:has([data-site-nav-account]) .global-account-launcher { display: none; }
   .cosmic-nav.site-nav nav[aria-label="Navigation principale"],
   #top > header.site-nav nav[aria-label="Navigation principale"] { gap: 0.6rem !important; }
 }
+
+/* Sept entrées : conserver un menu lisible même sur ordinateur compact. */
+@media (min-width: 1041px) {
+  .cosmic-nav.site-nav nav[aria-label="Navigation principale"],
+  #top > header.site-nav nav[aria-label="Navigation principale"] { gap: .75rem !important; }
+  .cosmic-nav .site-nav__bar { max-width: 80rem; }
+  .cosmic-nav nav > a[href="/quiz-sensibilite"] { white-space: nowrap; }
+}

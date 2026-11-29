@@ -9,8 +9,8 @@ test('free exercise sequence introduces the 29 EUR next step only in its final e
     assert.doesNotMatch(email.html, /Découvrir le Module 1 à 29/)
     assert.doesNotMatch(email.text, /Découvrir le Module 1 à 29/)
   }
-  assert.match(sequence[2].html, /href="https:\/\/mediumia.fr\/formation#offre"/)
-  assert.match(sequence[2].text, /Découvrir le Module 1 à 29 €\nhttps:\/\/mediumia.fr\/formation#offre/)
+  assert.match(sequence[2].html, /href="https:\/\/mediumia.fr\/formation#formation-decouverte"/)
+  assert.match(sequence[2].text, /Découvrir le Module 1 à 29 €\nhttps:\/\/mediumia.fr\/formation#formation-decouverte/)
   for (const email of sequence) {
     assert.match(email.html, /Se désinscrire/)
     assert.match(email.text, /Se désinscrire/)

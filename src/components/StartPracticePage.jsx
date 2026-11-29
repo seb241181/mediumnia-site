@@ -25,7 +25,7 @@ export default function StartPracticePage({ onBack, onNavigate }) {
           <h2 id="start-next-title" className="text-2xl font-medium">Et ensuite ? Vous choisissez.</h2>
           <p className="mt-4 text-base leading-relaxed text-mist">Les trois exercices sont gratuits et ne vous engagent à aucun achat. Si cette manière de pratiquer vous correspond, vous pourrez poursuivre avec la Découverte à 29 € : le Module 1 complet, ses exercices, son carnet de pratique et un assistant IA facultatif pendant 30 jours.</p>
           <p className="mt-4 text-base leading-relaxed text-mist">La formation complète comprend 25 modules et 84 exercices pour 597 € TTC. Les 29 € de la Découverte sont déduits si vous choisissez ensuite le paiement complet. L’assistant IA accompagne votre pratique ; il peut se tromper et ne certifie pas vos perceptions.</p>
-          <a href="/formation#offre" className="mt-5 inline-flex min-h-[48px] items-center text-base font-bold underline underline-offset-4">Voir la Découverte à 29 €</a>
+          <a href="/formation#formation-decouverte" className="mt-5 inline-flex min-h-[48px] items-center text-base font-bold underline underline-offset-4">Voir la Découverte à 29 €</a>
         </section>
       </main>
       <LegalFooter onNavigate={onNavigate} />

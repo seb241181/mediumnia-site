@@ -23,8 +23,9 @@ await insert('src/App.jsx', '<QuizInvite onOpenQuiz={onOpenQuiz} onOpenOracle={o
         </section>`)
 await insert('src/components/FormationPage.jsx', 'export default function FormationPage({ onBack, onNavigate }) {', `
   useEffect(() => {
-    if (window.location.hash !== '#offre') return
-    const frame = requestAnimationFrame(() => document.getElementById('offre')?.scrollIntoView({ block: 'start' }))
+    const target = window.location.hash.slice(1)
+    if (!['offre', 'formation-decouverte'].includes(target)) return
+    const frame = requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }))
     return () => cancelAnimationFrame(frame)
   }, [])
 `)

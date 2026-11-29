@@ -14,6 +14,11 @@ export default function StartPracticePage({ onBack, onNavigate }) {
           <h1 className="mt-5 text-4xl font-medium leading-tight md:text-5xl">Explorez votre sensibilité.<br />Cultivez votre discernement.</h1>
           <p className="mt-6 text-lg leading-relaxed text-mist">Trois exercices guidés pour poser votre intention, observer vos perceptions et prendre du recul sur leur interprétation. Commencez chez vous, à votre rythme.</p>
           <p className="mt-3 text-sm text-mist">Sans paiement · 3 e-mails seulement · désinscription à tout moment</p>
+          <div className="mt-6 rounded-xl border border-gold/30 bg-white/70 p-5">
+            <h2 className="text-xl font-medium">Quel est votre canal de perception ?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-mist">Explorez vos habitudes de perception avec notre quiz gratuit. Résultat immédiat, sans inscription. Ce questionnaire exploratoire ne mesure pas un don.</p>
+            <a href="/quiz-sensibilite" className="mt-3 inline-flex min-h-[44px] items-center font-bold underline underline-offset-4">Faire le test de sensibilité →</a>
+          </div>
           <div className="mt-10 border-l-2 border-gold pl-5">
             <h2 className="text-xl font-medium">Une transmission issue de ma pratique</h2>
             <p className="mt-3 text-base leading-relaxed text-mist">Je suis Sébastien Seguin, médium et créateur de MediumIA. Je vous propose de découvrir mon approche par l’expérience : accueillir ce qui se présente, le noter simplement, puis l’examiner avec discernement.</p>

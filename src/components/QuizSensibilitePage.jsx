@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import LegalFooter from './LegalFooter'
 import SiteNav from './SiteNav'
 import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
-import { CHANNELS, LABELS, FORMS, FREQUENCIES, SIGNALS, SITUATIONS, TITLES, DESCRIPTIONS, scorePerception, formatMean } from '../lib/quizPerceptionV3.js'
+import { CHANNELS, LABELS, FORMS, FREQUENCIES, SIGNALS, SITUATIONS, TITLES, DESCRIPTIONS, scorePerception, formatMean, toggleFirstSignal } from '../lib/quizPerceptionV3.js'
 import { canvasToQuizFile, drawQuizStoryImage } from '../lib/quizShareImage.js'
 import { storyAttributionUrl } from '../lib/mediumiaAttribution.js'
 
@@ -168,7 +168,7 @@ export default function QuizSensibilitePage({onBack,onNavigate,onOpenFormation})
  useEffect(()=>{if(mode!=='intro'){heading.current?.focus();window.scrollTo(0,0)}},[mode,step])
  function start(){setAnswers({});setSignals({});setStep(0);setMode('play');trackMediumiaMetric('quiz_started','quiz')}
  const s=SITUATIONS[step]
- const complete=s.items.every(([id])=>Object.hasOwn(answers,id))&&Object.hasOwn(signals,step)
+ const complete=s.items.every(([id])=>Object.hasOwn(answers,id))&&(signals[step]?.length>0)
  function next(){if(!complete)return;if(step===3){setMode('result');trackMediumiaMetric('quiz_completed','quiz')}else setStep(step+1)}
  const r=mode==='result'?scorePerception(answers,signals):null
  return <div className="cosmic-page cosmic-page--network min-h-screen bg-cream text-deep font-georgia">
@@ -186,13 +186,13 @@ export default function QuizSensibilitePage({onBack,onNavigate,onOpenFormation})
  <div className="flex items-center justify-between text-sm text-mist"><span>Situation {step+1} / 4</span>{step>0&&<button type="button" onClick={()=>setStep(step-1)} className="underline">← Précédente</button>}</div>
  <div className="mt-2 h-2 rounded-full bg-deep/10"><div className="h-full rounded-full bg-gold" style={{width:((step+1)*25)+'%'}}/></div>
  <h2 tabIndex={-1} ref={heading} className="mt-5 text-2xl font-medium focus:outline-none">{s.title}</h2>
- <p className="mt-2 text-sm text-mist">À quelle fréquence remarquez-vous ces expériences ?</p>
+ <p className="mt-2 text-sm text-mist">Dans cette situation, à quelle fréquence remarquez-vous ces expériences ?</p>
  {s.items.map(([id,c,question])=><fieldset key={id} className="mt-4 rounded-2xl border border-gold/25 bg-white/80 p-4">
  <legend className="sr-only">Affirmation {id}</legend><p className="leading-relaxed">{question}</p>
  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">{FREQUENCIES.map(([v,label])=><label key={v} className={'flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm '+(answers[id]===v?'border-gold bg-gold/15':'border-gold/20')}><input type="radio" name={'frequency-'+id} checked={answers[id]===v} onChange={()=>setAnswers(a=>({...a,[id]:v}))} className="accent-[#C9A84C]"/>{label}</label>)}</div>
  </fieldset>)}
- <fieldset className="mt-5 rounded-2xl border border-gold/30 bg-white/80 p-4"><legend className="px-2 font-bold">Premier signal</legend><p className="leading-relaxed">{s.signal}, lorsque quelque chose se présente spontanément, sous quelle forme le remarquez-vous d’abord ?</p>
- <div className="mt-3 grid gap-2">{SIGNALS.map(([v,label])=><label key={v} className={'flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm '+(signals[step]===v?'border-gold bg-gold/15':'border-gold/20')}><input type="radio" name={'signal-'+step} checked={signals[step]===v} onChange={()=>setSignals(a=>({...a,[step]:v}))} className="accent-[#C9A84C]"/>{label}</label>)}</div></fieldset>
+ <fieldset className="mt-5 rounded-2xl border border-gold/30 bg-white/80 p-4"><legend className="px-2 font-bold">Premier signal</legend><p className="leading-relaxed">Lorsque quelque chose se présente spontanément, sous quelle(s) forme(s) le remarquez-vous d’abord ? Vous pouvez cocher plusieurs perceptions si elles apparaissent ensemble.</p>
+ <div className="mt-3 grid gap-2">{SIGNALS.map(([v,label])=><label key={v} className={'flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm '+(signals[step]?.includes(v)?'border-gold bg-gold/15':'border-gold/20')}><input type="checkbox" name={'signal-'+step} checked={Boolean(signals[step]?.includes(v))} onChange={()=>setSignals(a=>({...a,[step]:toggleFirstSignal(a[step],v)}))} className="accent-[#C9A84C]"/>{v==='multiple'?'Plusieurs en même temps, sans pouvoir préciser lesquelles':label}</label>)}</div><p className="mt-3 text-xs text-mist">« Rien de particulier », « Je ne sais pas » et « Plusieurs sans précision » sont des réponses exclusives.</p></fieldset>
  <button type="button" disabled={!complete} onClick={next} className="mt-6 w-full rounded-xl bg-deep px-6 py-4 font-bold text-gold disabled:opacity-45">{step===3?'Voir mon paysage perceptif →':'Situation suivante →'}</button>
  {!complete&&<p className="mt-2 text-xs text-mist">Répondez à chaque affirmation et au premier signal pour poursuivre. « Je ne sais pas » est une réponse valable.</p>}
  </section>}
@@ -203,14 +203,15 @@ export default function QuizSensibilitePage({onBack,onNavigate,onOpenFormation})
  <h3 className="mt-7 text-xl font-medium">Fréquence de vos expériences</h3>
  <ul className="mt-4 space-y-4">{CHANNELS.map(c=>{const x=r.channels[c];return <li key={c}><div className="flex flex-wrap items-baseline justify-between gap-1 text-sm"><span>{LABELS[c]} · {FORMS[c]}</span><span>{formatMean(x.mean)} · {x.count}/4 réponses valides</span></div>{x.mean!==null&&<div className="mt-2 h-2 rounded-full bg-deep/10"><div className="h-full rounded-full bg-gold" style={{width:(x.mean/3*100)+'%'}}/></div>}</li>})}</ul>
  <h3 className="mt-7 text-xl font-medium">Premier signal déclaré</h3>
- <p className="mt-2 text-sm text-mist">Compté séparément sur les quatre situations, sans modifier votre score de fréquence.</p>
+ <p className="mt-2 text-sm text-mist">Compté séparément sur les quatre situations, sans modifier votre score de fréquence. Plusieurs formes peuvent être cochées dans une même situation : les comptes peuvent donc totaliser plus de quatre. La ligne « Plusieurs en même temps » inclut aussi les réponses multiples explicites.</p>
  <ul className="mt-3 space-y-2">{SIGNALS.map(([k,label])=><li key={k} className="flex justify-between gap-3 text-sm"><span>{label}</span><span>{r.first[k]} / 4</span></li>)}</ul>
  <p className="mt-6 rounded-xl border border-gold/25 bg-white/70 p-4 text-sm leading-relaxed">Pendant sept jours, notez vos impressions spontanées, leur contexte et ce que vous pouvez vérifier ensuite, sans les transformer en certitudes. Votre profil n’est pas une identité figée.</p>
  <blockquote className="mt-7 border-l-2 border-gold pl-5 text-base italic leading-relaxed">« Il est essentiel de ne pas vous enfermer dans une case prédéfinie. »<footer className="mt-2 text-sm not-italic text-mist">Sébastien Seguin, Module 2 de la Formation MediumIA</footer></blockquote>
  <ShareResult result={r}/>
  <ExerciseLead/>
  <div className="mt-8 rounded-3xl border border-gold/30 bg-white/70 p-6"><h2 className="text-2xl font-medium">Poursuivre à votre rythme</h2><p className="mt-2 text-sm text-mist">La Découverte comprend le Module 1 complet, ses exercices et son carnet. 29 € TTC, déduits des 597 € si vous choisissez ensuite la formation complète.</p><a href="/formation#formation-decouverte" className="mt-4 inline-flex min-h-[48px] items-center rounded-lg bg-gold px-6 font-bold">Découvrir le Module 1 à 29 €</a></div>
- <button type="button" onClick={start} className="mt-6 w-full rounded-xl border border-gold/40 bg-white px-5 py-3">Refaire le questionnaire</button>
+ <a href="/" className="mt-6 flex min-h-[48px] w-full items-center justify-center rounded-xl border border-gold/40 bg-white px-5 py-3 font-bold">Découvrir MediumIA →</a>
+ <button type="button" onClick={start} className="mt-3 w-full rounded-xl border border-gold/40 bg-white px-5 py-3">Refaire le questionnaire</button>
  </section>}
  <p className="mt-12 text-xs leading-relaxed text-mist">Ce questionnaire est exploratoire, pas un diagnostic : il ne mesure pas un don et ne prédit rien. Il n’a pas fait l’objet d’une validation scientifique.</p>
  </main><LegalFooter onNavigate={onNavigate}/></div>

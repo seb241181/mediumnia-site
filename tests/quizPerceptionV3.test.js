@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {CHANNELS,SITUATIONS,scorePerception} from '../src/lib/quizPerceptionV3.js'
+import {CHANNELS,SITUATIONS,scorePerception,toggleFirstSignal} from '../src/lib/quizPerceptionV3.js'
 const ids=Object.fromEntries(CHANNELS.map(c=>[c,SITUATIONS.flatMap(s=>s.items).filter(i=>i[1]===c).map(i=>i[0])]))
 const fill=(rows)=>Object.fromEntries(CHANNELS.flatMap((c,j)=>ids[c].map((id,i)=>[id,rows[j][i]])))
 const run=(rows,signals={})=>scorePerception(fill(rows),signals)
@@ -14,3 +14,6 @@ test('all zero or low is discreet',()=>{assert.equal(run(Array(4).fill([0,0,0,0]
 test('unknown is not zero, three valid enough',()=>{const r=run([[3,2,2,'unknown'],b,c,d]);assert.equal(r.channels.V.count,3);assert.equal(r.channels.V.mean,7/3);assert.deepEqual(r.tendencies,['V','A'])})
 test('signals never redistributed',()=>{const r=run([a,b,c,d],{0:'multiple',1:'multiple',2:'none',3:'unknown'});assert.equal(r.first.multiple,2);assert.equal(r.first.none,1);assert.equal(r.first.unknown,1);assert.equal(r.first.V,0);assert.deepEqual(r.tendencies,['V','A'])})
 test('missing answers never scored',()=>assert.equal(scorePerception({1:99,2:null,3:'3'}).kind,'exploratory'))
+
+test('multiple first signals count each concrete form once per situation without modifying frequency',()=>{const r=run([a,b,c,d],{0:['V','A'],1:['S','C','C'],2:['unknown'],3:['none']});assert.equal(r.first.V,1);assert.equal(r.first.A,1);assert.equal(r.first.S,1);assert.equal(r.first.C,1);assert.equal(r.first.multiple,2);assert.equal(r.first.unknown,1);assert.equal(r.first.none,1);assert.deepEqual(r.tendencies,['V','A'])})
+test('signal choice allows several concrete forms and exclusive alternatives',()=>{let x=toggleFirstSignal([],'V');x=toggleFirstSignal(x,'C');assert.deepEqual(x,['V','C']);assert.deepEqual(toggleFirstSignal(x,'V'),['C']);assert.deepEqual(toggleFirstSignal(x,'none'),['none']);assert.deepEqual(toggleFirstSignal(['none'],'A'),['A']);assert.deepEqual(toggleFirstSignal(['A'],'unknown'),['unknown']);assert.deepEqual(toggleFirstSignal(['unknown'],'unknown'),[])})

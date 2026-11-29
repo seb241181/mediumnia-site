@@ -3,6 +3,7 @@ import { getManualPaymentBookings } from '../lib/rdvManualPaymentsAdmin.js'
 import { handleBankBookingAdmin } from '../lib/rdvBankBooking.js'
 import { markAgendaNoShow } from '../lib/rdvNoShow.js'
 import { setAgendaSessionOutcome } from '../lib/rdvSessionOutcomes.js'
+import { getReviewRequestStats } from '../lib/rdvReviewRequestStats.js'
 import { getPilotageConferenceStats } from '../lib/pilotageConference.js'
 import { getChronosphereIncome } from '../lib/chronosphereFinance.js'
 import { setFicheAssistantPublic } from '../lib/publicAssistant.js'
@@ -948,6 +949,10 @@ export default async function handler(req, res) {
     }
     case 'me':           return handleMe(req, res, supabase, userId)
     case 'attention':    return handleAttention(req, res, supabase, userId)
+    case 'review-request-stats': {
+      const result = await getReviewRequestStats({ db: supabase, userId, method: req.method })
+      return res.status(result.status).json(result.body)
+    }
     case 'quiz-commercial': {
       const result = await getQuizCommercial({db:supabase,userId,method:req.method,period:req.query.period})
       return res.status(result.status).json(result.body)

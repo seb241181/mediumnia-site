@@ -1,6 +1,7 @@
 /* global process */
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { publicPriceLabels } from './scripts/public-price-labels.mjs'
 
 // Preview fail-closed: a missing client configuration must never inherit
 // MediumIA Production Supabase. Build continues with the client disabled.
@@ -23,5 +24,5 @@ if (process.env.MEDIUMIA_ISOLATED_TEST === 'true') {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [publicPriceLabels(), react()],
 })

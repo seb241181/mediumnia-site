@@ -170,6 +170,8 @@ function FormationExerciseLead() {
               <p className="font-georgia text-base text-deep leading-relaxed">Envie de poursuivre ? La Découverte à 29 € vous donne le Module 1 complet, ses exercices et son carnet de pratique. Ces 29 € sont déduits si vous choisissez ensuite la formation complète à 597 €.</p>
               <a href="/formation#formation-decouverte" className="mt-4 inline-flex min-h-[48px] items-center rounded-lg bg-deep px-5 py-3 font-georgia text-base font-bold text-gold">Découvrir le Module 1 à 29 €</a>
             </div>}
+            {done && <p className="font-georgia text-sm text-mist leading-relaxed">Vous ne trouvez pas nos exercices ? Vérifiez vos courriers indésirables (spams) et ajoutez sebastien@mail.mediumia.fr à vos contacts.</p>}
+
             {message && <p role="status" aria-live="polite" className={\`font-georgia text-sm text-center \${isError ? 'text-red-600' : 'text-deep'}\`}>{message}</p>}
           </form>
         </div>

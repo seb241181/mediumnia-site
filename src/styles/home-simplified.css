@@ -54,31 +54,61 @@
   }
 }
 
-/* Troisième porte du héros, discrète : le quiz des canaux pour qui hésite
-   encore entre se former et consulter. Lien souligné, pas un troisième bouton. */
+/* Les Quatre Portes : un accès gratuit lisible, sans concurrencer les RDV. */
 .cosmic-library__quiz {
-  margin-top: 0.95rem;
-  padding: 0.35rem 0.9rem;
-  border-radius: 999px;
-  background: rgba(255, 254, 250, 0.72);
-  color: #101938;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .28rem;
+  width: min(100%, 30rem);
+  box-sizing: border-box;
+  margin-top: .9rem;
+  padding: .8rem 1rem;
+  border: 1px solid #d5b66d;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #17132f, #25355b);
+  color: #faf6ea;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 0.86rem;
-  text-decoration: underline;
-  text-decoration-color: rgba(201, 168, 76, 0.7);
-  text-underline-offset: 4px;
-  backdrop-filter: blur(8px);
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 8px 26px rgba(16, 25, 56, .18);
 }
-.cosmic-library__quiz:hover,
-.cosmic-library__quiz:focus-visible {
-  color: #8a6512;
+.cosmic-library__quiz strong {
+  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+  font-weight: 500;
+  line-height: 1.25;
 }
+.cosmic-library__quiz-eyebrow {
+  color: #e4c77a;
+  font-size: .68rem;
+  letter-spacing: .12em;
+}
+.cosmic-library__quiz-caption {
+  font-size: .85rem;
+  line-height: 1.4;
+}
+.cosmic-library__quiz-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .35rem 1rem;
+  margin-top: .18rem;
+  border-radius: .55rem;
+  background: #e4c77a;
+  color: #17132f;
+  font-size: .9rem;
+  font-weight: bold;
+}
+.cosmic-library__quiz:hover .cosmic-library__quiz-cta { background: #f0d99c; }
+.cosmic-library__quiz:focus-visible { outline: 3px solid #e4c77a; outline-offset: 4px; }
 @media (max-width: 760px) {
   .cosmic-library__quiz {
-    max-width: 340px;
-    font-size: 0.8rem;
-    line-height: 1.4;
+    width: min(100%, 340px);
+    padding: .65rem .65rem;
+    margin-top: .65rem;
   }
+  .cosmic-library__quiz-caption { font-size: .77rem; }
 }
 
 /* La présentation de Sébastien et la réservation doivent apparaître plus tôt,

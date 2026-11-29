@@ -1,43 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import LegalFooter from './LegalFooter'
 import SiteNav from './SiteNav'
 import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
-import { CHANNELS, PROFILES, QUESTIONS, percentages, quizShareText, scoreQuiz } from '../lib/quizSensibilite.js'
+import { CHANNELS, LABELS, FORMS, FREQUENCIES, SIGNALS, SITUATIONS, TITLES, DESCRIPTIONS, scorePerception, formatMean } from '../lib/quizPerceptionV3.js'
 import { canvasToQuizFile, drawQuizStoryImage } from '../lib/quizShareImage.js'
 import { storyAttributionUrl } from '../lib/mediumiaAttribution.js'
-
-function openWith(onOpen) {
-  return (event) => {
-    if (!onOpen || event.metaKey || event.ctrlKey || event.shiftKey) return
-    event.preventDefault()
-    onOpen()
-  }
-}
-
-function ChannelBars({ scores }) {
-  const pct = percentages(scores)
-  return (
-    <ul className="mt-6 space-y-3" aria-label="Répartition de vos réponses par canal">
-      {CHANNELS.map((channel) => (
-        <li key={channel}>
-          <div className="flex items-baseline justify-between font-georgia text-sm">
-            <span className="text-deep">{PROFILES[channel].name}</span>
-            <span className="text-mist">{pct[channel]} %</span>
-          </div>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-deep/10">
-            <div className="h-full rounded-full bg-gold" style={{ width: `${pct[channel]}%` }} />
-          </div>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 function ShareResult({ result }) {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  const text = quizShareText(result?.dominant)
+  const text = 'Explorez votre paysage perceptif avec le questionnaire gratuit MediumIA.\n' + storyAttributionUrl('quiz')
 
   async function shareImage() {
     if (!result || busy) return
@@ -82,7 +55,7 @@ function ShareResult({ result }) {
 
   return (
     <div className="mt-6 rounded-2xl border border-gold/25 bg-white/70 p-5 text-center">
-      <p className="font-georgia text-sm font-medium text-deep">Partagez votre canal en story</p>
+      <p className="font-georgia text-sm font-medium text-deep">Partagez votre paysage perceptif en story</p>
       <p className="mt-1 font-georgia text-xs text-mist">Votre résultat devient une image 1080 × 1920 prête pour Instagram, TikTok ou Facebook.</p>
       <button type="button" onClick={shareImage} disabled={busy} className="mt-4 w-full rounded-xl bg-deep px-5 py-3 font-georgia text-sm font-bold text-gold disabled:opacity-60">
         {busy ? 'Création de l’image…' : 'Partager mon résultat en story →'}
@@ -146,9 +119,9 @@ function ExerciseLead() {
   return (
     <section className="mt-10 rounded-3xl border-2 border-gold/30 bg-white/75 p-6 md:p-8" aria-labelledby="quiz-exercices-title">
       <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Passer de la lecture à la pratique</p>
-      <h2 id="quiz-exercices-title" className="mt-2 font-georgia text-2xl font-medium leading-tight text-deep">Recevez 3 exercices pour entraîner votre canal</h2>
+      <h2 id="quiz-exercices-title" className="mt-2 font-georgia text-2xl font-medium leading-tight text-deep">Recevez 3 exercices pour explorer vos perceptions</h2>
       <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">
-        Trois exercices réellement issus de la Formation : L’Intention quotidienne, Le Souffle de vérité, Feu Rouge / Feu Vert. Le premier arrive tout de suite, les suivants à J+2 et J+4.
+        Trois exercices réellement issus de la Formation : L’Intention quotidienne, Le Souffle de vérité, Feu Rouge / Feu Vert. Le premier arrive dans quelques minutes, les suivants à J+2 et J+4.
       </p>
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
@@ -176,162 +149,68 @@ function ExerciseLead() {
         <button type="submit" disabled={!consent || loading || done} className="w-full rounded-lg bg-gold px-6 py-3.5 font-georgia text-sm font-bold text-deep transition-opacity hover:opacity-90 disabled:opacity-45">
           {loading ? 'Programmation…' : done ? 'Mes 3 exercices sont programmés ✓' : 'Recevoir mes 3 exercices →'}
         </button>
+        {done && <p className="font-georgia text-sm text-mist">Vous ne trouvez pas nos exercices ? Vérifiez vos courriers indésirables (spams) et ajoutez sebastien@mail.mediumia.fr à vos contacts.</p>}
+        {done && <a className="block rounded-lg bg-deep px-5 py-3 text-center font-bold text-gold" href="/formation#formation-decouverte">Découvrir le Module 1 à 29 €</a>}
         {message && <p role="status" className={`text-center font-georgia text-sm ${isError ? 'text-red-600' : 'text-deep'}`}>{message}</p>}
       </form>
     </section>
   )
 }
 
-export default function QuizSensibilitePage({ onBack, onNavigate, onOpenFormation }) {
-  const [mode, setMode] = useState('intro')
-  const [step, setStep] = useState(0)
-  const [choices, setChoices] = useState([])
 
-  useEffect(() => { trackMediumiaMetric('quiz_view', 'quiz') }, [])
-
-  function start() {
-    setChoices([])
-    setStep(0)
-    setMode('play')
-    trackMediumiaMetric('quiz_started', 'quiz')
-  }
-
-  function answer(channel) {
-    const next = [...choices.slice(0, step), channel]
-    setChoices(next)
-    if (step + 1 < QUESTIONS.length) {
-      setStep(step + 1)
-    } else {
-      setMode('result')
-      trackMediumiaMetric('quiz_completed', 'quiz')
-      requestAnimationFrame(() => window.scrollTo(0, 0))
-    }
-  }
-
-  const result = mode === 'result' ? scoreQuiz(choices) : null
-  const profile = result ? PROFILES[result.dominant] : null
-  const question = QUESTIONS[step]
-
-  return (
-    <div className="cosmic-page cosmic-page--network min-h-screen bg-cream text-deep">
-      <SiteNav current="decouvrir" onHome={onBack} onOpenFormation={onOpenFormation} />
-      <main className="mx-auto max-w-3xl px-5 pb-20 pt-28 md:pt-32">
-        <p className="font-georgia text-[11px] uppercase tracking-[0.22em] text-gold">Quiz gratuit · 2 minutes · 8 questions</p>
-        <h1 className="mt-2 font-georgia text-3xl font-medium leading-tight md:text-5xl">Quel est votre canal de perception&nbsp;?</h1>
-
-        {mode === 'intro' && (
-          <section className="mt-4">
-            <p className="max-w-xl font-georgia text-base leading-relaxed text-mist">
-              La perception subtile ne prend pas la même forme pour tout le monde. Certains sentent, d’autres voient, entendent ou savent. Répondez spontanément : votre première réponse est souvent la plus juste.
-            </p>
-            <ul className="mt-6 grid gap-2 sm:grid-cols-2">
-              {CHANNELS.map((channel) => (
-                <li key={channel} className="rounded-2xl border border-gold/25 bg-white/70 px-4 py-3 font-georgia">
-                  <p className="text-sm font-medium text-deep">{PROFILES[channel].name}</p>
-                  <p className="text-xs italic text-mist">« {PROFILES[channel].motto} »</p>
-                </li>
-              ))}
-            </ul>
-            <button type="button" onClick={start} className="mt-8 w-full rounded-xl bg-deep px-6 py-4 font-georgia text-base font-bold text-gold sm:w-auto">
-              Découvrir mon canal →
-            </button>
-            <p className="mt-3 font-georgia text-xs text-mist">Sans inscription. Vos réponses restent sur votre appareil.</p>
-          </section>
-        )}
-
-        {mode === 'play' && question && (
-          <section className="mt-6" aria-live="polite">
-            <div className="flex items-center justify-between font-georgia text-sm text-mist">
-              <span>Question {step + 1} / {QUESTIONS.length}</span>
-              {step > 0 && (
-                <button type="button" onClick={() => setStep(step - 1)} className="underline decoration-gold/40 underline-offset-4 hover:text-deep">← Précédente</button>
-              )}
-            </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-deep/10" aria-hidden="true">
-              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${(step / QUESTIONS.length) * 100}%` }} />
-            </div>
-            <h2 className="mt-6 font-georgia text-xl font-medium leading-snug text-deep md:text-2xl">{question.text}</h2>
-            <div className="mt-5 grid gap-3">
-              {question.answers.map(([channel, label]) => (
-                <button
-                  key={channel}
-                  type="button"
-                  onClick={() => answer(channel)}
-                  className={`rounded-2xl border-2 bg-white/80 px-5 py-4 text-left font-georgia text-base leading-snug text-deep transition-colors hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${choices[step] === channel ? 'border-gold' : 'border-gold/25'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {mode === 'result' && profile && (
-          <section className="mt-6">
-            <div className="rounded-3xl bg-deep p-6 text-cream md:p-8">
-              <p className="font-georgia text-xs uppercase tracking-[0.2em] text-gold">Votre canal dominant</p>
-              <p className="mt-3 font-georgia text-4xl font-medium md:text-5xl">{profile.name}</p>
-              <p className="mt-1 font-georgia text-lg italic text-gold/90">« {profile.motto} »</p>
-              <p className="mt-4 font-georgia leading-relaxed text-cream/85">{profile.portrait}</p>
-              {result.secondary && !result.balanced && (
-                <p className="mt-3 font-georgia text-sm text-cream/70">Canal d’appui : {PROFILES[result.secondary].name}.</p>
-              )}
-              {result.balanced && (
-                <p className="mt-3 font-georgia text-sm text-cream/70">Vos réponses sont très équilibrées : aucun canal ne domine nettement. C’est fréquent au début, et c’est la pratique qui révélera le plus fluide.</p>
-              )}
-            </div>
-
-            <ChannelBars scores={result.scores} />
-
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-gold/25 bg-white/75 p-5">
-                <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">Signes qui vous parleront</p>
-                <ul className="mt-3 space-y-2 font-georgia text-sm leading-relaxed text-deep">
-                  {profile.signs.map((sign) => <li key={sign}>✦ {sign}</li>)}
-                </ul>
-              </div>
-              <div className="rounded-2xl border border-gold/25 bg-white/75 p-5">
-                <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">Le piège à connaître</p>
-                <p className="mt-3 font-georgia text-sm leading-relaxed text-deep">{profile.pitfall}</p>
-              </div>
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-gold/25 bg-gold/10 p-5">
-              <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">À essayer dès aujourd’hui</p>
-              <p className="mt-2 font-georgia text-sm leading-relaxed text-deep">{profile.practice}</p>
-            </div>
-
-            <ShareResult result={result} />
-
-            <blockquote className="mt-10 border-l-2 border-gold pl-5 font-georgia text-base italic leading-relaxed text-deep/85">
-              « Il est essentiel de ne pas vous enfermer dans une case prédéfinie. […] Dans la pratique, il y a toujours un canal qui est plus fluide que les autres, surtout au début. Et seule la pratique peut vous révéler lequel. »
-              <footer className="mt-2 text-sm not-italic text-mist">Sébastien Seguin, Module 2 de la Formation MediumIA</footer>
-            </blockquote>
-
-            <ExerciseLead />
-
-            <div className="mt-8 rounded-3xl border border-gold/30 bg-white/70 p-6 md:p-8">
-              <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Aller plus loin</p>
-              <h2 className="mt-2 font-georgia text-2xl font-medium leading-tight text-deep">Les quatre canaux sont au cœur du Module 2</h2>
-              <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">
-                La Formation MediumIA consacre un module entier à la perception pure : reconnaître chaque canal, distinguer la perception juste du parasitage, et des exercices pour explorer chacun d’eux. Vous pouvez commencer par la Découverte (Introduction et Module 1).
-              </p>
-              <a href="/formation" onClick={openWith(onOpenFormation)} className="mt-5 inline-flex min-h-[48px] items-center rounded-full bg-gold px-7 font-georgia text-base font-bold text-deep transition-colors hover:bg-gold/90">
-                Découvrir la Formation →
-              </a>
-            </div>
-
-            <button type="button" onClick={start} className="mt-6 w-full rounded-xl border border-gold/40 bg-white px-5 py-3 font-georgia text-sm text-deep">
-              Refaire le quiz
-            </button>
-          </section>
-        )}
-
-        <p className="mt-12 font-georgia text-xs leading-relaxed text-mist/80">
-          Ce quiz est un miroir pour commencer à pratiquer, pas un diagnostic : il ne mesure pas un don et ne prédit rien. Chaque être humain peut développer les quatre canaux.
-        </p>
-      </main>
-      <LegalFooter onNavigate={onNavigate} />
-    </div>
-  )
+export default function QuizSensibilitePage({onBack,onNavigate,onOpenFormation}) {
+ const [mode,setMode]=useState('intro')
+ const [step,setStep]=useState(0)
+ const [answers,setAnswers]=useState({})
+ const [signals,setSignals]=useState({})
+ const heading=useRef(null)
+ useEffect(()=>{trackMediumiaMetric('quiz_view','quiz')},[])
+ useEffect(()=>{if(mode!=='intro'){heading.current?.focus();window.scrollTo(0,0)}},[mode,step])
+ function start(){setAnswers({});setSignals({});setStep(0);setMode('play');trackMediumiaMetric('quiz_started','quiz')}
+ const s=SITUATIONS[step]
+ const complete=s.items.every(([id])=>Object.hasOwn(answers,id))&&Object.hasOwn(signals,step)
+ function next(){if(!complete)return;if(step===3){setMode('result');trackMediumiaMetric('quiz_completed','quiz')}else setStep(step+1)}
+ const r=mode==='result'?scorePerception(answers,signals):null
+ return <div className="cosmic-page cosmic-page--network min-h-screen bg-cream text-deep font-georgia">
+ <SiteNav current="decouvrir" onHome={onBack} onOpenFormation={onOpenFormation}/>
+ <main className="mx-auto max-w-3xl px-5 pb-20 pt-28 md:pt-32">
+ <p className="text-xs uppercase tracking-[0.22em] text-gold">MediumIA · Les Quatre Portes · Version exploratoire</p>
+ <h1 className="mt-2 text-3xl font-medium leading-tight md:text-5xl">Quel est votre canal de perception ?</h1>
+ {mode==='intro'&&<section className="mt-5">
+ <p className="text-base leading-relaxed text-mist">Voir, entendre intérieurement, ressentir dans le corps, comprendre d’un coup : chacun peut reconnaître certaines de ces formes de pensée et de perception. Ce questionnaire explore celles que vous remarquez le plus facilement aujourd’hui. Il ne révèle pas un don et ne détermine pas l’origine d’une impression.</p>
+ <p className="mt-4 text-sm text-mist">4 situations · 16 affirmations · résultat gratuit sans e-mail. Pensez à ces derniers mois et à votre vie ordinaire. Il n’y a pas de bonne réponse.</p>
+ <button type="button" onClick={start} className="mt-7 w-full rounded-xl bg-deep px-6 py-4 font-bold text-gold">Commencer le questionnaire →</button>
+ <p className="mt-3 text-xs text-mist">Vos réponses ne sont pas envoyées au serveur. Les statistiques de fréquentation ne contiennent pas vos réponses.</p>
+ </section>}
+ {mode==='play'&&<section className="mt-6">
+ <div className="flex items-center justify-between text-sm text-mist"><span>Situation {step+1} / 4</span>{step>0&&<button type="button" onClick={()=>setStep(step-1)} className="underline">← Précédente</button>}</div>
+ <div className="mt-2 h-2 rounded-full bg-deep/10"><div className="h-full rounded-full bg-gold" style={{width:((step+1)*25)+'%'}}/></div>
+ <h2 tabIndex={-1} ref={heading} className="mt-5 text-2xl font-medium focus:outline-none">{s.title}</h2>
+ <p className="mt-2 text-sm text-mist">À quelle fréquence remarquez-vous ces expériences ?</p>
+ {s.items.map(([id,c,question])=><fieldset key={id} className="mt-4 rounded-2xl border border-gold/25 bg-white/80 p-4">
+ <legend className="sr-only">Affirmation {id}</legend><p className="leading-relaxed">{question}</p>
+ <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">{FREQUENCIES.map(([v,label])=><label key={v} className={'flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm '+(answers[id]===v?'border-gold bg-gold/15':'border-gold/20')}><input type="radio" name={'frequency-'+id} checked={answers[id]===v} onChange={()=>setAnswers(a=>({...a,[id]:v}))} className="accent-[#C9A84C]"/>{label}</label>)}</div>
+ </fieldset>)}
+ <fieldset className="mt-5 rounded-2xl border border-gold/30 bg-white/80 p-4"><legend className="px-2 font-bold">Premier signal</legend><p className="leading-relaxed">{s.signal}, lorsque quelque chose se présente spontanément, sous quelle forme le remarquez-vous d’abord ?</p>
+ <div className="mt-3 grid gap-2">{SIGNALS.map(([v,label])=><label key={v} className={'flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm '+(signals[step]===v?'border-gold bg-gold/15':'border-gold/20')}><input type="radio" name={'signal-'+step} checked={signals[step]===v} onChange={()=>setSignals(a=>({...a,[step]:v}))} className="accent-[#C9A84C]"/>{label}</label>)}</div></fieldset>
+ <button type="button" disabled={!complete} onClick={next} className="mt-6 w-full rounded-xl bg-deep px-6 py-4 font-bold text-gold disabled:opacity-45">{step===3?'Voir mon paysage perceptif →':'Situation suivante →'}</button>
+ {!complete&&<p className="mt-2 text-xs text-mist">Répondez à chaque affirmation et au premier signal pour poursuivre. « Je ne sais pas » est une réponse valable.</p>}
+ </section>}
+ {r&&<section className="mt-6">
+ <div className="rounded-3xl bg-deep p-6 text-cream md:p-8"><p className="text-xs uppercase tracking-[0.2em] text-gold">Votre paysage perceptif</p><h2 tabIndex={-1} ref={heading} className="mt-3 text-3xl font-medium focus:outline-none">{TITLES[r.kind]}</h2>
+ {r.tendencies.length>0&&<p className="mt-2 text-lg text-gold">{r.tendencies.map(c=>LABELS[c]).join(' · ')}</p>}
+ <p className="mt-4 leading-relaxed">{DESCRIPTIONS[r.kind]}</p><p className="mt-3 text-sm text-cream/80">Ces noms sont des repères de la tradition médiumnique, pas des diagnostics. Les seuils de classement sont provisoires.</p></div>
+ <h3 className="mt-7 text-xl font-medium">Fréquence de vos expériences</h3>
+ <ul className="mt-4 space-y-4">{CHANNELS.map(c=>{const x=r.channels[c];return <li key={c}><div className="flex flex-wrap items-baseline justify-between gap-1 text-sm"><span>{LABELS[c]} · {FORMS[c]}</span><span>{formatMean(x.mean)} · {x.count}/4 réponses valides</span></div>{x.mean!==null&&<div className="mt-2 h-2 rounded-full bg-deep/10"><div className="h-full rounded-full bg-gold" style={{width:(x.mean/3*100)+'%'}}/></div>}</li>})}</ul>
+ <h3 className="mt-7 text-xl font-medium">Premier signal déclaré</h3>
+ <p className="mt-2 text-sm text-mist">Compté séparément sur les quatre situations, sans modifier votre score de fréquence.</p>
+ <ul className="mt-3 space-y-2">{SIGNALS.map(([k,label])=><li key={k} className="flex justify-between gap-3 text-sm"><span>{label}</span><span>{r.first[k]} / 4</span></li>)}</ul>
+ <p className="mt-6 rounded-xl border border-gold/25 bg-white/70 p-4 text-sm leading-relaxed">Pendant sept jours, notez vos impressions spontanées, leur contexte et ce que vous pouvez vérifier ensuite, sans les transformer en certitudes. Votre profil n’est pas une identité figée.</p>
+ <ShareResult result={r}/>
+ <ExerciseLead/>
+ <div className="mt-8 rounded-3xl border border-gold/30 bg-white/70 p-6"><h2 className="text-2xl font-medium">Poursuivre à votre rythme</h2><p className="mt-2 text-sm text-mist">La Découverte comprend le Module 1 complet, ses exercices et son carnet. 29 € TTC, déduits des 597 € si vous choisissez ensuite la formation complète.</p><a href="/formation#formation-decouverte" className="mt-4 inline-flex min-h-[48px] items-center rounded-lg bg-gold px-6 font-bold">Découvrir le Module 1 à 29 €</a></div>
+ <button type="button" onClick={start} className="mt-6 w-full rounded-xl border border-gold/40 bg-white px-5 py-3">Refaire le questionnaire</button>
+ </section>}
+ <p className="mt-12 text-xs leading-relaxed text-mist">Ce questionnaire est exploratoire, pas un diagnostic : il ne mesure pas un don et ne prédit rien. Il n’a pas fait l’objet d’une validation scientifique.</p>
+ </main><LegalFooter onNavigate={onNavigate}/></div>
 }

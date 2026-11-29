@@ -1,5 +1,7 @@
 import { CHANNELS, PROFILES, percentages } from './quizSensibilite.js'
 
+import { CHANNELS as V3_CHANNELS, LABELS, TITLES, formatMean } from './quizPerceptionV3.js'
+
 const W = 1080
 const H = 1920
 const GOLD = '#E4C77A'
@@ -58,6 +60,49 @@ export async function drawQuizStoryImage(canvas, result) {
     ctx.drawImage(logo, (W - w) / 2, 120, w, h)
   }
 
+  if (result?.version === '3.0') {
+    ctx.textAlign = 'center'
+    ctx.fillStyle = GOLD
+    ctx.font = '32px Georgia, serif'
+    ctx.fillText('MON PAYSAGE PERCEPTIF', W / 2, 390)
+    ctx.fillStyle = CREAM
+    const title = TITLES[result.kind]
+    ctx.font = fitText(ctx, title, W - 150, 68, 32) + 'px Georgia, serif'
+    ctx.fillText(title, W / 2, 520)
+    ctx.fillStyle = MUTED
+    ctx.font = '32px Georgia, serif'
+    ctx.fillText('Fréquences déclarées · questionnaire exploratoire', W / 2, 640)
+    let y = 850
+    for (const c of V3_CHANNELS) {
+      const row = result.channels[c]
+      ctx.textAlign = 'left'
+      ctx.fillStyle = CREAM
+      ctx.font = '36px Georgia, serif'
+      ctx.fillText(LABELS[c], 140, y)
+      ctx.textAlign = 'right'
+      ctx.fillText(formatMean(row.mean), 940, y)
+      ctx.font = '26px Georgia, serif'
+      ctx.fillText(row.count + '/4 réponses valides', 940, y + 42)
+      if (row.mean !== null) {
+        ctx.fillStyle = 'rgba(255,255,255,.12)'
+        ctx.fillRect(140, y+65, 800, 18)
+        ctx.fillStyle = GOLD
+        ctx.fillRect(140, y+65, 800*row.mean/3, 18)
+      }
+      y += 145
+    }
+    ctx.textAlign = 'center'
+    ctx.fillStyle = MUTED
+    ctx.font = '32px Georgia, serif'
+    ctx.fillText('Gratuit · sans inscription · ne mesure pas un don', W/2, 1550)
+    ctx.fillStyle = CREAM
+    ctx.font = '46px Georgia, serif'
+    ctx.fillText('Explorez votre sensibilité', W/2, 1650)
+    ctx.fillStyle = GOLD
+    ctx.font = 'bold 38px Georgia, serif'
+    ctx.fillText('mediumia.fr/quiz-sensibilite', W/2, 1786)
+    return canvas
+  }
   const dominant = result?.dominant
   const profile = PROFILES[dominant] || PROFILES.sensation
   const pct = percentages(result?.scores || {})

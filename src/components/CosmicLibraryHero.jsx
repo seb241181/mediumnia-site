@@ -9,7 +9,7 @@ export const COSMIC_HOME_CONFIG = Object.freeze({
   description: 'Je vous accompagne dans vos questionnements et partage ma manière d’aborder la médiumnité avec celles et ceux qui souhaitent découvrir leur sensibilité.',
   primaryAction: 'Prendre rendez-vous',
   secondaryAction: 'Découvrir ma formation',
-  quizAction: 'Pas encore sûr ? Découvrez votre canal de perception en 2 minutes',
+  quizAction: 'Pas encore sûr ? Explorez votre canal de perception',
 })
 
 const LIGHT_PARTICLES = [

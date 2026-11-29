@@ -120,7 +120,7 @@ app = insertAfter(
   'const ROUTE_META = {\n',
   `  'quiz-sensibilite': {
     title: 'Quel est votre canal de perception ? Quiz gratuit | MediumIA',
-    description: 'ClairSensation, Clairvision, Clairaudience ou Clairconnaissance : découvrez en 2 minutes le canal de perception qui s’ouvre le plus naturellement chez vous.',
+    description: 'Explorez vos habitudes de perception intérieure avec le questionnaire gratuit MediumIA, sans inscription.',
   },
 `,
   'quiz route meta',

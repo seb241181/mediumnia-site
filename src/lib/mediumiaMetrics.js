@@ -1,5 +1,5 @@
 import { consumeStoryVisitFlag, readStoryAttribution } from './mediumiaAttribution.js'
-import { readQuizCampaign, quizMetricSource } from './quizCampaign.js'
+import { readCurrentQuizCampaign, quizMetricSource } from './quizCampaign.js'
 
 const ENDPOINT = '/api/rdv-config?analyticsAction=event'
 
@@ -28,8 +28,7 @@ export function trackMediumiaMetric(eventName, source = 'unknown') {
   const attribution = readStoryAttribution()
   if (attribution && consumeStoryVisitFlag(attribution)) sendMetric('story_visit', attribution)
 
-  let campaign = null
-  try { if (typeof window !== 'undefined') campaign = readQuizCampaign(window.location.href, window.sessionStorage) } catch { /* storage unavailable */ }
+  const campaign = readCurrentQuizCampaign()
   const taggedSource = quizMetricSource(event, eventSource, campaign)
   if (taggedSource === eventSource) sendMetric(event, eventSource)
   else sendMetric(event, taggedSource)

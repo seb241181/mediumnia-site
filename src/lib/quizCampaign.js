@@ -18,3 +18,7 @@ export function quizMetricSource(event, source, campaign) {
   return source === 'quiz' && QUIZ_EVENTS.includes(event) && QUIZ_CAMPAIGNS.includes(campaign)
     ? 'quiz:' + campaign : source
 }
+
+export function readCurrentQuizCampaign() {
+  try { return typeof window === 'undefined' ? null : readQuizCampaign(window.location.href, window.sessionStorage) } catch { return null }
+}

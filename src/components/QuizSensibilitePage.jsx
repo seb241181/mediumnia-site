@@ -206,6 +206,7 @@ export default function QuizSensibilitePage({onBack,onNavigate,onOpenFormation})
  <p className="mt-2 text-sm text-mist">Compté séparément sur les quatre situations, sans modifier votre score de fréquence.</p>
  <ul className="mt-3 space-y-2">{SIGNALS.map(([k,label])=><li key={k} className="flex justify-between gap-3 text-sm"><span>{label}</span><span>{r.first[k]} / 4</span></li>)}</ul>
  <p className="mt-6 rounded-xl border border-gold/25 bg-white/70 p-4 text-sm leading-relaxed">Pendant sept jours, notez vos impressions spontanées, leur contexte et ce que vous pouvez vérifier ensuite, sans les transformer en certitudes. Votre profil n’est pas une identité figée.</p>
+ <blockquote className="mt-7 border-l-2 border-gold pl-5 text-base italic leading-relaxed">« Il est essentiel de ne pas vous enfermer dans une case prédéfinie. »<footer className="mt-2 text-sm not-italic text-mist">Sébastien Seguin, Module 2 de la Formation MediumIA</footer></blockquote>
  <ShareResult result={r}/>
  <ExerciseLead/>
  <div className="mt-8 rounded-3xl border border-gold/30 bg-white/70 p-6"><h2 className="text-2xl font-medium">Poursuivre à votre rythme</h2><p className="mt-2 text-sm text-mist">La Découverte comprend le Module 1 complet, ses exercices et son carnet. 29 € TTC, déduits des 597 € si vous choisissez ensuite la formation complète.</p><a href="/formation#formation-decouverte" className="mt-4 inline-flex min-h-[48px] items-center rounded-lg bg-gold px-6 font-bold">Découvrir le Module 1 à 29 €</a></div>

@@ -13,7 +13,6 @@ export default function StartPracticePage({ onBack, onNavigate }) {
           <p className="text-sm uppercase tracking-[0.18em] text-mist">Votre première expérience · offerte</p>
           <h1 className="mt-5 text-4xl font-medium leading-tight md:text-5xl">Explorez votre sensibilité.<br />Cultivez votre discernement.</h1>
           <p className="mt-6 text-lg leading-relaxed text-mist">Trois exercices guidés pour poser votre intention, observer vos perceptions et prendre du recul sur leur interprétation. Commencez chez vous, à votre rythme.</p>
-          <a href="#formation-exercices-gratuits" className="mt-7 inline-flex min-h-[48px] items-center rounded-lg bg-deep px-6 py-4 text-base font-bold text-gold">Recevoir mes 3 exercices gratuits</a>
           <p className="mt-3 text-sm text-mist">Sans paiement · 3 e-mails seulement · désinscription à tout moment</p>
           <div className="mt-10 border-l-2 border-gold pl-5">
             <h2 className="text-xl font-medium">Une transmission issue de ma pratique</h2>

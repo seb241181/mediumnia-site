@@ -210,7 +210,7 @@ test('public Formation page presents installments first in bottom pricing and pr
   const terms = read('public/cgv-formation.html')
 
   assert.ok(page.indexOf('id="formation-progressive"') < page.indexOf('id="formation-complete"'))
-  assert.ok(page.indexOf('id="formation-complete"') < page.indexOf('id="formation-decouverte"'))
+  assert.ok(page.indexOf('id=\"formation-decouverte\"') < page.indexOf('id=\"formation-complete\"'))
   assert.match(page, /Introduction complète/)
   assert.match(page, /Module 1 — L’Intention comme Porte/)
   assert.match(page, /Exercices du Module 1/)

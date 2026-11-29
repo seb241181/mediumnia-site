@@ -175,6 +175,17 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
               )}
             </div>
             <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+              <div id="formation-decouverte" className="scroll-mt-40 rounded-2xl border-2 border-gold/35 bg-white/85 p-6 md:p-8 shadow-[0_16px_46px_rgba(26,21,53,0.07)]">
+                <p className="font-georgia text-xs font-bold tracking-[0.2em] uppercase text-gold mb-2">Sans obligation de poursuivre</p>
+                <h3 className="font-georgia text-2xl md:text-3xl font-medium text-deep mb-2">Découverte · 29 € TTC</h3>
+                <p className="font-georgia text-sm text-mist mb-5">Essayez l'introduction et le Module 1 complet avant de décider. Les 29 € sont déduits du prix total de 597 € si vous poursuivez.</p>
+                <ul className="font-georgia text-sm text-deep space-y-2 mb-6">
+                  {DISCOVERY_ITEMS.map((item) => (
+                    <li key={item} className="flex gap-3 items-start"><span className="text-gold shrink-0" aria-hidden="true">✓</span><span>{item}</span></li>
+                  ))}
+                </ul>
+                <FormationCheckout product="discovery" />
+              </div>
               <div id="formation-complete" className="scroll-mt-40 rounded-2xl border-2 border-gold/60 bg-white/90 p-6 md:p-8 shadow-[0_16px_46px_rgba(26,21,53,0.09)]">
                 <p className="font-georgia text-xs font-bold tracking-[0.2em] uppercase text-gold mb-2">La formation intégrale</p>
                 <h3 className="font-georgia text-2xl md:text-3xl font-medium text-deep mb-2">Formation complète · 597 € TTC</h3>
@@ -186,17 +197,6 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
                 </ul>
                 <FormationCreditNotice />
                 <FormationCheckout />
-              </div>
-              <div id="formation-decouverte" className="scroll-mt-40 rounded-2xl border-2 border-gold/35 bg-white/85 p-6 md:p-8 shadow-[0_16px_46px_rgba(26,21,53,0.07)]">
-                <p className="font-georgia text-xs font-bold tracking-[0.2em] uppercase text-gold mb-2">Sans obligation de poursuivre</p>
-                <h3 className="font-georgia text-2xl md:text-3xl font-medium text-deep mb-2">Découverte · 29 € TTC</h3>
-                <p className="font-georgia text-sm text-mist mb-5">Essayez l'introduction et le Module 1 complet avant de décider. Les 29 € sont déduits du prix total de 597 € si vous poursuivez.</p>
-                <ul className="font-georgia text-sm text-deep space-y-2 mb-6">
-                  {DISCOVERY_ITEMS.map((item) => (
-                    <li key={item} className="flex gap-3 items-start"><span className="text-gold shrink-0" aria-hidden="true">✓</span><span>{item}</span></li>
-                  ))}
-                </ul>
-                <FormationCheckout product="discovery" />
               </div>
             </div>
           </div>

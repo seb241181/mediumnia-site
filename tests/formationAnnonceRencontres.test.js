@@ -80,7 +80,7 @@ test('achat public : le lecteur découvre le programme et les rencontres avant l
   assert.ok(main.indexOf('id="rencontres"') < main.indexOf('<section id="offre"'))
   assert.ok(main.indexOf('id="formation-exercices-gratuits"') < main.indexOf('<section id="offre"') || main.indexOf('<FormationExerciseLead />') < main.indexOf('<section id="offre"'))
   assert.ok(offres.indexOf('id="formation-progressive"') < offres.indexOf('id="formation-complete"'))
-  assert.ok(offres.indexOf('id="formation-complete"') < offres.indexOf('id="formation-decouverte"'))
+  assert.ok(offres.indexOf('id=\"formation-decouverte\"') < offres.indexOf('id=\"formation-complete\"'))
   assert.ok(offres.includes('<ParcoursOffer />'))
   assert.match(source, /goTo\('formation-complete'\)/)
   assert.match(source, /Accéder à la formation complète — 597 €/)

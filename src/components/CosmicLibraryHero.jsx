@@ -9,7 +9,7 @@ export const COSMIC_HOME_CONFIG = Object.freeze({
   description: 'Je vous accompagne dans vos questionnements et partage ma manière d’aborder la médiumnité avec celles et ceux qui souhaitent découvrir leur sensibilité.',
   primaryAction: 'Prendre rendez-vous',
   secondaryAction: 'Découvrir ma formation',
-  quizAction: 'Pas encore sûr ? Explorez votre canal de perception',
+  quizAction: 'Faire mon test gratuitement',
 })
 
 const LIGHT_PARTICLES = [
@@ -165,7 +165,10 @@ export default function CosmicLibraryHero({ onOpenPro, onOpenFormation, onOpenOr
               onOpenQuiz()
             }}
           >
-            {COSMIC_HOME_CONFIG.quizAction}<span aria-hidden="true"> →</span>
+            <span className="cosmic-library__quiz-eyebrow">✦ LES QUATRE PORTES · TEST GRATUIT</span>
+            <strong>Quel est votre canal de perception ?</strong>
+            <span className="cosmic-library__quiz-caption">Découvrez votre sensibilité et recevez 3 exercices gratuits.</span>
+            <span className="cosmic-library__quiz-cta">{COSMIC_HOME_CONFIG.quizAction}<span aria-hidden="true"> →</span></span>
           </a>
         </div>
 

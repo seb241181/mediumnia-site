@@ -178,7 +178,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         throw new Error(labels[body.error] || body.error || 'encaissement_impossible')
       }
       window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
-      const canConfirmSession = mode === 'booking' && context?.id === bookingId && context.status === 'confirmed' && context.session_outcome === 'pending' && Number.isFinite(Date.parse(context.ends_at)) && Date.parse(context.ends_at) <= Date.now()
+      const canConfirmSession = mode === 'booking' && context?.id === bookingId && context.source === 'mediumia' && context.status === 'confirmed' && context.session_outcome === 'pending' && Number.isFinite(Date.parse(context.ends_at)) && Date.parse(context.ends_at) <= Date.now()
       onSaved?.(body)
       if (canConfirmSession) setPaidBookingId(bookingId)
       else closeModal()
@@ -198,7 +198,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
       const read = await fetch(`/api/rdv-admin?${params}`, { headers: authHeader(session), cache: 'no-store' })
       if (!read.ok) throw new Error('lecture impossible')
       const { booking } = await read.json()
-      if (booking?.id !== paidBookingId || booking.status !== 'confirmed' || !Number.isFinite(Date.parse(booking.ends_at)) || Date.parse(booking.ends_at) > Date.now()) throw new Error('rendez-vous modifié')
+      if (booking?.id !== paidBookingId || booking.source !== 'mediumia' || booking.status !== 'confirmed' || !Number.isFinite(Date.parse(booking.ends_at)) || Date.parse(booking.ends_at) > Date.now()) throw new Error('rendez-vous modifié')
       if (booking.session_outcome !== 'completed') {
         if (booking.session_outcome !== 'pending' || !Number.isFinite(Date.parse(booking.updated_at))) throw new Error('statut modifié')
         const result = await fetch('/api/rdv-admin?action=agenda', {
@@ -220,7 +220,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
       <section role="dialog" aria-modal="true" aria-labelledby="rdv-confirm-after-payment" className="w-full max-w-md rounded-2xl border border-gold/25 bg-cream p-6 shadow-2xl">
         <p className="text-sm font-bold text-emerald-800">✓ Encaissement enregistré</p>
         <h3 id="rdv-confirm-after-payment" className="mt-3 font-georgia text-xl text-deep">La séance a-t-elle eu lieu ?</h3>
-        <p className="mt-2 text-sm leading-relaxed text-mist">Si oui, confirmez-la pour permettre l’envoi automatique de la demande d’avis. Aucun nouveau paiement ne sera enregistré.</p>
+        <p className="mt-2 text-sm leading-relaxed text-mist">Si oui, confirmez-la. Une demande d’avis pourra partir automatiquement pour une séance terminée depuis 12 heures à 4 jours. Aucun nouveau paiement ne sera enregistré.</p>
         {outcomeError && <p role="alert" className="mt-3 text-sm text-red-800">{outcomeError}</p>}
         <div className="mt-5 grid gap-2">
           <button type="button" disabled={savingOutcome} onClick={confirmCompletedSession} className="min-h-[44px] rounded-xl bg-deep px-4 py-3 font-georgia text-gold disabled:opacity-50">{savingOutcome ? 'Confirmation…' : 'Oui, séance effectuée'}</button>

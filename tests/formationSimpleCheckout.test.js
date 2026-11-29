@@ -50,7 +50,7 @@ test('formation : découverte avant les prix, parcours progressif en premier et 
   assert.ok(offerStart > main.indexOf('id="faq"'))
   assert.ok(footerStart > offerStart)
   assert.ok(offre.indexOf('id="formation-progressive"') < offre.indexOf('id="formation-complete"'))
-  assert.ok(offre.indexOf('id="formation-complete"') < offre.indexOf('id="formation-decouverte"'))
+  assert.ok(offre.indexOf('id=\"formation-decouverte\"') < offre.indexOf('id=\"formation-complete\"'))
   assert.match(offre, /<ParcoursOffer \/>/)
   assert.match(offre, /offer \? \(/)
   assert.match(offre, /Parcours progressif momentanément fermé/)

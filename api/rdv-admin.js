@@ -41,6 +41,7 @@ import { abandonBalanceRestoration, dismissGoogleResync, listBalanceWatch, resto
  * que booking_practitioners.owner_id === auth.userId avant toute mutation.
  */
 import { requireAuth, getSupabaseAdmin } from '../lib/supabaseAdmin.js'
+import { getQuizCommercial } from '../lib/quizCommercial.js'
 import { decrypt, encrypt, refreshGoogleToken } from '../lib/googleOAuth.js'
 import { sendEmail, escapeHtml } from '../lib/transactionalEmail.js'
 import { syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
@@ -947,6 +948,10 @@ export default async function handler(req, res) {
     }
     case 'me':           return handleMe(req, res, supabase, userId)
     case 'attention':    return handleAttention(req, res, supabase, userId)
+    case 'quiz-commercial': {
+      const result = await getQuizCommercial({db:supabase,userId,method:req.method,period:req.query.period})
+      return res.status(result.status).json(result.body)
+    }
     case 'services':     return handleServices(req, res, supabase, userId)
     case 'availability': return handleAvailability(req, res, supabase, userId)
     case 'settings':     return handleSettings(req, res, supabase, userId)

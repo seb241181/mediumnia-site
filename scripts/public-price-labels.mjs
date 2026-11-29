@@ -7,6 +7,7 @@ const staticPages = new Set([
   'src/components/ChronosphereExamplePage.jsx',
   'src/components/ChronosphereMaxPage.jsx',
   'src/components/ConferencePassPage.jsx',
+  'src/components/ConferencePassRequest.jsx',
   'src/components/ConferencesPage.jsx',
   'src/components/StartPracticePage.jsx',
   'src/components/QuizSensibilitePage.jsx',
@@ -47,6 +48,9 @@ export function labelPublicPrices(path, source) {
     // A redeemable balance is a credit, not a price: retain its original label.
     code = code.replace(/(money\((?:s\.priceCents|catalog\.coffretExtraCents|p\.cents)\)\})(?! TTC)/g, '$1 TTC')
     code = code.replace("price ? money(price) : '—'", "price ? money(price) + ' TTC' : '—'")
+  }
+  if (path === 'src/components/ConferencePassRequest.jsx') {
+    code = code.replace(/(euros\(offer\.(?:normalAmountCents|amountCents)\)\})(?! TTC)/g, '$1 TTC')
   }
   if (path === 'src/components/ConferencePassPage.jsx') {
     // Show normal and discounted actual price, not the saving as a price.

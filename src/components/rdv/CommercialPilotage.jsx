@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CommercialDetails from './CommercialDetails'
 const OPTIONS = [['today',"Aujourd’hui"],['yesterday','Hier'],['7','7 jours'],['30','30 jours'],['month','Ce mois']]
 const METRICS = [['quiz_view','Visites'],['quiz_started','Tests commencés'],['quiz_completed','Tests terminés'],['quiz_email_optin_completed','Demandes d’exercices'],['quiz_shared','Partages']]
 const CHANNELS = [['quiz:instagram','Instagram'],['quiz:facebook','Facebook'],['quiz:tiktok','TikTok'],['quiz:google','Google'],['quiz','Non attribué']]
@@ -7,7 +8,10 @@ function demoData(period){
   const n=period==='today'?1:period==='yesterday'?2:period==='7'?5:period==='30'?12:8
   const sources=Object.fromEntries(CHANNELS.map(([key],i)=>[key,Object.fromEntries(METRICS.map(([event],j)=>[event,([20,13,9,3,2][j])*n*(i===0?2:1)]))]))
   const totals=Object.fromEntries(METRICS.map(([key])=>[key,Object.values(sources).reduce((sum,s)=>sum+s[key],0)]))
-  return {period,totals,sources}
+  const leads={available:true,total:7*n,sources:{quiz_page:{active:4*n,pending:n,failed:0,unsubscribed:0},formation_page:{active:n,pending:0,failed:0,unsubscribed:n},oracle_free_result:{active:0,pending:0,failed:0,unsubscribed:0}}}
+  const purchases={available:true,products:{discovery:{count:n,cents:2900*n,refundedRecords:0,activationPending:0},full:{count:1,cents:59700,refundedRecords:0,activationPending:0}}}
+  const journal={available:true,monthly:{count:0,cents:0},unlock:{count:0,cents:0},refund:{count:0,cents:0}}
+  return {period,totals,sources,details:{leads,purchases,journal}}
 }
 export default function CommercialPilotage({session,demoMode=false}){
   const [period,setPeriod]=useState('today')
@@ -54,6 +58,7 @@ export default function CommercialPilotage({session,demoMode=false}){
       <h4 className="mt-5 font-georgia text-base">Origine des visites et demandes</h4>
       <div className="mt-2 overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-gold/20"><th className="py-2">Origine</th><th className="py-2 text-right">Visites</th><th className="py-2 text-right">Résultats</th><th className="py-2 text-right">Demandes</th></tr></thead><tbody>{CHANNELS.map(([key,label])=><tr key={key} className="border-b border-gold/10"><th className="py-2 font-normal">{label}</th><td className="text-right">{fmt(active.sources[key]?.quiz_view)}</td><td className="text-right">{fmt(active.sources[key]?.quiz_completed)}</td><td className="text-right">{fmt(active.sources[key]?.quiz_email_optin_completed)}</td></tr>)}</tbody></table></div>
       <p className="mt-3 text-xs leading-relaxed text-mist">Journées UTC (compteurs historiques). Événements agrégés, non personnes uniques ; les essais peuvent être inclus. Origines identifiées uniquement par liens marqués dans la session ; le reste demeure non attribué. Aucun chiffre d’affaires déduit de ces compteurs.</p>
+      <CommercialDetails details={active.details}/>
     </>}
   </section>
 }

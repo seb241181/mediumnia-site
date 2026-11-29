@@ -25,12 +25,12 @@ export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
           <p className="font-georgia text-[11px] uppercase tracking-[0.25em] text-gold">Trois expériences gratuites · à votre rythme</p>
           <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
             <div className="flex flex-col items-start justify-center">
-              <p className="font-georgia text-xs uppercase tracking-[0.2em] text-gold">Quiz · 2 minutes</p>
+              <p className="font-georgia text-xs uppercase tracking-[0.2em] text-gold">Quiz gratuit</p>
               <h2 id="quiz-invite-title" className="mt-3 font-georgia text-3xl font-medium leading-tight text-cream md:text-4xl">
                 Quel est votre canal de perception&nbsp;?
               </h2>
               <p className="mt-4 max-w-xl font-georgia text-base leading-relaxed text-cream/80 md:text-lg">
-                Vous sentez, vous voyez, vous entendez ou vous savez&nbsp;? Huit questions pour découvrir votre manière naturelle de percevoir.
+                Vous sentez, vous voyez, vous entendez ou vous savez&nbsp;? Quatre situations pour explorer vos habitudes de perception.
               </p>
               <a
                 href="/quiz-sensibilite"

@@ -79,6 +79,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
             {refundRows.map(row=>(
               <article key={row.request_id} className="rounded-lg border border-amber-200 bg-white p-3">
                 <p className="font-georgia text-sm font-semibold">{row.customer_name} — {when(row.starts_at)}</p>
+                <p className="mt-1 text-sm text-deep">Annulation enregistrée : {row.cancelled_at ? when(row.cancelled_at) : 'date indisponible'}</p>
                 <p className="text-xs text-mist">Réf. {row.reference} · reçu initialement : {money(row.amount_cents)}</p>
                 <p className="mt-2 text-sm font-georgia text-deep">
                   {row.recommended_refund_cents == null

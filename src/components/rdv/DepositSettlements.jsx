@@ -167,6 +167,7 @@ function SettlementCard({ item, practitionerId, session, refundsEnabled, onChang
             {item.service_title || 'Rendez-vous'} · {dayTime(item.starts_at)}
             {item.cancel_reason && CANCEL_REASONS[item.cancel_reason] ? ` · ${CANCEL_REASONS[item.cancel_reason]}` : ' · annulé'}
           </p>
+          <p className="mt-1 font-georgia text-sm text-deep">Annulation enregistrée : {item.cancelled_at ? dayTime(item.cancelled_at) : 'date indisponible'}</p>
         </div>
         <span className={`rounded-full border px-3 py-1 font-georgia text-[11px] ${TONES[status.tone]}`}>{status.label}</span>
       </div>

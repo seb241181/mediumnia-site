@@ -7,6 +7,7 @@
  */
 import { createHash } from 'node:crypto'
 import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
+import { ownerNotificationRecipient } from '../lib/mediumiaOwnerEmail.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_LEN  = { short: 200, ref: 100 }
@@ -136,7 +137,7 @@ contact@mediumia.fr — 06 29 97 38 78`
         idempotencyKey: idempotencyAck,
       }),
       sendEmail({
-        to: OWNER_EMAIL,
+        to: ownerNotificationRecipient(OWNER_EMAIL),
         subject: `Rétractation — ${prenom} ${nom}`,
         html: ownerHtml,
         text: `Nouvelle demande de rétractation de ${prenom} ${nom} (${email}). Référence: ${reference}. Date achat: ${dateAchat}. Reçue le ${dateReception} à ${heureReception}.`,

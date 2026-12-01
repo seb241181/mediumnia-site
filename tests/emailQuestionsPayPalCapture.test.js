@@ -692,31 +692,41 @@ test('capture et webhook simultanés : une seule validation et notification', wi
   } finally { paypal.restore() }
 }))
 
-test('notifications : la cliente et accompagnement.medium@gmail.com sont ciblés une seule fois avec clés stables', async () => {
-  const before = process.env.EMAIL_QUESTIONS_OWNER_EMAIL
-  process.env.EMAIL_QUESTIONS_OWNER_EMAIL = 'accompagnement.medium@gmail.com'
-  const deliveries = []
+test('notifications : propriétaire Production centralisé, Preview isolée, clés stables', async () => {
+  const keys = ['VERCEL_ENV', 'MEDIUMIA_ISOLATED_TEST', 'BOOKING_NOTIFICATION_EMAIL', 'EMAIL_QUESTIONS_OWNER_EMAIL', 'EMAIL_QUESTIONS_REPLY_TO']
+  const before = Object.fromEntries(keys.map(key => [key, process.env[key]]))
   try {
-    const status = await sendPurchaseEmails(createMemoryDb(), guidanceRow({
-      paypal_env: 'sandbox',
-      paypal_capture_id: CAPTURE_ID,
-      status: 'paid',
-      due_at: '2026-10-19T18:42:15Z',
-    }), {
-      allowSandbox: true,
-      send: async (message) => { deliveries.push(message); return { status: 'sent', id: `mail-${deliveries.length}` } },
-    })
-    assert.equal(status, 'sent')
-    assert.deepEqual(deliveries.map((item) => item.to), [
-      'camille@example.invalid',
-      'accompagnement.medium@gmail.com',
-    ])
-    assert.equal(new Set(deliveries.map((item) => item.idempotencyKey)).size, 2)
-    assert.match(deliveries[1].text, /Est-ce le bon moment/)
-    assert.match(deliveries[1].text, new RegExp(ORDER_ID))
+    process.env.BOOKING_NOTIFICATION_EMAIL = 'owner-production@example.invalid'
+    process.env.EMAIL_QUESTIONS_OWNER_EMAIL = 'owner-test@example.invalid'
+    process.env.EMAIL_QUESTIONS_REPLY_TO = 'reply-test@example.invalid'
+    delete process.env.MEDIUMIA_ISOLATED_TEST
+    for (const [environment, paypalEnv, recipient, replyTo] of [
+      ['production', 'live', 'owner-production@example.invalid', 'owner-production@example.invalid'],
+      ['preview', 'sandbox', 'owner-test@example.invalid', 'reply-test@example.invalid'],
+    ]) {
+      process.env.VERCEL_ENV = environment
+      const deliveries = []
+      const status = await sendPurchaseEmails(createMemoryDb(), guidanceRow({
+        paypal_env: paypalEnv,
+        paypal_capture_id: CAPTURE_ID,
+        status: 'paid',
+        due_at: '2026-10-19T18:42:15Z',
+      }), {
+        allowSandbox: environment === 'preview',
+        send: async (message) => { deliveries.push(message); return { status: 'sent', id: `mail-${deliveries.length}` } },
+      })
+      assert.equal(status, 'sent')
+      assert.deepEqual(deliveries.map((item) => item.to), ['camille@example.invalid', recipient])
+      assert.equal(deliveries[0].replyTo, replyTo)
+      assert.equal(new Set(deliveries.map((item) => item.idempotencyKey)).size, 2)
+      assert.match(deliveries[1].text, /Est-ce le bon moment/)
+      assert.match(deliveries[1].text, new RegExp(ORDER_ID))
+    }
   } finally {
-    if (before == null) delete process.env.EMAIL_QUESTIONS_OWNER_EMAIL
-    else process.env.EMAIL_QUESTIONS_OWNER_EMAIL = before
+    for (const key of keys) {
+      if (before[key] == null) delete process.env[key]
+      else process.env[key] = before[key]
+    }
   }
 })
 

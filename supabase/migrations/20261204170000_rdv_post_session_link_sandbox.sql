@@ -125,7 +125,7 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'balance_video_only');
   END IF;
   IF v_booking.balance_post_session_link_at IS NOT NULL THEN
-    IF p_paypal_env <> 'sandbox' OR v_booking.session_outcome <> 'completed'
+    IF p_paypal_env <> 'sandbox' OR v_booking.owner_cancel_claimed_at IS NOT NULL OR v_booking.session_outcome <> 'completed'
       OR v_booking.ends_at > now() OR v_service.modality <> ARRAY['in-person']::text[]
       OR COALESCE(v_booking.modality, 'in-person') <> 'in-person'
       OR public.rdv_balance_external_payment_cents(v_booking.id) <> 0 THEN
@@ -228,6 +228,7 @@ BEGIN
 
   IF v_booking.balance_post_session_link_at IS NOT NULL AND (
     v_payment.paypal_env <> 'sandbox'
+    OR v_booking.owner_cancel_claimed_at IS NOT NULL
     OR v_booking.session_outcome <> 'completed' OR v_booking.ends_at > now()
     OR COALESCE(v_booking.modality, 'in-person') <> 'in-person'
     OR v_booking.balance_payment_token_expires_at IS NULL

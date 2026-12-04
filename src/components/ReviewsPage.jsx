@@ -3,7 +3,7 @@ import LegalFooter from './LegalFooter'
 import { useAuth } from '../lib/useAuth.js'
 import PublicPageNav from './PublicPageNav'
 import { findPossibleDuplicates } from '../lib/reviewDuplicates.js'
-import { GOOGLE_LINKS, SITE_OFFERINGS, dayLabel, googleReviewDate, isFormationReview, sortGoogleReviews } from '../lib/googleReviewsDisplay.js'
+import { GOOGLE_LINKS, SITE_OFFERINGS, dayLabel, googleReviewDate, isFormationReview, sortGoogleReviews, formationReviewContent } from '../lib/googleReviewsDisplay.js'
 
 const API = '/api/rdv-config?reviewsAction='
 const BUSINESS_API = '/api/rdv-config?googleBusinessAction='
@@ -225,6 +225,26 @@ export function ReviewsHighlight() {
   )
 }
 
+// Compact, accessible testimonial cards specific to the formation page.
+function FormationReviewCard({ review }) {
+  const [expanded, setExpanded] = useState(false)
+  const { body, context, source, long, excerpt } = formationReviewContent(review.body)
+  return (
+    <article className="min-w-0 rounded-2xl border border-gold/25 bg-white/75 p-5 shadow-[0_8px_24px_rgba(26,21,53,.04)]">
+      <Stars value={review.rating} />
+      <p className="mt-2 font-georgia text-sm font-bold text-deep">{review.display_name}</p>
+      {context && <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">{context}</p>}
+      <p id={`formation-review-text-${review.id}`} className="mt-3 whitespace-pre-line break-words font-georgia text-sm leading-relaxed text-deep/85">{expanded ? body : excerpt}</p>
+      {long && (
+        <button type="button" aria-expanded={expanded} aria-controls={`formation-review-text-${review.id}`} onClick={() => setExpanded(!expanded)} className="mt-3 inline-flex min-h-11 items-center gap-2 font-georgia text-sm font-bold text-deep underline decoration-gold/60 underline-offset-4">
+          {expanded ? 'Lire moins' : 'Lire le témoignage complet'} <span aria-hidden="true">{expanded ? '↑' : '↓'}</span>
+        </button>
+      )}
+      <p className="mt-2 font-georgia text-xs text-mist">{source || `Avis du ${dayLabel(review.created_at)}`}</p>
+    </article>
+  )
+}
+
 // Dedicated formation testimonials, drawn only from already-approved site reviews.
 // Never substitute consultation reviews or unpublished student messages.
 export function FormationReviewsBlock() {
@@ -242,9 +262,16 @@ export function FormationReviewsBlock() {
         </div>
 
         {studentReviews.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {studentReviews.slice(0, 6).map((review) => <ReviewCard key={review.id} review={review} />)}
-          </div>
+          <>
+            {studentReviews.length > 1 && <p className="mb-3 text-center font-georgia text-xs text-mist md:hidden">Faites glisser pour découvrir les autres témoignages →</p>}
+            <div className={studentReviews.length > 1 ? 'flex items-start snap-x snap-mandatory gap-3 overflow-x-auto pb-3 md:grid md:grid-cols-2 md:overflow-visible' : 'mx-auto max-w-2xl'} tabIndex={studentReviews.length > 1 ? 0 : undefined} aria-label="Témoignages des élèves">
+              {studentReviews.slice(0, 6).map((review) => (
+                <div key={review.id} className={studentReviews.length > 1 ? 'w-[88%] shrink-0 snap-start md:w-auto' : 'w-full'}>
+                  <FormationReviewCard review={review} />
+                </div>
+              ))}
+            </div>
+          </>
         )}
         {!loading && available && studentReviews.length === 0 && (
           <p className="mx-auto max-w-xl text-center font-georgia text-sm leading-relaxed text-mist">

@@ -30,3 +30,17 @@ export function googleReviewDate(review) {
   }
   return review?.when || ''
 }
+
+
+// Imported, consented Google testimonials retain their original wording. The
+// publication context is separate from the quotation and visible even when folded.
+export function formationReviewContent(value, limit = 260) {
+  const raw = String(value || '')
+  const match = raw.match(/^(?:Extrait de l’avis Google|Avis Google) du ([^\n]+?) — accès à la formation remporté lors d’un tirage au sort\.\r?\n\r?\n([\s\S]+)$/u)
+  const body = match ? match[2] : raw
+  const context = match ? 'Accès à la formation remporté lors d’un tirage au sort.' : null
+  const source = match ? 'Avis Google du ' + match[1] : null
+  const long = body.length > limit
+  const excerpt = long ? body.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd() + '…' : body
+  return { body, context, source, long, excerpt }
+}

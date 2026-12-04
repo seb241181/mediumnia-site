@@ -1238,6 +1238,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
 
 export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
   const { session, loading: authLoading, signIn, signOut } = useAuth()
+  const agendaOnly = new URLSearchParams(window.location.search).get('vue') === 'agenda'
 
   // Dashboard data
   const [meData, setMeData] = useState(null)
@@ -1506,6 +1507,29 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  if (agendaOnly) return (
+    <div className="min-h-screen bg-cream text-deep">
+      <header className="sticky top-0 z-40 border-b border-gold/20 bg-cream/95 px-4 py-3 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
+          <h1 className="font-georgia text-lg font-bold">Mon agenda MediumIA</h1>
+          <div className="flex items-center gap-3 text-xs">
+            <a href="/rdv" className="min-h-11 flex items-center font-georgia text-deep underline">Pilotage complet</a>
+            <button type="button" onClick={signOut} className="min-h-11 rounded-lg border border-gold/30 px-3 font-georgia">Déconnexion</button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-2 py-4 sm:px-6">
+        {practitioners.length > 1 && <label className="mb-3 block font-georgia text-sm">Praticien
+          <select value={activeSlug || ''} onChange={event => setActiveSlug(event.target.value)} className="ml-2 min-h-11 rounded border border-gold/30 bg-white px-2">
+            {practitioners.map(p => <option key={p.slug} value={p.slug}>{p.name}</option>)}
+          </select>
+        </label>}
+        {activePractitioner ? <UnifiedAgenda key={activePractitioner.id} practitionerId={activePractitioner.id} session={session} onOpenLumia={onOpenLumia} /> :
+          <p role="status" className="p-5 font-georgia text-sm">{meLoading ? 'Chargement de votre agenda…' : 'Aucun agenda disponible. Vérifiez votre compte dans le pilotage complet.'}</p>}
+      </main>
+    </div>
+  )
+
   return (
     <div className="min-h-screen bg-cream text-deep">
 
@@ -1566,9 +1590,12 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
           <h1 className="font-georgia font-medium text-3xl md:text-4xl leading-tight mb-2">MediumIA Rendez-vous</h1>
           <p className="font-georgia text-mist">Votre pratique. Votre agenda. Vos rendez-vous réunis.</p>
           </div>
-          <button type="button" onClick={onOpenLumia} className="min-h-10 rounded border border-gold/40 bg-deep px-4 py-2 font-georgia text-sm font-semibold text-gold">
-            Parler à Lumia
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <a href="/rdv?vue=agenda" className="inline-flex min-h-11 items-center rounded border border-gold/40 bg-white px-4 py-2 font-georgia text-sm font-semibold text-deep">Mon agenda seul</a>
+            <button type="button" onClick={onOpenLumia} className="min-h-10 rounded border border-gold/40 bg-deep px-4 py-2 font-georgia text-sm font-semibold text-gold">
+              Parler à Lumia
+            </button>
+          </div>
         </div>
 
         {/* Loading */}

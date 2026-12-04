@@ -110,3 +110,10 @@ test('booking note is exposed only for MediumIA events, never inferred from Goog
   assert.equal(events.find(e => e.source === 'google').customer_message, undefined)
   assert.equal(mergeAgendaEvents({ bookings: [{ ...booking, customer_message: '  ' }], googleEvents: [], linkedIds: new Set(), calendarId: 'test' })[0].customer_message, null)
 })
+
+
+test('professional agenda projects the booking contact only from its own booking', () => {
+  const events = mergeAgendaEvents({ bookings: [{ ...booking, customer_phone: '+33600000000' }], googleEvents: [event('external')], linkedIds: new Set(), calendarId: 'test' })
+  assert.equal(events.find(e => e.source === 'mediumia').customer_phone, '+33600000000')
+  assert.equal(events.find(e => e.source === 'google').customer_phone, undefined)
+})

@@ -49,6 +49,14 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   const [payment, setPayment] = useState('all')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
+  const [contactCopyMessage, setContactCopyMessage] = useState('')
+  const detailRef = useRef(null)
+  const contactPhone = (selected?.customer_phone || '').replace(/[\s().-]/g, '')
+  const validContactPhone = /^\+?\d{6,15}$/.test(contactPhone)
+  useEffect(() => {
+    setContactCopyMessage('')
+    if (selected?.id && window.matchMedia('(max-width: 700px)').matches) detailRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [selected?.id])
   const [newStart, setNewStart] = useState('')
   const [moveIdempotencyKey, setMoveIdempotencyKey] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
@@ -333,8 +341,8 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
         </div>
         <p className="agenda-legend"><span>MediumIA</span><span>Google uniquement</span><span>{events.length} événement{events.length > 1 ? 's' : ''}</span></p>
       </div>
-      {selected && <aside className="agenda-detail" aria-label="Détail du rendez-vous">
-        <button className="agenda-close" aria-label="Fermer le détail" title="Fermer" onClick={() => setSelected(null)}>×</button>
+      {selected && <aside ref={detailRef} className="agenda-detail scroll-mt-24" aria-label="Détail du rendez-vous">
+        <button className="agenda-close" aria-label="Fermer le détail" title="Fermer" onClick={() => { selectedRef.current = null; setSelected(null) }}>×</button>
         <p className="agenda-origin">{selected.source === 'mediumia' ? 'MediumIA' : 'Google uniquement'}</p>
         <h3>{selected.title}</h3>
         <p>{selected.allDay ? 'Journée entière' : new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' }).format(new Date(selected.start))}</p>
@@ -351,6 +359,19 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
             <p className="whitespace-pre-wrap break-words text-deep">{selected.customer_message}</p>
           </section>
         )}
+        {selected.source === 'mediumia' && validContactPhone && <section aria-label="Contact client" className="mt-3 rounded-lg border border-gold/25 bg-white/70 px-3 py-2">
+          <h4 className="!mt-0">Contact</h4>
+          <p className="select-all font-semibold tabular-nums">{selected.customer_phone}</p>
+          <div className="flex flex-wrap gap-2">
+            <a href={'tel:' + contactPhone} className="inline-flex min-h-11 items-center rounded border border-gold/40 px-3">Appeler</a>
+            <a href={'sms:' + contactPhone} className="inline-flex min-h-11 items-center rounded border border-gold/40 px-3">Ouvrir Messages</a>
+            <button type="button" className="min-h-11 rounded border border-gold/40 px-3" onClick={async () => {
+              try { await navigator.clipboard.writeText(contactPhone); setContactCopyMessage('Numéro copié.') }
+              catch { setContactCopyMessage('Copiez le numéro affiché ci-dessus.') }
+            }}>Copier</button>
+          </div>
+          {contactCopyMessage && <p role="status">{contactCopyMessage}</p>}
+        </section>}
         <h4>Paiement</h4>
         {selected.payment ? <><dl><dt>Montant</dt><dd>{money(selected.payment.total_cents)}</dd><dt>Enregistré net</dt><dd>{money(selected.payment.paid_cents)}</dd>{selected.status === 'no_show' ? <><dt>Solde non encaissé</dt><dd>{money(selected.payment.remaining_cents)}</dd></> : <><dt>Reste à régler</dt><dd>{money(selected.payment.remaining_cents)}</dd></>}</dl><p>Registre MediumIA. Non vérifié auprès du prestataire dans cet agenda.</p></> : <p>{selected.source === 'google' ? 'Aucun paiement MediumIA associé.' : 'Montants inconnus.'}</p>}
         {selected.source === 'mediumia' && selected.status === 'no_show' && <p className="agenda-action-status">Client non présenté. Le solde non encaissé n’est pas facturé automatiquement ; les arrhes déjà versées restent inscrites à leur date d’encaissement.</p>}

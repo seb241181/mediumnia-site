@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import process from 'node:process'
 import { encrypt } from '../lib/googleOAuth.js'
-import { listAgendaGoogleEvents } from '../lib/googleCalendarEvents.js'
+import { listAgendaGoogleEvents, privateBookingNote } from '../lib/googleCalendarEvents.js'
 
 const start = '2026-10-18T00:00:00Z', end = '2026-10-19T00:00:00Z'
 function connection(data) {
@@ -48,4 +48,16 @@ test('Google timeout is reported as unavailable without leaking exception', asyn
 test('Google pagination cap is explicit, not a silently complete calendar', async () => {
   const result = await listAgendaGoogleEvents({ supabase: connected(), practitionerId: 'test', start, end, fetchImpl: async () => ({ ok: true, json: async () => ({ items: [], nextPageToken: 'repeat' }) }) })
   assert.deepEqual(result, { status: 'limit_exceeded', events: [] })
+})
+
+
+test('new Google booking notes are private and appended without changing existing description', () => {
+  assert.deepEqual(privateBookingNote({ description: 'Original', customerMessage: '  ' }), { description: 'Original' })
+  assert.deepEqual(privateBookingNote({ description: 'Original', customerMessage: 'Oracle\nQuestion' }), { description: 'Original\n\nNote de réservation :\nOracle\nQuestion', visibility: 'private' })
+})
+
+
+test('booking note cannot inject HTML into the Google description', () => {
+  const result = privateBookingNote({ description: 'Original', customerMessage: '<a>texte & lien</a>' })
+  assert.ok(result.description.endsWith('&lt;a&gt;texte &amp; lien&lt;/a&gt;'))
 })

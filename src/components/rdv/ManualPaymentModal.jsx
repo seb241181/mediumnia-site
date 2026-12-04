@@ -171,6 +171,8 @@ export default function ManualPaymentModal({ practitionerId, session, services =
       if (!response.ok) {
         const labels = {
           preview_manual_write_disabled: "La Preview est volontairement en lecture seule pour éviter d'écrire dans la vraie comptabilité.",
+          post_session_link_active: 'Un lien de paiement est actif ou engagé. Révoquez-le ou vérifiez PayPal avant de saisir un autre règlement.',
+          post_session_balance_changed: 'Le solde a changé. Actualisez le rendez-vous.',
           montant_superieur_au_solde: `Le montant dépasse le solde restant${body.remaining_cents != null ? ` (${money(body.remaining_cents)})` : ''}.`,
           booking_deja_regle: 'Ce rendez-vous est déjà entièrement réglé.',
           booking_non_confirmed: "Ce rendez-vous n'est plus confirmé.",

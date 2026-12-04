@@ -47,6 +47,7 @@ import { decrypt, encrypt, refreshGoogleToken } from '../lib/googleOAuth.js'
 import { sendEmail, escapeHtml } from '../lib/transactionalEmail.js'
 import { syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
 import { getUnifiedAgenda, resolveAgendaModality } from '../lib/rdvUnifiedAgenda.js'
+import { issuePostSessionLink } from '../lib/rdvPostSessionLink.js'
 import { getAgendaBookingHistory, getOwnedAgendaBooking, processRdvCalendarSyncJob, rescheduleAgendaBooking } from '../lib/rdvAgendaOperations.js'
 import { bookingCancellationUrl, createCancellationToken } from '../lib/bookingCancellation.js'
 
@@ -931,6 +932,11 @@ export default async function handler(req, res) {
       else if (req.method === 'POST' && req.body?.op === 'no_show') result = await markAgendaNoShow({ supabase, userId, input: req.body })
        else if (req.method === 'POST' && req.body?.op === 'session_outcome') result = await setAgendaSessionOutcome({ supabase, userId, input: req.body })
       else result = { status: 405, body: { error: 'Method not allowed' } }
+      return res.status(result.status).json(result.body)
+    }
+    case 'agenda-payment-link': {
+      if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+      const result = await issuePostSessionLink({ supabase, userId, input: req.body })
       return res.status(result.status).json(result.body)
     }
     case 'agenda-history': {

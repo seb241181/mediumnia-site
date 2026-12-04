@@ -55,3 +55,9 @@ test('new Google booking notes are private and appended without changing existin
   assert.deepEqual(privateBookingNote({ description: 'Original', customerMessage: '  ' }), { description: 'Original' })
   assert.deepEqual(privateBookingNote({ description: 'Original', customerMessage: 'Oracle\nQuestion' }), { description: 'Original\n\nNote de réservation :\nOracle\nQuestion', visibility: 'private' })
 })
+
+
+test('booking note cannot inject HTML into the Google description', () => {
+  const result = privateBookingNote({ description: 'Original', customerMessage: '<a>texte & lien</a>' })
+  assert.ok(result.description.endsWith('&lt;a&gt;texte &amp; lien&lt;/a&gt;'))
+})

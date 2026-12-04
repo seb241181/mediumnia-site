@@ -1590,12 +1590,9 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
           <h1 className="font-georgia font-medium text-3xl md:text-4xl leading-tight mb-2">MediumIA Rendez-vous</h1>
           <p className="font-georgia text-mist">Votre pratique. Votre agenda. Vos rendez-vous réunis.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <a href="/rdv?vue=agenda" className="inline-flex min-h-11 items-center rounded border border-gold/40 bg-white px-4 py-2 font-georgia text-sm font-semibold text-deep">Mon agenda seul</a>
-            <button type="button" onClick={onOpenLumia} className="min-h-10 rounded border border-gold/40 bg-deep px-4 py-2 font-georgia text-sm font-semibold text-gold">
-              Parler à Lumia
-            </button>
-          </div>
+          <button type="button" onClick={onOpenLumia} className="min-h-10 rounded border border-gold/40 bg-deep px-4 py-2 font-georgia text-sm font-semibold text-gold">
+            Parler à Lumia
+          </button>
         </div>
 
         {/* Loading */}
@@ -1889,6 +1886,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
 
                     {activePanel === 'rdv' && (
                       <>
+                  <a href="/rdv?vue=agenda" className="inline-flex min-h-11 items-center rounded border border-gold/40 bg-white px-4 py-2 font-georgia text-sm font-semibold text-deep">Ouvrir mon agenda seul →</a>
                   {/* Agenda quotidien complet, y compris les horaires déjà passés aujourd'hui. */}
                   <BankTransferAdminPanel practitionerId={activePractitioner.id} session={session}
                     onChanged={() => { loadMe(session); loadAttention(session) }} />

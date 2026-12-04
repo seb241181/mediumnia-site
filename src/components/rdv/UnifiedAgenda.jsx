@@ -313,7 +313,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
                   <button type="button" className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-gold/15 px-3 py-2 text-left hover:bg-gold/10" onClick={() => selectAgendaEvent(record)}>
                     <strong className="text-sm text-deep">{event.allDay ? 'Journée entière' : parisInputValue(event.start).slice(11) + ' – ' + parisInputValue(event.end).slice(11)}</strong>
                     <span className="min-w-0 flex-1 break-words text-sm text-deep">{event.title}</span>
-                    <span className="text-xs text-mist">{statusLabel[record.status] || record.status} · {record.source === 'google' ? 'Google' : 'MediumIA'}{record.status === 'cancelled' || record.status === 'no_show' ? '' : ' · ' + paymentLabel}{record.session_outcome === 'completed' ? ' · Séance effectuée' : ''}</span>
+                    <span className="text-xs text-mist">{statusLabel[record.status] || record.status} · {record.source === 'google' ? 'Google' : 'MediumIA'}{record.status === 'cancelled' || record.status === 'no_show' ? '' : ' · ' + paymentLabel}{record.session_outcome === 'completed' ? ' · Séance effectuée' : ''}{record.customer_message ? ' · Note client' : ''}</span>
                   </button>
                 </li>
               })}
@@ -328,6 +328,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
             eventContent={info => <button className="agenda-event" title={info.event.title} onClick={() => selectAgendaEvent(info.event.extendedProps.record)} aria-label={`${info.timeText} ${info.event.title}`}>
               <span>{info.timeText}</span><strong>{info.event.title}</strong>
               {modalityShort[info.event.extendedProps.record.modality] && <small className="agenda-event-mode">{modalityShort[info.event.extendedProps.record.modality]}</small>}
+              {info.event.extendedProps.record.customer_message && <small className="agenda-event-mode">Note client</small>}
             </button>} />
         </div>
         <p className="agenda-legend"><span>MediumIA</span><span>Google uniquement</span><span>{events.length} événement{events.length > 1 ? 's' : ''}</span></p>
@@ -344,6 +345,12 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
           Synchronisation Google : {selected.google_sync.status === 'pending' ? 'en attente' : selected.google_sync.status === 'running' ? 'en cours' : selected.google_sync.status === 'retry' ? `nouvelle tentative requise (${selected.google_sync.attempts || 0} essai${(selected.google_sync.attempts || 0) > 1 ? 's' : ''})` : selected.google_sync.status === 'review' ? 'vérification manuelle requise' : selected.google_sync.status}
           {selected.google_sync.error && <> — {selected.google_sync.error}</>}
         </p>}
+        {selected.source === 'mediumia' && selected.customer_message && (
+          <section aria-label="Note de réservation du client" className="mt-3 rounded-lg border border-gold/35 bg-cream px-3 py-2">
+            <h4 className="!mt-0 text-deep">Note de réservation du client</h4>
+            <p className="whitespace-pre-wrap break-words text-deep">{selected.customer_message}</p>
+          </section>
+        )}
         <h4>Paiement</h4>
         {selected.payment ? <><dl><dt>Montant</dt><dd>{money(selected.payment.total_cents)}</dd><dt>Enregistré net</dt><dd>{money(selected.payment.paid_cents)}</dd>{selected.status === 'no_show' ? <><dt>Solde non encaissé</dt><dd>{money(selected.payment.remaining_cents)}</dd></> : <><dt>Reste à régler</dt><dd>{money(selected.payment.remaining_cents)}</dd></>}</dl><p>Registre MediumIA. Non vérifié auprès du prestataire dans cet agenda.</p></> : <p>{selected.source === 'google' ? 'Aucun paiement MediumIA associé.' : 'Montants inconnus.'}</p>}
         {selected.source === 'mediumia' && selected.status === 'no_show' && <p className="agenda-action-status">Client non présenté. Le solde non encaissé n’est pas facturé automatiquement ; les arrhes déjà versées restent inscrites à leur date d’encaissement.</p>}

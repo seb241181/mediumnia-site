@@ -641,7 +641,7 @@ async function handleRequests(req, res, supabase, userId) {
 
       const [{ data: booking }, { data: svcSync }] = await Promise.all([
         supabase.from('bookings')
-          .select('id, google_event_id, customer_first_name, customer_last_name, customer_phone, customer_email, starts_at, ends_at, timezone')
+          .select('id, google_event_id, customer_first_name, customer_last_name, customer_phone, customer_email, customer_message, starts_at, ends_at, timezone')
           .eq('id', request.confirmed_booking_id).single(),
         supabase.from('booking_services').select('title').eq('id', request.service_id).single(),
       ])
@@ -782,7 +782,7 @@ async function handleRequests(req, res, supabase, userId) {
 
       const [{ data: confirmedBooking }, { data: confirmedSvc }] = await Promise.all([
         supabase.from('bookings')
-          .select('id, google_event_id, customer_first_name, customer_last_name, customer_email, customer_phone, starts_at, ends_at, timezone')
+          .select('id, google_event_id, customer_first_name, customer_last_name, customer_email, customer_phone, customer_message, starts_at, ends_at, timezone')
           .eq('id', bookingId).single(),
         supabase.from('booking_services').select('title').eq('id', request.service_id).single(),
       ])

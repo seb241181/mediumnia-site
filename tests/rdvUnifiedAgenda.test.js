@@ -101,3 +101,12 @@ test('merged events expose only resolved MediumIA modalities, never assume Googl
   assert.equal(result.find(e => e.source === 'mediumia').modality_source, 'selected')
   assert.equal(result.find(e => e.source === 'google').modality, null)
 })
+
+
+test('booking note is exposed only for MediumIA events, never inferred from Google', () => {
+  const note = 'Merci de prévoir un moment pour mon oracle.'
+  const events = mergeAgendaEvents({ bookings: [{ ...booking, customer_message: note }], googleEvents: [{ ...event('external'), description: 'private Google detail' }], linkedIds: new Set(), calendarId: 'test' })
+  assert.equal(events.find(e => e.source === 'mediumia').customer_message, note)
+  assert.equal(events.find(e => e.source === 'google').customer_message, undefined)
+  assert.equal(mergeAgendaEvents({ bookings: [{ ...booking, customer_message: '  ' }], googleEvents: [], linkedIds: new Set(), calendarId: 'test' })[0].customer_message, null)
+})

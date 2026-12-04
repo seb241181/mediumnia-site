@@ -917,6 +917,7 @@ export default async function handler(req, res) {
       startsAt:    startsAtUTC.toISOString(),
       endsAt:      endsAtUTC.toISOString(),
       timezone:    practitioner.timezone || 'Europe/Paris',
+      customerMessage: customer.message?.trim() || null,
       description: [
         'MediumIA Rendez-vous', '',
         `Client : ${customer.firstName.trim()} ${customer.lastName.trim()}`,

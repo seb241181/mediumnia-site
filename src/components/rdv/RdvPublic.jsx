@@ -1502,9 +1502,15 @@ export default function RdvPublic({ onBack, onNavigate }) {
                       : `Continuer vers le paiement des ${service.reservationPaymentLabel} d’arrhes →`)
                     : 'Confirmer la réservation →'}
                 />
-                <p className="mt-4 rounded-xl border border-gold/20 bg-white/65 px-4 py-3 font-georgia text-sm leading-relaxed text-mist">
-                  Après votre demande, pensez à vérifier la boîte de réception et les courriers indésirables
-                  (spams) : les e-mails de MediumIA peuvent parfois y être classés.
+                <p className="mt-4 flex items-start gap-2 rounded-xl border border-gold/20 bg-white/65 px-4 py-3 font-georgia text-sm leading-relaxed text-mist">
+                  <svg aria-hidden="true" focusable="false" className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                    <path d="M12 9v4m0 4h.01" />
+                  </svg>
+                  <span>
+                    Après votre demande, pensez à vérifier la boîte de réception et les courriers indésirables
+                    (spams) : les e-mails de MediumIA peuvent parfois y être classés.
+                  </span>
                 </p>
               </div>
             )}

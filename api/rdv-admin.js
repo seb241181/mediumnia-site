@@ -12,8 +12,7 @@ import { listDepositSettlements, refundBookingDeposit, retainBookingDeposit, tra
 import { handleLumiaApi } from '../lib/lumiaRdvIntake.js'
 import { handleLumiaInboxApi } from '../lib/lumiaMessageInbox.js'
 import { getRdvMessageHistory } from '../lib/rdvMessageHistory.js'
-import { enrichSecretariatRequests } from '../lib/rdvSecretariat.js'
-import { normalizePhone } from '../lib/lumiaRdvIntake.js'
+import { createWaitlistRequest, enrichSecretariatRequests } from '../lib/rdvSecretariat.js'
 import { handleLumiaBookingCancelApi } from '../lib/lumiaBookingCancelApi.js'
 import { handleEmailQuestionsAdmin } from '../lib/emailQuestions.js'
 import { handleEmailDeliveryAdmin } from '../lib/emailDelivery.js'
@@ -599,38 +598,8 @@ async function handleRequests(req, res, supabase, userId) {
   }
 
   if (req.method === 'POST') {
-    const body = req.body || {}
-    const key = String(body.idempotency_key || '')
-    const first = String(body.customer_first_name || '').trim()
-    const last = String(body.customer_last_name || '').trim()
-    const phone = normalizePhone(body.customer_phone)
-    const email = String(body.customer_email || '').trim().toLowerCase()
-    const preference = String(body.preferred_period || '').trim()
-    const message = String(body.customer_message || '').trim()
-    const preferredAt = body.proposed_starts_at || null
-    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(key) || !first || !last || first.length > 80 || last.length > 80
-      || (!phone && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || email.length > 254
-      || preference.length > 240 || message.length > 500
-      || (preferredAt && (!Number.isFinite(Date.parse(preferredAt)) || Date.parse(preferredAt) < Date.now()))) {
-      return res.status(400).json({ error: 'waitlist_invalid' })
-    }
-    const sourceId = `waitlist:${key}`
-    const record = {
-      practitioner_id: pid, intake_agent: 'waitlist', source_channel: 'other', source_message_id: sourceId,
-      customer_first_name: first, customer_last_name: last, customer_phone: phone, customer_email: email || null,
-      preferred_period: preference || null, customer_message: message || null,
-      proposed_starts_at: preferredAt, request_kind: 'followup', status: 'pending', needs_review: true,
-      customer_match: 'none',
-    }
-    const { data, error } = await supabase.from('booking_requests').insert(record).select('*').single()
-    if (!error) return res.status(201).json({ request: data })
-    if (error.code !== '23505') return res.status(503).json({ error: 'waitlist_unavailable' })
-    const existing = await supabase.from('booking_requests').select('*').eq('source_channel', 'other')
-      .eq('source_message_id', sourceId).eq('practitioner_id', pid).maybeSingle()
-    if (existing.error || !existing.data) return res.status(503).json({ error: 'waitlist_unavailable' })
-    const same = Object.entries(record).every(([field, value]) => (existing.data[field] || null) === (value || null))
-    return same ? res.status(200).json({ request: existing.data, idempotent: true })
-      : res.status(409).json({ error: 'waitlist_key_conflict' })
+    const result = await createWaitlistRequest(supabase, pid, req.body)
+    return res.status(result.status).json(result.body)
   }
 
   if (req.method === 'PUT') {

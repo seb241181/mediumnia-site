@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { createWaitlistRequest, requestCategory, requestReplyState, enrichSecretariatRequests } from '../lib/rdvSecretariat.js'
 
 const request = {
@@ -10,6 +11,16 @@ const incoming = { source_conversation_id: 'thread-1', source_message_id: 'in-1'
   is_from_me: false, classification: 'probable', message_text: 'Je souhaite un rendez-vous' }
 const outgoing = { source_conversation_id: 'thread-1', source_message_id: 'out-1', message_sent_at: '2026-12-01T11:00:00Z',
   is_from_me: true, classification: null, message_text: 'Bonjour, voici ma réponse' }
+
+test('secretariat waitlist hooks are declared before contact actions render', async () => {
+  const ui = await readFile(new URL('../src/components/rdv/RdvDashboard.jsx', import.meta.url), 'utf8')
+  const component = ui.split('function RequestsSection(')[1]
+  const beforeActions = component.split('async function saveContact(')[0]
+  const contactAction = component.split('async function saveContact(')[1].split('async function addToWaitlist(')[0]
+  assert.match(beforeActions, /const \[freeSlot, setFreeSlot\] = useState\(''\)/)
+  assert.match(beforeActions, /const waitlistKey = useRef\(null\)/)
+  assert.doesNotMatch(contactAction, /\buse(?:State|Ref|Effect|Memo)\s*\(/)
+})
 
 test('a visible reply suppresses the contact proposal but never claims the booking changed', () => {
   assert.equal(requestReplyState(request, [incoming, outgoing], request.source_message_at), 'replied')

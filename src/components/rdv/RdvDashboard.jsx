@@ -783,6 +783,11 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
   const [error, setError] = useState(null)
   const [contact, setContact] = useState({ service_id: '', customer_first_name: '', customer_last_name: '', customer_email: '', customer_phone: '', video_channel: '' })
   const [savingContact, setSavingContact] = useState(false)
+  const [waitlistOpen, setWaitlistOpen] = useState(false)
+  const [waitlist, setWaitlist] = useState({ customer_first_name: '', customer_last_name: '', customer_phone: '', customer_email: '', preferred_period: '', customer_message: '', proposed_starts_at: '' })
+  const waitlistKey = useRef(null)
+  const [savingWaitlist, setSavingWaitlist] = useState(false)
+  const [freeSlot, setFreeSlot] = useState('')
 
   async function saveContact(req) {
     setSavingContact(true)
@@ -791,11 +796,17 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
       const payload = { id: req.id, practitioner_id: practitionerId }
       for (const [key, value] of Object.entries(contact)) {
         if ((value || '') !== (req[key] || '')) payload[key] = value
-  const [waitlistOpen, setWaitlistOpen] = useState(false)
-  const [waitlist, setWaitlist] = useState({ customer_first_name: '', customer_last_name: '', customer_phone: '', customer_email: '', preferred_period: '', customer_message: '', proposed_starts_at: '' })
-  const waitlistKey = useRef(null)
-  const [savingWaitlist, setSavingWaitlist] = useState(false)
-  const [freeSlot, setFreeSlot] = useState('')
+      }
+      const res = await fetch('/api/rdv-admin?action=requests', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...authHeader(session) },
+        body: JSON.stringify(payload),
+      })
+      if (res.ok) onChanged()
+      else { const d = await res.json().catch(() => ({})); setError(d.error || 'Erreur') }
+    } catch { setError('Erreur réseau') }
+    finally { setSavingContact(false) }
+  }
 
   async function addToWaitlist(event) {
     event.preventDefault()
@@ -816,17 +827,6 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
       onChanged()
     } catch { setError('Ajout incertain ou indisponible. Réessayez sans modifier le formulaire : la même tentative sera vérifiée avant tout nouvel ajout.') }
     finally { setSavingWaitlist(false) }
-  }
-      }
-      const res = await fetch('/api/rdv-admin?action=requests', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...authHeader(session) },
-        body: JSON.stringify(payload),
-      })
-      if (res.ok) onChanged()
-      else { const d = await res.json().catch(() => ({})); setError(d.error || 'Erreur') }
-    } catch { setError('Erreur réseau') }
-    finally { setSavingContact(false) }
   }
 
   const STATUS_CONFIG = {

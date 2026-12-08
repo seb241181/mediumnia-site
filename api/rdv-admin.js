@@ -11,6 +11,7 @@ import { cancelSlotOffer, createSlotOffer, listSlotOffers, updateSlotOfferContac
 import { listDepositSettlements, refundBookingDeposit, retainBookingDeposit, transferBookingDeposit } from '../lib/rdvDepositSettlements.js'
 import { handleLumiaApi } from '../lib/lumiaRdvIntake.js'
 import { handleLumiaInboxApi } from '../lib/lumiaMessageInbox.js'
+import { getRdvMessageHistory } from '../lib/rdvMessageHistory.js'
 import { handleLumiaBookingCancelApi } from '../lib/lumiaBookingCancelApi.js'
 import { handleEmailQuestionsAdmin } from '../lib/emailQuestions.js'
 import { handleEmailDeliveryAdmin } from '../lib/emailDelivery.js'
@@ -961,6 +962,11 @@ export default async function handler(req, res) {
     case 'availability': return handleAvailability(req, res, supabase, userId)
     case 'settings':     return handleSettings(req, res, supabase, userId)
     case 'exceptions':   return handleExceptions(req, res, supabase, userId)
+    case 'rdv-message-history': {
+      if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
+      const result = await getRdvMessageHistory({ db: supabase, userId, query: req.query })
+      return res.status(result.status).json(result.body)
+    }
     case 'requests':     return handleRequests(req, res, supabase, userId)
     case 'bookings':     return handleBookings(req, res, supabase, userId)
     case 'collection-bookings': {

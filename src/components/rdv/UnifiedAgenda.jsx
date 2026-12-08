@@ -50,11 +50,16 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [contactCopyMessage, setContactCopyMessage] = useState('')
+  const [paymentLink, setPaymentLink] = useState(null)
+  const [linkMessage, setLinkMessage] = useState('')
+  const [linkBusy, setLinkBusy] = useState(false)
   const detailRef = useRef(null)
   const contactPhone = (selected?.customer_phone || '').replace(/[\s().-]/g, '')
   const validContactPhone = /^\+?\d{6,15}$/.test(contactPhone)
   useEffect(() => {
     setContactCopyMessage('')
+    setPaymentLink(null)
+    setLinkMessage('')
     if (selected?.id && window.matchMedia('(max-width: 700px)').matches) detailRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [selected?.id])
   const [newStart, setNewStart] = useState('')
@@ -136,6 +141,27 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     setActionMessage('')
     setHistory([])
     setHistoryError('')
+  }
+
+  async function preparePostSessionLink(op) {
+    if (!selected?.booking_id || linkBusy || !session?.access_token) return
+    if (!window.confirm(op === 'issue' ? 'Créer un lien de paiement TEST de 7 jours pour le solde affiché ? Un ancien lien non engagé sera remplacé. Aucun message envoyé.' : 'Révoquer le lien TEST si aucun paiement PayPal n’a été engagé ?')) return
+    const id = selected.booking_id
+    setLinkBusy(true); setLinkMessage('')
+    try {
+      const response = await fetch('/api/rdv-admin?action=agenda-payment-link', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ op, booking_id: id, expected_updated_at: selected.updated_at, expected_due_cents: selected.payment?.remaining_cents || 0 }),
+      })
+      const data = await response.json()
+      if (selectedRef.current?.booking_id !== id) return
+      if (!response.ok) throw new Error(data.error || 'link_unavailable')
+      setPaymentLink(data.url ? { url: data.url, expiresAt: data.expires_at } : null)
+      setLinkMessage(op === 'issue' ? 'Lien Sandbox créé. Aucun message envoyé.' : 'Lien révoqué.')
+      refreshAgenda()
+    } catch (error) {
+      if (selectedRef.current?.booking_id === id) setLinkMessage(error.message === 'payment_review_required' ? 'Un paiement a déjà été engagé : vérification nécessaire.' : 'Lien non créé ou non révoqué : actualisez et vérifiez le dossier.')
+    } finally { setLinkBusy(false) }
   }
 
   async function moveBooking(event) {
@@ -374,6 +400,17 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
         </section>}
         <h4>Paiement</h4>
         {selected.payment ? <><dl><dt>Montant</dt><dd>{money(selected.payment.total_cents)}</dd><dt>Enregistré net</dt><dd>{money(selected.payment.paid_cents)}</dd>{selected.status === 'no_show' ? <><dt>Solde non encaissé</dt><dd>{money(selected.payment.remaining_cents)}</dd></> : <><dt>Reste à régler</dt><dd>{money(selected.payment.remaining_cents)}</dd></>}</dl><p>Registre MediumIA. Non vérifié auprès du prestataire dans cet agenda.</p></> : <p>{selected.source === 'google' ? 'Aucun paiement MediumIA associé.' : 'Montants inconnus.'}</p>}
+        {snapshot.post_session_link_test_enabled && selected.source === 'mediumia' && selected.status === 'confirmed' && selected.session_outcome === 'completed' && selected.modality === 'in-person' && selected.payment?.remaining_cents > 0 && (
+          <section aria-label="Lien de règlement Sandbox" className="mt-4 rounded-lg border border-gold/35 p-3">
+            <h4 className="!mt-0">Lien de règlement · TEST</h4>
+            <p>Aucun paiement réel ni envoi automatique.</p>
+            <button type="button" className="agenda-secondary-action" disabled={linkBusy} onClick={() => preparePostSessionLink('issue')}>Générer le lien TEST</button>
+            <button type="button" className="agenda-secondary-action" disabled={linkBusy} onClick={() => preparePostSessionLink('revoke')}>Révoquer le lien TEST</button>
+            {paymentLink && <><input aria-label="Lien de règlement TEST" readOnly value={paymentLink.url} className="w-full rounded border p-2 text-xs" onFocus={event => event.target.select()} />
+              <button type="button" className="agenda-secondary-action" onClick={async () => { try { await navigator.clipboard.writeText(paymentLink.url); setLinkMessage('Lien copié.') } catch { setLinkMessage('Copiez le lien affiché.') } }}>Copier le lien</button></>}
+            {linkMessage && <p role="status">{linkMessage}</p>}
+          </section>
+        )}
         {selected.source === 'mediumia' && selected.status === 'no_show' && <p className="agenda-action-status">Client non présenté. Le solde non encaissé n’est pas facturé automatiquement ; les arrhes déjà versées restent inscrites à leur date d’encaissement.</p>}
         {selected.source === 'mediumia' && selected.status === 'confirmed' && <>
           {new Date(selected.end).getTime() <= Date.now() && selected.session_outcome === 'pending' && <button className="agenda-secondary-action" type="button" disabled={actionBusy} onClick={() => setSessionOutcome('completed')}>{Date.now() - new Date(selected.end).getTime() > 4 * 86400000 ? 'Séance effectuée — sans demande tardive' : 'Séance effectuée — autoriser le remerciement'}</button>}

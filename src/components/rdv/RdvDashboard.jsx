@@ -769,8 +769,9 @@ function parisInputs(iso) {
 }
 
 function requestDisplayName(req) {
-  const name = [req.customer_first_name, req.customer_last_name].filter(Boolean).join(' ')
-  return name || req.customer_phone || 'Client à identifier'
+  const name = [req.customer_first_name || req.linked_customer?.first_name || req.related_booking?.customer_first_name,
+    req.customer_last_name || req.linked_customer?.last_name || req.related_booking?.customer_last_name].filter(Boolean).join(' ')
+  return name || req.customer_phone || req.related_booking?.customer_phone || 'Client à identifier'
 }
 
 function RequestsSection({ requests, services, practitionerId, session, onChanged }) {
@@ -790,6 +791,32 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
       const payload = { id: req.id, practitioner_id: practitionerId }
       for (const [key, value] of Object.entries(contact)) {
         if ((value || '') !== (req[key] || '')) payload[key] = value
+  const [waitlistOpen, setWaitlistOpen] = useState(false)
+  const [waitlist, setWaitlist] = useState({ customer_first_name: '', customer_last_name: '', customer_phone: '', customer_email: '', preferred_period: '', customer_message: '', proposed_starts_at: '' })
+  const waitlistKey = useRef(null)
+  const [savingWaitlist, setSavingWaitlist] = useState(false)
+  const [freeSlot, setFreeSlot] = useState('')
+
+  async function addToWaitlist(event) {
+    event.preventDefault()
+    setSavingWaitlist(true)
+    setError(null)
+    try {
+      if (!waitlistKey.current) waitlistKey.current = globalThis.crypto.randomUUID()
+      const response = await fetch('/api/rdv-admin?action=requests', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeader(session) },
+        body: JSON.stringify({ ...waitlist, practitioner_id: practitionerId, idempotency_key: waitlistKey.current,
+          proposed_starts_at: waitlist.proposed_starts_at ? new Date(waitlist.proposed_starts_at).toISOString() : null }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'waitlist_unavailable')
+      waitlistKey.current = null
+      setWaitlist({ customer_first_name: '', customer_last_name: '', customer_phone: '', customer_email: '', preferred_period: '', customer_message: '', proposed_starts_at: '' })
+      setWaitlistOpen(false)
+      onChanged()
+    } catch { setError('Ajout incertain ou indisponible. Réessayez sans modifier le formulaire : la même tentative sera vérifiée avant tout nouvel ajout.') }
+    finally { setSavingWaitlist(false) }
+  }
       }
       const res = await fetch('/api/rdv-admin?action=requests', {
         method: 'PUT',
@@ -899,17 +926,27 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
     finally { setSyncingId(null) }
   }
 
-  // Nouveaux dossiers en premier, suivis et dossiers planifiés dans des listes repliées.
-  const visibleRequests = (requests || []).filter((request) => request.status === 'pending')
-  const followUpRequests = (requests || []).filter((request) => request.status === 'contacted')
-  const archivedRequests = (requests || []).filter((request) => ['handled', 'scheduled'].includes(request.status))
+  const categories = [
+    { key: 'urgent', label: 'Urgences', cls: 'border-red-300 bg-red-50 text-red-900' },
+    { key: 'waitlist', label: 'Liste d’attente', cls: 'border-orange-300 bg-orange-50 text-orange-900' },
+    { key: 'reschedule', label: 'Demandes de report', cls: 'border-blue-300 bg-blue-50 text-blue-900' },
+    { key: 'new', label: 'Nouvelles demandes à contacter', cls: 'border-violet-300 bg-violet-50 text-violet-900' },
+    { key: 'replied', label: 'Réponse déjà envoyée', cls: 'border-green-300 bg-green-50 text-green-900' },
+    { key: 'verify', label: 'À vérifier', cls: 'border-amber-300 bg-amber-50 text-amber-900' },
+    { key: 'archive', label: 'Archives', cls: 'border-slate-300 bg-slate-100 text-slate-900' },
+  ]
+  const byCategory = Object.fromEntries(categories.map(({ key }) => [key, (requests || []).filter(r => (r.secretariat_category || 'verify') === key)]))
+  const archivedRequests = byCategory.archive
+  const waitlistRequests = byCategory.waitlist
+  const matchingWaitlist = freeSlot ? waitlistRequests.filter(r => r.proposed_starts_at &&
+    new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(r.proposed_starts_at)) === freeSlot.replace('T', ' ')) : []
 
   const inp = "border border-gold/20 rounded-xl px-3 py-2 font-georgia text-base bg-white/80 focus:outline-none focus:border-gold/60 w-full"
 
   const renderRequestCard = (req) => {
         const svc = services.find(s => s.id === req.service_id)
         const isExpanded = expandedId === req.id
-        const canConfirm = req.status === 'pending' || req.status === 'contacted'
+        const canConfirm = (req.status === 'pending' || req.status === 'contacted') && req.intake_agent !== 'waitlist'
         const messageHref = phoneActionHref(req.customer_phone, 'sms')
         const callHref = phoneActionHref(req.customer_phone, 'tel')
 
@@ -941,7 +978,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                   {svc?.title || (req.intake_agent ? 'Prestation à vérifier' : '—')}
                   {req.city ? ` · ${req.city} (${req.postal_code})` : ''}
                   {req.intake_agent ? ` · ${INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}` : ''}
-                  {' · '}{new Date(req.created_at).toLocaleDateString('fr-FR')}
+                  {' · '}{new Date(req.created_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}
                 </p>
               </div>
               <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:shrink-0 xl:justify-end">
@@ -951,6 +988,12 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                   </span>
                 )}
                 {statusBadge(req.status)}
+                {(req.customer_phone || req.related_booking?.customer_phone) && <p className="font-georgia text-base text-deep">Téléphone : {req.customer_phone || req.related_booking.customer_phone}</p>}
+                {!req.customer_phone && req.linked_customer?.phone_e164 && <p className="font-georgia text-base text-deep">Téléphone du fichier clients : {req.linked_customer.phone_e164}</p>}
+                {req.related_booking && <p className="font-georgia text-base text-deep">RDV concerné : {new Date(req.related_booking.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' })}</p>}
+                {req.related_booking_match === 'multiple' && <p className="font-georgia text-base text-amber-900">Plusieurs rendez-vous possibles : vérification nécessaire.</p>}
+                {req.reply_state === 'replied' && <span className="font-georgia text-base text-green-900">Réponse visible</span>}
+                {((req.reply_state === 'verify' && ['sms', 'imessage', 'rcs'].includes(req.source_channel)) || req.secretariat_category === 'verify') && <span className="font-georgia text-base text-amber-900">Historique ou identité à vérifier</span>}
                 {['pending', 'contacted'].includes(req.status) && !req.confirmed_booking_id && (
                   <button type="button"
                     disabled={updating === req.id}
@@ -1020,6 +1063,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                       <div className="col-span-2">
                         <label className="font-georgia text-base text-deep block mb-1">Prestation</label>
                         <select value={contact.service_id} onChange={e => setContact(c => ({ ...c, service_id: e.target.value }))} className={inp}>
+                {req.reply_state === 'replied' && <p className="font-georgia text-base text-green-900">Une réponse est visible dans les messages. Vérifiez séparément que le rendez-vous a bien été modifié si nécessaire.</p>}
                           <option value="">— Choisir une prestation —</option>
                           {services.filter(s => s.is_active !== false).map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
                         </select>
@@ -1165,36 +1209,57 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
     )
   }
 
-  if (!requests || requests.length === 0) {
-    return (
-      <div className="rounded-xl border border-gold/15 bg-deep/3 px-6 py-8 text-center">
-        <p className="font-georgia text-base text-deep">Aucune demande en cours.</p>
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-3">
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-base text-red-800">{error}</div>
       )}
-      {visibleRequests.length === 0 && (
-        <p className="rounded-xl border border-gold/15 bg-white/50 px-4 py-5 font-georgia text-base text-deep">
-          Aucune nouvelle demande à traiter. Les personnes contactées sont dans « À suivre » et les dossiers planifiés dans « Archives ».
-        </p>
-      )}
-      {visibleRequests.map(renderRequestCard)}
-      {followUpRequests.length > 0 && (
-        <details className="rounded-xl border border-blue-200 bg-blue-50/30 px-4 py-3">
-          <summary className="cursor-pointer font-georgia text-base font-medium text-blue-800">
-            À suivre · Déjà contactées ({followUpRequests.length})
-          </summary>
-          <p className="mt-2 font-georgia text-base text-deep">Ces personnes ont été contactées. Vous pouvez rouvrir leur fiche pour les relancer ou fixer leur rendez-vous.</p>
-          <div className="mt-3 space-y-3">{followUpRequests.map(renderRequestCard)}</div>
-        </details>
-      )}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7" aria-label="Compteurs du secrétariat">
+        {categories.map(category => <a key={category.key} href={`#secretariat-${category.key}`}
+          className={`min-h-12 rounded-xl border p-2.5 font-georgia text-base font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 ${category.cls}`}>
+          {category.label} · {byCategory[category.key].length}
+        </a>)}
+      </div>
+      {(requests || []).length === 100 && <p className="font-georgia text-base text-amber-900">Les compteurs portent sur les 100 dossiers les plus récents chargés.</p>}
+      <section id="secretariat-waitlist-tools" className="rounded-xl border border-orange-300 bg-orange-50 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-georgia text-lg font-semibold text-deep">Liste d’attente en cas de désistement</h3>
+          <button type="button" className="min-h-11 rounded-lg border border-orange-700 px-4 py-2 font-georgia text-base text-deep" onClick={() => setWaitlistOpen(v => !v)}>
+            {waitlistOpen ? 'Fermer' : 'Ajouter une personne'}
+          </button>
+        </div>
+        <p className="font-georgia text-base text-deep">Les suggestions restent à vérifier. Aucun message ni rendez-vous n’est créé automatiquement.</p>
+        {waitlistOpen && <form onSubmit={addToWaitlist} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {[
+            ['customer_first_name', 'Prénom', 'text'], ['customer_last_name', 'Nom', 'text'],
+            ['customer_phone', 'Téléphone', 'tel'], ['customer_email', 'E-mail', 'email'],
+            ['proposed_starts_at', 'Date et heure souhaitées', 'datetime-local'],
+            ['preferred_period', 'Autres préférences', 'text'],
+          ].map(([field, label, type]) => <label key={field} className="font-georgia text-base text-deep">{label}
+            <input type={type} required={field === 'customer_first_name' || field === 'customer_last_name'}
+              value={waitlist[field]} onChange={event => { waitlistKey.current = null; setWaitlist(v => ({ ...v, [field]: event.target.value })) }} className={inp} />
+          </label>)}
+          <label className="font-georgia text-base text-deep sm:col-span-2">Précisions
+            <textarea value={waitlist.customer_message} onChange={event => { waitlistKey.current = null; setWaitlist(v => ({ ...v, customer_message: event.target.value })) }} className={inp} rows="2" />
+          </label>
+          <button type="submit" disabled={savingWaitlist} className="min-h-12 rounded-lg bg-deep px-4 py-2 font-georgia text-base text-white disabled:opacity-50 sm:col-span-2">{savingWaitlist ? 'Enregistrement…' : 'Ajouter sans réserver ni envoyer'}</button>
+        </form>}
+        <label className="block font-georgia text-base text-deep">Créneau libéré à comparer
+          <input type="datetime-local" value={freeSlot} onChange={event => setFreeSlot(event.target.value)} className={inp} />
+        </label>
+        {freeSlot && <p className="font-georgia text-base text-deep">{matchingWaitlist.length} préférence à cette date et heure. Les durées et disponibilités restent à vérifier manuellement. {waitlistRequests.length - matchingWaitlist.length} autres souhaits à examiner.</p>}
+        {matchingWaitlist.map(r => <p key={r.id} className="font-georgia text-base text-deep">{requestDisplayName(r)} · {r.customer_phone || r.customer_email} · {r.preferred_period || 'Préférence horaire à confirmer'}</p>)}
+      </section>
+      {categories.filter(c => c.key !== 'archive').map(category => (
+        <section key={category.key} id={`secretariat-${category.key}`} className={`rounded-xl border p-3 sm:p-4 ${category.cls}`}>
+          <h3 className="font-georgia text-lg font-semibold">{category.label} ({byCategory[category.key].length})</h3>
+          {category.key === 'verify' && <p className="mt-1 font-georgia text-base">Historique incomplet ou rapprochement ambigu : lire la fiche avant de contacter.</p>}
+          {category.key === 'replied' && <p className="mt-1 font-georgia text-base">Réponse envoyée visible ; vérifier séparément tout changement de rendez-vous.</p>}
+          {byCategory[category.key].length > 0 && <div className="mt-3 space-y-3">{byCategory[category.key].map(renderRequestCard)}</div>}
+        </section>
+      ))}
       {archivedRequests.length > 0 && (
-        <details className="rounded-xl border border-gold/20 bg-white/40 px-4 py-3">
+        <details id="secretariat-archive" className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-3">
           <summary className="cursor-pointer font-georgia text-base text-deep">
             Archives · Dossiers traités ({archivedRequests.length})
           </summary>
@@ -1900,13 +1965,12 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                   />
 
                   {/* Demandes de déplacement et demandes reçues par message (Lumia) */}
-                  {(activePractitioner.pending_requests?.length > 0 ||
-                    activePractitioner.services?.some(s => s.booking_mode === 'request')) && (
+                  {activePractitioner && (
                     <section className="rounded-2xl border border-gold/25 bg-white/60 p-4 sm:p-6">
                       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
                         <div className="min-w-0">
-                          <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold mb-1">Demandes</p>
-                          <h2 className="font-georgia text-lg font-medium">Demandes de rendez-vous</h2>
+                          <p className="font-georgia text-base tracking-wide uppercase text-deep mb-1">Secrétariat</p>
+                          <h2 className="font-georgia text-xl font-medium">Demandes de rendez-vous</h2>
                         </div>
                         {activePractitioner.pending_requests?.filter(r => r.status === 'pending').length > 0 && (
                           <span className="shrink-0 whitespace-nowrap font-georgia text-[10px] uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">

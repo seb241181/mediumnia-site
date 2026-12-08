@@ -1,5 +1,14 @@
 # Reprise Codex - MediumIA
 
+## MUSE.001 — accueil V2 (8 décembre 2026)
+
+- Projet : `seb241181/mediumnia-site`, branche isolée `codex/muse001-home-v2` depuis `main` `99e47203fc597cc241d473902d8598cac98f4581`. Objectif : intégrer la maquette MUSE.777 validée par LUMIA.777, sans toucher au parcours de réservation ni aux paiements.
+- Réalisé : recomposition de l'accueil autour de Sébastien, intentions, consultations existantes, avis publiés, expériences gratuites, créations, formation, ChronoSphère, conférences, boutique et conclusion mobile. Les scripts de préparation placent désormais le quiz après les avis et maintiennent le rail dans le même ordre.
+- Preuves : tarifs et volumes contrôlés dans les sources du dépôt ; témoignages fournis par le composant d'avis existant, sans citation codée en dur. `npm test` : 1 330/1 330 ; `npm run build` : PASS, contrôle du bundle ChronoSphère PASS. Rendu du build inspecté à 390 et 1440 px, sans débordement horizontal constaté sur mobile.
+- Restant : commit, push de la branche, PR brouillon, contrôle du Preview Vercel sur le commit publié, audit croisé MUSE/LUMIA.
+- Blocage : aucun au stade local. Production : NO-GO ; aucune fusion.
+- Prochaine action exacte : vérifier le diff limité à MUSE.001, créer le commit et publier la branche pour obtenir le Preview.
+
 ## Caisse RDV et choix du paiement mobile (27 novembre 2026)
 
 - Correctif local sur `codex/rdv-caisse-paiement-mobile`, base `main` de production `039c77cc`. Le lot 1 suspendu reste séparé.

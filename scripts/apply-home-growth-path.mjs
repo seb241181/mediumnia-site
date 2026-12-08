@@ -50,11 +50,13 @@ app = replaceRequired(
 ]`,
   `const HOME_RAIL = [
   { id: 'consulter', label: 'Consulter' },
-  { id: 'formation', label: 'Formation' },
-  { id: 'decouvrir', label: 'Tirages' },
-  { id: 'quiz', label: 'Quiz' },
-  { id: 'boutique', label: 'Boutique' },
   { id: 'avis', label: 'Avis' },
+  { id: 'quiz', label: 'Découvrir' },
+  { id: 'creations', label: 'Oracles' },
+  { id: 'formation', label: 'Formation' },
+  { id: 'decouvrir', label: 'ChronoSphère' },
+  { id: 'rencontres', label: 'Rencontres' },
+  { id: 'boutique', label: 'Boutique' },
   { id: 'praticiens', label: 'Praticiens' },
 ]`,
   'home rail',
@@ -74,12 +76,11 @@ app = replaceRequired(
   'hero quiz door',
 )
 
-// Les consultations viennent d'abord, puis la Formation et ChronoSphère.
-// Les trois expériences gratuites sont regroupées dans QuizInvite après ChronoSphère.
+// Les expériences gratuites suivent les avis, avant les créations et la formation.
 app = replaceRequired(
   app,
-  '        <DiscoverSection id="decouvrir" onOpenChronosphere={onOpenChronosphere} />\n',
-  `        <DiscoverSection id="decouvrir" onOpenChronosphere={onOpenChronosphere} />
+  '        <ReviewsHighlight />\n',
+  `        <ReviewsHighlight />
 
         {/* ── Quiz des canaux : porte d'entrée gratuite ── */}
         <QuizInvite onOpenQuiz={onOpenQuiz} onOpenOracle={onOpenOracle} />

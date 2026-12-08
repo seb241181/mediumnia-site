@@ -46,9 +46,9 @@ test('the homepage hero says what MediumIA is and where to click', async () => {
 
   for (const wording of [
     'Sébastien Seguin, médium et formateur.',
-    'Consultations et formation à la médiumnité.',
+    'Médiumnité & guidance, en présence ou en visio.',
     'Prendre rendez-vous',
-    'Découvrir ma formation',
+    'Faire connaissance d’abord',
   ]) {
     assert.match(component, new RegExp(wording.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   }

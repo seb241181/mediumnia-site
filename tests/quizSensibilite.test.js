@@ -73,7 +73,7 @@ test('the home page keeps Formation, ChronoSphère and quiz without duplicate ed
   const app = read('src/App.jsx')
   const patch = read('scripts/apply-home-growth-path.mjs')
   assert.ok(app.indexOf('<section id="formation"') < app.indexOf('<DiscoverSection id="decouvrir"'))
-  const order = ['<DiscoverSection id="decouvrir"', '<QuizInvite'].map((tag) => patch.indexOf(tag))
+  const order = ['<ReviewsHighlight />', '<QuizInvite'].map((tag) => patch.indexOf(tag))
   assert.ok(order.every((index, i) => index > 0 && (i === 0 || index > order[i - 1])))
   assert.doesNotMatch(patch, /<PathLadder|id: 'chemin'|label: 'Chemin'/)
   assert.doesNotMatch(patch, /<ManifestoBand|id: 'approche'|label: 'Approche'/)

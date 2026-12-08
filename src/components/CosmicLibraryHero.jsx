@@ -5,10 +5,10 @@ import '../styles/home-simplified.css'
 // Hero simplifié : ce qu'est MediumIA et où cliquer, sans tuiles (le menu suffit).
 export const COSMIC_HOME_CONFIG = Object.freeze({
   title: 'Sébastien Seguin, médium et formateur.',
-  emphasis: 'Consultations et formation à la médiumnité.',
-  description: 'Je vous accompagne dans vos questionnements et partage ma manière d’aborder la médiumnité avec celles et ceux qui souhaitent découvrir leur sensibilité.',
+  emphasis: 'Médiumnité & guidance, en présence ou en visio.',
+  description: 'Bonjour, je suis Sébastien. Je vous accompagne dans vos questionnements avec calme et discernement.',
   primaryAction: 'Prendre rendez-vous',
-  secondaryAction: 'Découvrir ma formation',
+  secondaryAction: 'Faire connaissance d’abord',
   quizAction: 'Faire mon test gratuitement',
 })
 
@@ -129,7 +129,13 @@ export default function CosmicLibraryHero({ onOpenPro, onOpenFormation, onOpenOr
               <span>{COSMIC_HOME_CONFIG.emphasis}</span>
             </h1>
             <p>{COSMIC_HOME_CONFIG.description}</p>
+            <p className="muse-hero__note">Je ne vous dis pas quoi croire. Je vous transmets ce que je perçois, et vous restez libre de ce que vous en faites.</p>
+            <p className="muse-hero__reassurance">Aucune urgence, aucun compte à rebours. Prenez le temps de découvrir.</p>
           </div>
+
+          <figure className="cosmic-library__portrait">
+            <img src="/sebastien.jpg" alt="Portrait de Sébastien Seguin" width="600" height="800" fetchPriority="high" decoding="async" />
+          </figure>
 
           <div className="cosmic-library__actions cosmic-reveal cosmic-reveal--actions">
             <a
@@ -145,16 +151,16 @@ export default function CosmicLibraryHero({ onOpenPro, onOpenFormation, onOpenOr
             </a>
             <a
               className="cosmic-library__secondary"
-              href="/formation"
-              onClick={(event) => {
-                if (!onOpenFormation || event.metaKey || event.ctrlKey || event.shiftKey) return
-                event.preventDefault()
-                onOpenFormation()
-              }}
+              href="#rencontrer"
             >
               {COSMIC_HOME_CONFIG.secondaryAction}<span aria-hidden="true">→</span>
             </a>
           </div>
+          <a className="muse-hero__formation-link" href="/formation" onClick={(event) => {
+            if (!onOpenFormation || event.metaKey || event.ctrlKey || event.shiftKey) return
+            event.preventDefault()
+            onOpenFormation()
+          }}>Découvrir aussi ma formation →</a>
 
           <a
             className="cosmic-library__quiz cosmic-reveal cosmic-reveal--actions"

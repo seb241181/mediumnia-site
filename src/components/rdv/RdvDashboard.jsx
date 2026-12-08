@@ -7,6 +7,7 @@ import UnifiedAgenda from './UnifiedAgenda.jsx'
 import BankTransferAdminPanel from './BankTransferAdminPanel.jsx'
 import UpcomingVisioToCollect from './UpcomingVisioToCollect.jsx'
 import { phoneActionHref } from '../../lib/rdvPhoneActions.js'
+import RdvMessageHistory from './RdvMessageHistory.jsx'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -806,14 +807,14 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
     contacted: { label: 'Contacté',   cls: 'bg-blue-50 text-blue-700 border-blue-200' },
     scheduled: { label: 'Planifié',   cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
     rejected:  { label: 'Refusé',     cls: 'bg-red-50 text-red-700 border-red-200' },
-    cancelled: { label: 'Annulé',     cls: 'bg-deep/5 text-mist border-gold/20' },
-    handled:   { label: 'Déjà traité', cls: 'bg-deep/5 text-mist border-gold/20' },
+    cancelled: { label: 'Annulé',     cls: 'bg-deep/5 text-deep border-gold/20' },
+    handled:   { label: 'Déjà traité', cls: 'bg-deep/5 text-deep border-gold/20' },
   }
 
   function statusBadge(status) {
-    const s = STATUS_CONFIG[status] || { label: status, cls: 'bg-deep/5 text-mist border-gold/20' }
+    const s = STATUS_CONFIG[status] || { label: status, cls: 'bg-deep/5 text-deep border-gold/20' }
     return (
-      <span className={`shrink-0 whitespace-nowrap font-georgia text-[10px] uppercase tracking-wide rounded-full px-2.5 py-1 border ${s.cls}`}>
+      <span className={`shrink-0 whitespace-nowrap font-georgia text-base uppercase tracking-wide rounded-full px-2.5 py-1 border ${s.cls}`}>
         {s.label}
       </span>
     )
@@ -903,7 +904,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
   const followUpRequests = (requests || []).filter((request) => request.status === 'contacted')
   const archivedRequests = (requests || []).filter((request) => ['handled', 'scheduled'].includes(request.status))
 
-  const inp = "border border-gold/20 rounded-xl px-3 py-2 font-georgia text-sm bg-white/80 focus:outline-none focus:border-gold/60 w-full"
+  const inp = "border border-gold/20 rounded-xl px-3 py-2 font-georgia text-base bg-white/80 focus:outline-none focus:border-gold/60 w-full"
 
   const renderRequestCard = (req) => {
         const svc = services.find(s => s.id === req.service_id)
@@ -935,8 +936,8 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
               }}
             >
               <div className="w-full min-w-0 flex-1">
-                <p className="font-georgia text-sm font-semibold leading-snug text-deep [overflow-wrap:anywhere]">{requestDisplayName(req)}</p>
-                <p className="mt-1 font-georgia text-xs leading-relaxed text-mist [overflow-wrap:anywhere]">
+                <p className="font-georgia text-base font-semibold leading-snug text-deep [overflow-wrap:anywhere]">{requestDisplayName(req)}</p>
+                <p className="mt-1 font-georgia text-base leading-relaxed text-deep [overflow-wrap:anywhere]">
                   {svc?.title || (req.intake_agent ? 'Prestation à vérifier' : '—')}
                   {req.city ? ` · ${req.city} (${req.postal_code})` : ''}
                   {req.intake_agent ? ` · ${INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}` : ''}
@@ -945,7 +946,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
               </div>
               <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:shrink-0 xl:justify-end">
                 {req.intake_agent && (
-                  <span className="shrink-0 whitespace-nowrap font-georgia text-[10px] uppercase tracking-wide rounded-full px-2.5 py-1 border border-gold/40 bg-gold/10 text-deep">
+                  <span className="shrink-0 whitespace-nowrap font-georgia text-base uppercase tracking-wide rounded-full px-2.5 py-1 border border-gold/40 bg-gold/10 text-deep">
                     {agentLabel(req.intake_agent)}
                   </span>
                 )}
@@ -957,89 +958,91 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                       event.stopPropagation()
                       updateStatus(req, 'handled')
                     }}
-                    className="min-h-10 shrink-0 whitespace-nowrap font-georgia text-[11px] rounded-lg border border-gold/35 bg-white px-3 py-2 text-deep hover:bg-cream disabled:opacity-40"
+                    className="min-h-10 shrink-0 whitespace-nowrap font-georgia text-base rounded-lg border border-gold/35 bg-white px-3 py-2 text-deep hover:bg-cream disabled:opacity-40"
                     title="Déplacer dans les archives, sans annuler de rendez-vous ni envoyer de message"
                   >
                     Déjà traité
                   </button>
                 )}
-                <span className="ml-auto shrink-0 text-mist text-xs select-none xl:ml-0" aria-hidden="true">{isExpanded ? '▲' : '▼'}</span>
+                <span className="ml-auto shrink-0 text-deep text-base select-none xl:ml-0" aria-hidden="true">{isExpanded ? '▲' : '▼'}</span>
               </div>
             </div>
 
             {isExpanded && (
               <div className="border-t border-gold/15 px-4 py-4 space-y-4 min-w-0 [overflow-wrap:anywhere]">
                 {req.intake_agent && (
-                  <div className="rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 space-y-1 font-georgia text-xs">
+                  <div className="rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 space-y-1 font-georgia text-base">
                     <p className="font-semibold text-deep">Demande détectée par {agentLabel(req.intake_agent)}</p>
-                    <p><span className="text-mist">Source : </span><span className="text-deep">{INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}{req.source_message_at ? ` · reçu le ${new Date(req.source_message_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}</span></p>
-                    <p><span className="text-mist">Prestation détectée : </span><span className="text-deep">{svc?.title || (req.service_hint ? `à vérifier (« ${req.service_hint} »)` : 'non déterminée')}</span></p>
-                    <p><span className="text-mist">Modalité : </span><span className="text-deep">{videoLabel(req) || INTAKE_MODALITY_LABELS[req.requested_modality] || 'Non précisée'}</span></p>
-                    {req.preferred_period && <p><span className="text-mist">Souhait : </span><span className="text-deep">{req.preferred_period}</span></p>}
+                    <p><span className="text-deep">Source : </span><span className="text-deep">{INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}{req.source_message_at ? ` · reçu le ${new Date(req.source_message_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}</span></p>
+                    <p><span className="text-deep">Prestation détectée : </span><span className="text-deep">{svc?.title || (req.service_hint ? `à vérifier (« ${req.service_hint} »)` : 'non déterminée')}</span></p>
+                    <p><span className="text-deep">Modalité : </span><span className="text-deep">{videoLabel(req) || INTAKE_MODALITY_LABELS[req.requested_modality] || 'Non précisée'}</span></p>
+                    {req.preferred_period && <p><span className="text-deep">Souhait : </span><span className="text-deep">{req.preferred_period}</span></p>}
                     {req.proposed_starts_at && (
-                      <p><span className="text-mist">Créneau demandé : </span><span className="text-deep">{new Date(req.proposed_starts_at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })} (à valider, rien n’est réservé)</span></p>
+                      <p><span className="text-deep">Créneau demandé : </span><span className="text-deep">{new Date(req.proposed_starts_at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })} (à valider, rien n’est réservé)</span></p>
                     )}
-                    <p><span className="text-mist">Client : </span><span className="text-deep">{INTAKE_MATCH_LABELS[req.customer_match] || INTAKE_MATCH_LABELS.none}</span></p>
+                    <p><span className="text-deep">Client : </span><span className="text-deep">{INTAKE_MATCH_LABELS[req.customer_match] || INTAKE_MATCH_LABELS.none}</span></p>
                     {!req.customer_id && req.customer_suggestion_id && (
-                      <p><span className="text-mist">Suggestion : </span><span className="text-deep">un client du même nom existe dans le fichier clients — à vérifier, rien n’a été fusionné</span></p>
+                      <p><span className="text-deep">Suggestion : </span><span className="text-deep">un client du même nom existe dans le fichier clients — à vérifier, rien n’a été fusionné</span></p>
                     )}
                     {req.intake_missing?.length > 0 && (
-                      <p><span className="text-mist">À compléter : </span><span className="text-deep">{req.intake_missing.map(m => INTAKE_MISSING_LABELS[m] || m).join(', ')}</span></p>
+                      <p><span className="text-deep">À compléter : </span><span className="text-deep">{req.intake_missing.map(m => INTAKE_MISSING_LABELS[m] || m).join(', ')}</span></p>
                     )}
                   </div>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-georgia min-w-0">
-                  {req.customer_email && <div><span className="text-mist">Email : </span><a href={`mailto:${req.customer_email}`} className="text-deep underline">{req.customer_email}</a></div>}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-base font-georgia min-w-0">
+                  {req.customer_email && <div><span className="text-deep">Email : </span><a href={`mailto:${req.customer_email}`} className="text-deep underline">{req.customer_email}</a></div>}
                   {req.customer_phone && <div className="sm:col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span><span className="text-mist">Tél : </span>{messageHref
+                    <span><span className="text-deep">Tél : </span>{messageHref
                       ? <a href={messageHref} title="Ouvrir Messages pour répondre" className="font-semibold text-deep underline underline-offset-2 hover:text-gold">{req.customer_phone}</a>
                       : <span className="text-deep">{req.customer_phone}</span>}</span>
-                    {callHref && <a href={callHref} className="font-georgia text-[11px] text-mist underline underline-offset-2 hover:text-deep">Appeler</a>}
+                    {callHref && <a href={callHref} className="font-georgia text-base text-deep underline underline-offset-2 hover:text-deep">Appeler</a>}
                   </div>}
                   {req.address_line1 && (
                     <div className="sm:col-span-2">
-                      <span className="text-mist">Adresse : </span>
+                      <span className="text-deep">Adresse : </span>
                       <span className="text-deep">{req.address_line1}{req.address_line2 ? `, ${req.address_line2}` : ''}, {req.postal_code} {req.city}</span>
                     </div>
                   )}
                   {req.preferred_period && !req.intake_agent && (
-                    <div className="sm:col-span-2"><span className="text-mist">Préférence : </span><span className="text-deep italic">{req.preferred_period}</span></div>
+                    <div className="sm:col-span-2"><span className="text-deep">Préférence : </span><span className="text-deep italic">{req.preferred_period}</span></div>
                   )}
                   {req.customer_message && (
-                    <div className="sm:col-span-2"><span className="text-mist">Message : </span><span className="text-deep italic">{req.customer_message}</span></div>
+                    <div className="sm:col-span-2"><span className="text-deep">Message : </span><span className="text-deep italic">{req.customer_message}</span></div>
                   )}
                 </div>
 
+                <RdvMessageHistory key={req.id} kind="request" dossierId={req.id} practitionerId={practitionerId} session={session} phone={req.customer_phone} />
+
                 {canConfirm && req.intake_agent && (
                   <div className="rounded-xl border border-gold/20 bg-white/60 p-4 space-y-3">
-                    <p className="font-georgia text-xs font-semibold text-deep">Compléter la demande</p>
+                    <p className="font-georgia text-base font-semibold text-deep">Compléter la demande</p>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="col-span-2">
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Prestation</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Prestation</label>
                         <select value={contact.service_id} onChange={e => setContact(c => ({ ...c, service_id: e.target.value }))} className={inp}>
                           <option value="">— Choisir une prestation —</option>
                           {services.filter(s => s.is_active !== false).map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Prénom</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Prénom</label>
                         <input value={contact.customer_first_name} onChange={e => setContact(c => ({ ...c, customer_first_name: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Nom</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Nom</label>
                         <input value={contact.customer_last_name} onChange={e => setContact(c => ({ ...c, customer_last_name: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-[11px] text-mist block mb-1">E-mail</label>
+                        <label className="font-georgia text-base text-deep block mb-1">E-mail</label>
                         <input type="email" value={contact.customer_email} onChange={e => setContact(c => ({ ...c, customer_email: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Téléphone</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Téléphone</label>
                         <input type="tel" value={contact.customer_phone} onChange={e => setContact(c => ({ ...c, customer_phone: e.target.value }))} className={inp} />
                       </div>
                       {req.requested_modality === 'video' && (
                         <div className="col-span-2">
-                          <label className="font-georgia text-[11px] text-mist block mb-1">Canal visio</label>
+                          <label className="font-georgia text-base text-deep block mb-1">Canal visio</label>
                           <select value={contact.video_channel} onChange={e => setContact(c => ({ ...c, video_channel: e.target.value }))} className={inp}>
                             <option value="a_preciser">À préciser</option>
                             <option value="whatsapp">WhatsApp</option>
@@ -1051,7 +1054,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                     <button
                       onClick={() => saveContact(req)}
                       disabled={savingContact}
-                      className="font-georgia text-xs px-4 py-2 rounded-lg border border-gold/40 text-deep hover:bg-gold/10 disabled:opacity-50"
+                      className="font-georgia text-base px-4 py-2 rounded-lg border border-gold/40 text-deep hover:bg-gold/10 disabled:opacity-50"
                     >
                       {savingContact ? 'Enregistrement…' : 'Enregistrer'}
                     </button>
@@ -1064,7 +1067,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                       <button
                         onClick={() => updateStatus(req, 'contacted')}
                         disabled={updating === req.id}
-                        className="font-georgia text-xs px-3 py-1.5 rounded-lg border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 disabled:opacity-50"
+                        className="font-georgia text-base px-3 py-1.5 rounded-lg border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 disabled:opacity-50"
                       >
                         Marquer comme contacté
                       </button>
@@ -1072,14 +1075,14 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                     <button
                       onClick={() => updateStatus(req, 'rejected')}
                       disabled={updating === req.id}
-                      className="font-georgia text-xs px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 disabled:opacity-50"
+                      className="font-georgia text-base px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 disabled:opacity-50"
                     >
                       Refuser
                     </button>
                     <button
                       onClick={() => updateStatus(req, 'cancelled')}
                       disabled={updating === req.id}
-                      className="font-georgia text-xs px-3 py-1.5 rounded-lg border border-gold/25 text-mist hover:text-deep disabled:opacity-50"
+                      className="font-georgia text-base px-3 py-1.5 rounded-lg border border-gold/25 text-deep hover:text-deep disabled:opacity-50"
                     >
                       Annuler
                     </button>
@@ -1088,36 +1091,36 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
 
                 {canConfirm && (
                   <div className="rounded-xl border border-gold/20 bg-gold/5 p-4 space-y-3">
-                    <p className="font-georgia text-xs font-semibold text-deep">Planifier et confirmer l'intervention</p>
-                    <p className="font-georgia text-[11px] text-mist leading-relaxed">
+                    <p className="font-georgia text-base font-semibold text-deep">Planifier et confirmer l'intervention</p>
+                    <p className="font-georgia text-base text-deep leading-relaxed">
                       Un rendez-vous MediumIA sera créé, pris en compte dans vos disponibilités, synchronisé avec Google Agenda (si connecté) et un email de confirmation sera envoyé au client.
                     </p>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Date *</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Date *</label>
                         <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Heure *</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Heure *</label>
                         <input type="time" value={form.time} onChange={e => setForm(f => ({ ...f, time: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Frais de déplacement (€)</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Frais de déplacement (€)</label>
                         <input type="number" min="0" step="0.01" value={form.travelFee} onChange={e => setForm(f => ({ ...f, travelFee: e.target.value }))} className={inp} placeholder="0" />
                       </div>
                       <div>
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Montant total TTC (€)</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Montant total TTC (€)</label>
                         <input type="number" min="0" step="0.01" value={form.finalPrice} onChange={e => setForm(f => ({ ...f, finalPrice: e.target.value }))} className={inp} placeholder={svc?.price_cents ? (svc.price_cents / 100).toFixed(0) : ''} />
                       </div>
                       <div className="col-span-2">
-                        <label className="font-georgia text-[11px] text-mist block mb-1">Notes internes</label>
+                        <label className="font-georgia text-base text-deep block mb-1">Notes internes</label>
                         <textarea rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className={inp} placeholder="Code d'accès, observations…" />
                       </div>
                     </div>
                     <button
                       onClick={() => handleConfirm(req)}
                       disabled={saving}
-                      className="w-full font-georgia text-sm py-3 rounded-xl bg-deep text-gold hover:bg-deep/90 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                      className="w-full font-georgia text-base py-3 rounded-xl bg-deep text-gold hover:bg-deep/90 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
                     >
                       {saving && <Spinner />}
                       {saving ? 'Confirmation…' : 'Créer le rendez-vous et confirmer →'}
@@ -1127,27 +1130,27 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
 
                 {req.status === 'scheduled' && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 space-y-1.5">
-                    <p className="font-georgia text-xs text-emerald-800 font-semibold">
+                    <p className="font-georgia text-base text-emerald-800 font-semibold">
                       Intervention planifiée le {req.scheduled_at
                         ? new Date(req.scheduled_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
                         : '—'}
                       {req.scheduled_at ? ` à ${new Date(req.scheduled_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
                     </p>
                     {req.final_price_cents != null && (
-                      <p className="font-georgia text-xs text-emerald-700">Montant confirmé : {(req.final_price_cents / 100).toFixed(0)} €</p>
+                      <p className="font-georgia text-base text-emerald-700">Montant confirmé : {(req.final_price_cents / 100).toFixed(0)} €</p>
                     )}
                     {req.practitioner_notes && (
-                      <p className="font-georgia text-xs text-emerald-700 italic">{req.practitioner_notes}</p>
+                      <p className="font-georgia text-base text-emerald-700 italic">{req.practitioner_notes}</p>
                     )}
                     {req.google_event_id ? (
-                      <p className="font-georgia text-xs text-emerald-600">✓ Google Agenda synchronisé</p>
+                      <p className="font-georgia text-base text-emerald-600">✓ Google Agenda synchronisé</p>
                     ) : (
                       <div className="pt-1">
-                        <p className="font-georgia text-xs text-amber-700 mb-1.5">Non synchronisé avec Google Agenda.</p>
+                        <p className="font-georgia text-base text-amber-700 mb-1.5">Non synchronisé avec Google Agenda.</p>
                         <button
                           onClick={() => handleSyncGoogle(req)}
                           disabled={syncingId === req.id}
-                          className="font-georgia text-xs px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 flex items-center gap-1.5"
+                          className="font-georgia text-base px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 flex items-center gap-1.5"
                         >
                           {syncingId === req.id && <Spinner />}
                           Synchroniser avec Google
@@ -1165,7 +1168,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
   if (!requests || requests.length === 0) {
     return (
       <div className="rounded-xl border border-gold/15 bg-deep/3 px-6 py-8 text-center">
-        <p className="font-georgia text-sm text-mist">Aucune demande en cours.</p>
+        <p className="font-georgia text-base text-deep">Aucune demande en cours.</p>
       </div>
     )
   }
@@ -1173,37 +1176,37 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
   return (
     <div className="space-y-3">
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-xs text-red-800">{error}</div>
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-base text-red-800">{error}</div>
       )}
       {visibleRequests.length === 0 && (
-        <p className="rounded-xl border border-gold/15 bg-white/50 px-4 py-5 font-georgia text-sm text-mist">
+        <p className="rounded-xl border border-gold/15 bg-white/50 px-4 py-5 font-georgia text-base text-deep">
           Aucune nouvelle demande à traiter. Les personnes contactées sont dans « À suivre » et les dossiers planifiés dans « Archives ».
         </p>
       )}
       {visibleRequests.map(renderRequestCard)}
       {followUpRequests.length > 0 && (
         <details className="rounded-xl border border-blue-200 bg-blue-50/30 px-4 py-3">
-          <summary className="cursor-pointer font-georgia text-sm font-medium text-blue-800">
+          <summary className="cursor-pointer font-georgia text-base font-medium text-blue-800">
             À suivre · Déjà contactées ({followUpRequests.length})
           </summary>
-          <p className="mt-2 font-georgia text-xs text-mist">Ces personnes ont été contactées. Vous pouvez rouvrir leur fiche pour les relancer ou fixer leur rendez-vous.</p>
+          <p className="mt-2 font-georgia text-base text-deep">Ces personnes ont été contactées. Vous pouvez rouvrir leur fiche pour les relancer ou fixer leur rendez-vous.</p>
           <div className="mt-3 space-y-3">{followUpRequests.map(renderRequestCard)}</div>
         </details>
       )}
       {archivedRequests.length > 0 && (
         <details className="rounded-xl border border-gold/20 bg-white/40 px-4 py-3">
-          <summary className="cursor-pointer font-georgia text-sm text-mist">
+          <summary className="cursor-pointer font-georgia text-base text-deep">
             Archives · Dossiers traités ({archivedRequests.length})
           </summary>
-          <p className="mt-2 font-georgia text-xs text-mist">
+          <p className="mt-2 font-georgia text-base text-deep">
             Les demandes classées ou planifiées sont conservées. Aucun message ni rendez-vous n’a été supprimé.
           </p>
           <div className="mt-3 space-y-2">
             {archivedRequests.map((req) => (
               <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold/15 bg-cream/40 p-3">
                 <div className="min-w-0">
-                  <p className="font-georgia text-sm text-deep">{requestDisplayName(req)}</p>
-                  <p className="font-georgia text-xs text-mist">
+                  <p className="font-georgia text-base text-deep">{requestDisplayName(req)}</p>
+                  <p className="font-georgia text-base text-deep">
                     {INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel || 'Formulaire'}
                     {' · '}{new Date(req.created_at).toLocaleDateString('fr-FR')}
                     {' · '}{STATUS_CONFIG[req.status]?.label || req.status}
@@ -1213,7 +1216,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                   <button type="button"
                     disabled={updating === req.id}
                     onClick={() => updateStatus(req, 'pending')}
-                    className="rounded-lg border border-gold/30 px-3 py-2 font-georgia text-xs text-deep hover:bg-white disabled:opacity-50">
+                    className="rounded-lg border border-gold/30 px-3 py-2 font-georgia text-base text-deep hover:bg-white disabled:opacity-50">
                     Remettre à traiter
                   </button>
                 )}
@@ -1221,7 +1224,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                   <button type="button"
                     disabled={syncingId === req.id}
                     onClick={() => handleSyncGoogle(req)}
-                    className="rounded-lg border border-amber-300 px-3 py-2 font-georgia text-xs text-amber-700 hover:bg-amber-50 disabled:opacity-50">
+                    className="rounded-lg border border-amber-300 px-3 py-2 font-georgia text-base text-amber-700 hover:bg-amber-50 disabled:opacity-50">
                     {syncingId === req.id ? 'Synchronisation…' : 'Synchroniser avec Google'}
                   </button>
                 )}

@@ -44,20 +44,20 @@ test('long pages get a discreet « Sur cette page » rail on wide screens only',
   assert.match(app, /<PageRail items=\{HOME_RAIL\} \/>/)
 })
 
-test('home order: hero, consultations, Formation, ChronoSphère, boutique, avis, praticiens', async () => {
+test('home order: Sébastien, intentions, consultations, avis, découvertes, formation and boutique', async () => {
   const app = await read('src/App.jsx')
   const home = app.slice(app.indexOf('function PublicPlatformHome('))
-  const order = ['<CosmicLibraryHero', '<ConsultationSection id="consulter" compact', '<section id="formation"', '<DiscoverSection id="decouvrir"', '<section id="boutique"', '<ReviewsHighlight />', '<PractitionersBand']
+  const order = ['<CosmicLibraryHero', '<MuseIntent', '<MusePresence', '<ConsultationSection id="consulter" compact', '<ReviewsHighlight />', '<QuizInvite', '<MuseCreations', '<section id="formation"', '<DiscoverSection id="decouvrir"', '<MuseConferences', '<section id="boutique"', '<PractitionersBand', '<MuseClosing']
   const positions = order.map((marker) => home.indexOf(marker))
   assert.ok(positions.every((p) => p > 0), JSON.stringify(positions))
   assert.deepEqual([...positions].sort((a, b) => a - b), positions)
-  assert.match(home, /<\/section>\s*\{\/\* ── Avis clients \(uniquement ceux validés\), juste avant le réseau ── \*\/\}\s*<ReviewsHighlight \/>\s*\{\/\* ── Praticiens/)
+  assert.match(home, /<MuseConsultationFormats \/>[\s\S]*?<ReviewsHighlight \/>[\s\S]*?<QuizInvite/)
   const rail = app.slice(app.indexOf('const HOME_RAIL'), app.indexOf('function PublicPlatformHome('))
-  assert.ok(rail.indexOf("id: 'boutique'") < rail.indexOf("id: 'avis'"))
+  assert.ok(rail.indexOf("id: 'avis'") < rail.indexOf("id: 'boutique'"))
   // Rien ne doit s'intercaler entre Formation et ChronoSphère, même au prebuild.
   assert.match(home, /<FeaturedAccompagnement onOpen=\{onOpenFormation\} \/>[\s\S]*?<\/section>[\s\S]*?<DiscoverSection id="decouvrir"/)
   const growthPatch = await read('scripts/apply-home-growth-path.mjs')
-  assert.match(growthPatch, /<DiscoverSection id="decouvrir"[\s\S]*?Quiz des canaux/)
+  assert.match(growthPatch, /<ReviewsHighlight \/>[\s\S]*?Quiz des canaux/)
   assert.doesNotMatch(app, /function FeaturedChronosphere|function OracleChronosphereBridge|Pour éviter toute confusion|Le socle arrive/)
   assert.match(app, /Découvrez la méthode avant de choisir votre formule/)
   assert.match(app, /25 modules, 84 exercices guidés et des rencontres pédagogiques en visio/)
@@ -80,7 +80,7 @@ test('shop: Formation MediumIA first, as the lead offer, at 597 € TTC; other p
   // livraison (le prix du jeu reste 29,90 €, 34,69 € livraison comprise).
   assert.deepEqual(visible.map((p) => [p.id, p.priceLabel]).slice(1), [
     ['oracle-au-dela-ame', '29,90 € + livraison'],
-    ['chronosphere-999', 'Dès 5 €'],
+    ['chronosphere-999', '1 tirage : 5 €'],
     ['cartes-cadeaux', 'Dès 9,90 €'],
     ['le-codex', 'Disponible sur Amazon'],
   ])

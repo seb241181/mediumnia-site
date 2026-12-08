@@ -31,6 +31,7 @@ import PageRail from './components/PageRail'
 import DiscoverSection from './components/DiscoverSection'
 import VideosPage from './components/VideosPage'
 import PractitionersBand from './components/PractitionersBand'
+import { MuseIntent, MusePresence, MuseConsultationFormats, MuseCreations, MuseConferences, MuseClosing } from './components/MuseHomeV2'
 
 function Nav({ onOpenPro, onOpenFormation, onOpenReseauDir, onOpenConferences }) {
   return <SiteNav current="home" onOpenFormation={onOpenFormation} onOpenConferences={onOpenConferences} onOpenReseauDir={onOpenReseauDir} />
@@ -107,7 +108,7 @@ const HOME_RAIL = [
 
 function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenChronosphere, onOpenChronosphereExample, onOpenReseauDir, onOpenReseauForm, onOpenRdv, onOpenQuestion, onOpenVideos, onNavigate }) {
   return (
-    <div id="top" className="cosmic-home bg-cream min-h-screen text-deep">
+    <div id="top" className="cosmic-home muse-home bg-cream min-h-screen text-deep">
       <Nav onOpenPro={onOpenPro} onOpenFormation={onOpenFormation} onOpenReseauDir={onOpenReseauDir} />
       <PageRail items={HOME_RAIL} />
       <main>
@@ -147,8 +148,17 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
           </div>
         </figure>
 
+        <MuseIntent onOpenQuiz={onOpenQuiz} onOpenFormation={onOpenFormation} />
+        <MusePresence />
+
         {/* ── Consulter : priorité à la prise de rendez-vous ── */}
         <ConsultationSection id="consulter" compact onOpenRdv={onOpenRdv} onOpenQuestion={onOpenQuestion} />
+        <MuseConsultationFormats />
+
+        {/* ── Avis publiés et validés, proches des consultations ── */}
+        <ReviewsHighlight />
+
+        <MuseCreations onOpenOracle={onOpenOracle} onOpenChronosphere={onOpenChronosphere} />
 
         {/* ── Se former à la médiumnité ── */}
         <section id="formation" className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-16">
@@ -157,6 +167,8 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
 
         {/* ── ChronoSphère : directement sous la formation ── */}
         <DiscoverSection id="decouvrir" onOpenChronosphere={onOpenChronosphere} />
+
+        <MuseConferences onOpenConferences={onOpenConferences} />
 
         {/* ── Boutique ── */}
         <section id="boutique" className="border-t border-gold/15">
@@ -169,11 +181,10 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
           <BoutiqueEcommerce id="boutique-grid" onOpenOracle={onOpenOracle} onOpenFormation={onOpenFormation} />
         </section>
 
-        {/* ── Avis clients (uniquement ceux validés), juste avant le réseau ── */}
-        <ReviewsHighlight />
-
         {/* ── Praticiens : réseau et Espace Pro ── */}
         <PractitionersBand onOpenReseauDir={onOpenReseauDir} onOpenReseauForm={onOpenReseauForm} onOpenPro={onOpenPro} />
+
+        <MuseClosing onOpenRdv={onOpenRdv} />
 
       </main>
 

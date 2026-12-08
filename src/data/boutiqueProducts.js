@@ -56,7 +56,7 @@ export const boutiqueProducts = [
     categoryLabel: 'Tirages',
     eyebrow: 'Cycles · lignes de temps',
     coverImage: '/images/boutique/chronosphere-999.webp',
-    priceLabel: 'Dès 5 €',
+    priceLabel: '1 tirage : 5 €',
     summary: "Je relie mon Oracle des Lignes de Temps à votre thème natal et au ciel du moment pour explorer plusieurs trajectoires possibles : tirage à 5 €, pack de 3 à 9,90 €, suivi MAX à 19,90 €.",
     description: "Votre lecture s’affiche à l’écran juste après le paiement, et une copie vous est envoyée par e-mail.",
     highlights: ['Tirage unique 5 €', 'Pack de 3 tirages 9,90 €', 'Suivi MAX 19,90 €', 'Lecture à l’écran et par e-mail'],

@@ -38,7 +38,7 @@ test('home hero has no dock anymore and offers booking directly', () => {
   assert.match(hero, /className="cosmic-library__secondary"/)
   assert.match(hero, /href="\/rdv\/sebastien-seguin\?src=home-hero"/)
   assert.match(hero, /primaryAction: 'Prendre rendez-vous'/)
-  assert.match(hero, /secondaryAction: 'Découvrir ma formation'/)
+  assert.match(hero, /secondaryAction: 'Faire connaissance d’abord'/)
   assert.ok(hero.indexOf('href="/rdv/sebastien-seguin?src=home-hero"') < hero.indexOf('href="/formation"'))
 })
 

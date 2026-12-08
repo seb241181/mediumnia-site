@@ -35,7 +35,7 @@ test('offers and cart show final prices but not the redeemable gift balance', as
   const boutique = 'src/data/boutiqueProducts.js'
   const labels = labelPublicPrices(boutique, await read(boutique))
   assert.match(labels, /29,90 € TTC \+ livraison/)
-  assert.match(labels, /Dès 5 € TTC/)
+  assert.match(labels, /1 tirage : 5 € TTC/)
   assert.doesNotMatch(labels, /TTC TTC/)
 })
 

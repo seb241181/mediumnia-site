@@ -2,7 +2,19 @@
 
 Document de référence pour les décisions produit, commerciales et techniques validées pour `mediumia.fr`.
 
-Dernière mise à jour : 9 septembre 2026.
+Dernière mise à jour : 8 décembre 2026.
+
+## MUSE.001 — Accueil V2 (8 décembre 2026)
+
+- **Statut : clôturé en Production.** PR [#264](https://github.com/seb241181/mediumnia-site/pull/264) fusionnée après GO explicite de Sébastien et avis favorables de MUSE.777 et LUMIA.777.
+- Commit validé : `7d353715e4cd6e0fc90ddbf2eaf58b43610f96d3`. Commit de fusion sur `main` : `6099c0db354332152367aa8e507e3de093baf38c`.
+- Déploiement Vercel Production : `dpl_7trzBMUxUaen7kovyincz6fiMHQV`, **READY**, alias `mediumia.fr` et `www.mediumia.fr`. Déploiement précédent conservé pour retour arrière : `dpl_jpFJCsLn3VBtp4WyinsLKY3CE9Fv`.
+- Changements : accueil centré sur Sébastien, intentions, parcours existants et créations ; Hero mobile lisible, « Mon espace » et Gardien non persistants pendant le défilement mobile, barre de réservation/découverte conservée, rail plus contrasté, visuel CODEX existant. La carte ChronoSphère précise « 1 tirage : 5 € TTC ». L’offre constatée est 5 € le tirage, 9,90 € les trois tirages et 19,90 € pour MAX ; aucun montant ni traitement de paiement modifié. La décision tarifaire de septembre ci-dessous décrit un état historique et ne doit pas être interprétée comme le catalogue actuel.
+- Validation avant fusion : 1 330/1 330 tests PASS dans `npm run build` ; build PASS ; contrôles de largeur navigateur 320, 375, 390, 430, 500, 768 et 1 440 px. Les audits MUSE/LUMIA ont été déclarés favorables par Sébastien. Un essai sur iPhone physique n’a pas été réalisé par Codex.
+- Contrôles Production : `/`, `/chronosphere`, `/formation`, `/quiz-sensibilite`, `/rdv/sebastien-seguin` et `/reseau` répondent HTTP 200. Le bundle servi contient les nouveaux contenus ; le module de réservation et ses libellés de disponibilité sont accessibles en HTTP 200. Aucun paiement, création de réservation ou message client n’a été déclenché. Le navigateur automatisé n’étant pas disponible lors de cette vérification, le parcours de réservation complet n’a pas été testé en interaction.
+- Retour arrière en cas de régression : rediriger le trafic Production vers le déploiement précédent `dpl_jpFJCsLn3VBtp4WyinsLKY3CE9Fv` via la fonction de rollback Vercel, vérifier les alias et les routes, puis préparer le revert du commit de fusion sur `main` pour éviter qu’un déploiement ultérieur réintroduise le changement. Aucun rollback n’a été nécessaire.
+
+---
 
 ## 1. FORMATION — UPGRADE DÉCOUVERTE VERS FULL
 

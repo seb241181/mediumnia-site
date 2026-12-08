@@ -122,7 +122,7 @@ export function MuseCreations({ onOpenOracle, onOpenChronosphere }) {
             <div><h3>Oracle des Lignes de Temps</h3><p>58 cartes pour explorer des trajectoires possibles, sans figer l’avenir.</p><a href="/chronosphere" onClick={openWith(onOpenChronosphere)}>Explorer les lignes de temps →</a></div>
           </article>
           <article>
-            <div className="muse-creations__book" aria-hidden="true">✦</div>
+            <img src="/images/boutique/codex-cover.jpg" alt="Couverture de CODEX — Le Livre de l’Arche" loading="lazy" decoding="async" />
             <div><h3>Les ouvrages</h3><p>Transmission, exercices et discernement, à lire à votre rythme.</p><a href="#boutique">Voir les ouvrages en boutique →</a></div>
           </article>
         </div>

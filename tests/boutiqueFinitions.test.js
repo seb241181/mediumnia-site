@@ -10,7 +10,7 @@ test('ChronoSphère has its card with real prices and its own visual', () => {
   const chrono = visible.find((p) => p.id === 'chronosphere-999')
   assert.ok(chrono)
   assert.equal(chrono.href, '/chronosphere')
-  assert.equal(chrono.priceLabel, 'Dès 5 €')
+  assert.equal(chrono.priceLabel, '1 tirage : 5 €')
   assert.match(chrono.summary, /5 €[\s\S]*9,90 €[\s\S]*19,90 €/)
   assert.ok(existsSync(new URL(`../public${chrono.coverImage}`, import.meta.url)))
 })

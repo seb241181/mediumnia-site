@@ -4,7 +4,6 @@
   --muse-cream: #faf6ea;
   --muse-ink: #1c1836;
   --muse-muted: #615d69;
-  overflow-x: clip;
 }
 .muse-home .muse-wrap { width: min(100% - 3rem, 1120px); margin-inline: auto; }
 .muse-home .muse-section { padding-block: clamp(3.5rem, 6vw, 6rem); scroll-margin-top: 7rem; }
@@ -20,13 +19,13 @@
 .muse-home .cosmic-library__depth { background: linear-gradient(90deg, rgba(18,16,42,.97) 0%, rgba(18,16,42,.85) 58%, rgba(18,16,42,.48) 100%); }
 .muse-home .cosmic-library__content { min-height: 0; padding: clamp(7rem, 12vw, 9.5rem) 1.5rem 5rem; }
 .muse-home .cosmic-library__centerpiece {
-  display: grid; width: min(100%, 1120px); grid-template-columns: minmax(0, 1.2fr) minmax(260px, .75fr);
+  display: grid; width: min(100%, 1120px); min-width: 0; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .75fr);
   gap: .8rem 3.5rem; align-items: center; margin: 0 auto; text-align: left;
 }
 .muse-home .cosmic-library__centerpiece::before { display: none; }
 .muse-home .cosmic-library__brand { grid-column: 1; width: 185px; max-width: 100%; filter: none; }
 .muse-home .cosmic-library__brand-aura { opacity: .25; }
-.muse-home .cosmic-library__message { grid-column: 1; margin: 0; }
+.muse-home .cosmic-library__message { grid-column: 1; min-width: 0; margin: 0; overflow-wrap: break-word; }
 .muse-home .cosmic-library__message h1 {
   color: var(--muse-cream); font-size: clamp(2.7rem, 4.7vw, 4.7rem);
   font-style: italic; line-height: 1.05; text-shadow: none;
@@ -79,12 +78,12 @@
 .muse-formats strong { color: var(--muse-ink); }
 .muse-formats p { margin: .4rem 0 0; color: var(--muse-muted); font-size: .85rem; line-height: 1.5; }
 .muse-home #avis { background: #f7f4ed; max-width: none; padding-inline: max(1.5rem, calc((100% - 1120px)/2)); }
+.muse-home .page-rail { padding: .8rem; border: 1px solid #d5bd85; border-radius: .8rem; background: rgba(250,246,234,.97); box-shadow: 0 8px 24px rgba(23,20,47,.16); }
 
 .muse-creations { background: #fffdf8; }
 .muse-creations__grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; margin-top: 2rem; }
 .muse-creations__grid article { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e5d9c0; border-radius: 1rem; background: #fff; }
-.muse-creations__grid img, .muse-creations__book { width: 100%; height: 190px; object-fit: contain; background: linear-gradient(135deg,#252046,#41395c); }
-.muse-creations__book { display: grid; place-items: center; color: #e4c77a; font-size: 4rem; }
+.muse-creations__grid img { width: 100%; height: 190px; object-fit: contain; background: linear-gradient(135deg,#252046,#41395c); }
 .muse-creations__grid article > div:last-child { display: flex; flex: 1; flex-direction: column; padding: 1.3rem; }
 .muse-creations__grid h3 { margin: 0; color: var(--muse-ink); font: 500 1.55rem/1.2 'Bodoni Moda', Georgia, serif; }
 .muse-creations__grid p { flex: 1; margin: .6rem 0 1rem; color: var(--muse-muted); font-size: .94rem; line-height: 1.55; }
@@ -107,11 +106,11 @@
   .muse-home .muse-wrap { width: min(100% - 2rem, 540px); }
   .muse-home .muse-section { padding-block: 3.2rem; }
   .muse-home .cosmic-library__content { min-height: 0; padding: 5.2rem 1rem 2.5rem; }
-  .muse-home .cosmic-library__centerpiece { grid-template-columns: 1fr; gap: .85rem; text-align: center; }
+  .muse-home .cosmic-library__centerpiece { grid-template-columns: minmax(0,1fr); gap: .85rem; text-align: center; }
   .muse-home .cosmic-library__brand { width: 90px; justify-self: center; }
   .muse-home .cosmic-library__message { grid-column: 1; grid-row: 3; }
   .muse-home .cosmic-library__message h1 { font-size: clamp(1.95rem, 8.5vw, 2.7rem); }
-  .muse-home .cosmic-library__message p, .muse-home .cosmic-library--simple .cosmic-library__message p { margin-inline: auto; font-size: .96rem; }
+  .muse-home .cosmic-library__message p, .muse-home .cosmic-library--simple .cosmic-library__message p { width: min(100%, 42ch); margin-inline: auto; font-size: .96rem; }
   .muse-home .cosmic-library__message .muse-hero__note { text-align: left; }
   .muse-home .cosmic-library__portrait { grid-column: 1; grid-row: 2; width: 125px; margin: .15rem auto; }
   .muse-home .cosmic-library__portrait img { min-height: 0; height: 135px; }
@@ -121,12 +120,15 @@
   .muse-intent__choices button { min-height: 0; }
   .muse-formats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .muse-home #avis { padding-inline: 1rem; }
-  .muse-mobile-bar { position: fixed; z-index: 45; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .65rem max(1rem,env(safe-area-inset-right)) calc(.65rem + env(safe-area-inset-bottom)); border-top: 1px solid #d5bd85; background: rgba(250,246,234,.97); backdrop-filter: blur(12px); }
+  .muse-mobile-bar { position: fixed; z-index: 45; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .65rem max(1rem,env(safe-area-inset-right)) calc(.65rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left)); border-top: 1px solid #d5bd85; background: rgba(250,246,234,.97); backdrop-filter: blur(12px); }
   .muse-mobile-bar a { display: grid; min-height: 46px; place-items: center; border-radius: .6rem; color: var(--muse-ink); font-size: .86rem; font-weight: 700; text-align: center; }
   .muse-mobile-bar a:first-child { background: #d5ad5b; }
   .muse-mobile-bar a:last-child { border: 1px solid #a87b2c; }
   .muse-home footer { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
-  body:has(.muse-home) .global-account-launcher, body:has(.muse-home) .guardian-fab { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  #root:has(.muse-home) { position: relative; }
+  #root:has(.muse-home) > .global-account-launcher,
+  #root:has(.muse-home) > .guardian-fab { position: absolute; top: calc(5rem + env(safe-area-inset-top)); bottom: auto; z-index: 40; }
+  #root:has(.muse-home) > .guardian-fab { width: 56px; height: 56px; }
 }
 @media (max-width: 420px) { .muse-formats { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .muse-home .cosmic-library__particles, .muse-home .cosmic-orbit { animation: none; } }

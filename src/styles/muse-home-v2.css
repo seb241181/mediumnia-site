@@ -166,3 +166,29 @@
   #top.muse-home > header.site-nav .site-nav__toggle { display: inline-flex; }
   #top.muse-home > header.site-nav .site-nav__panel { display: block; }
 }
+
+/* Desktop hero: one shared left edge for the brand, heading, copy and actions. */
+@media (min-width: 768px) {
+  .muse-home .cosmic-library__brand,
+  .muse-home .cosmic-library__message,
+  .muse-home .cosmic-library__actions,
+  .muse-home .muse-hero__formation-link {
+    justify-self: start;
+  }
+  .muse-home .cosmic-library__message { width: 100%; text-align: left; }
+  .muse-home .cosmic-library--simple .cosmic-library__message h1 {
+    max-width: 100%;
+    margin-inline: 0;
+    text-align: left;
+    text-wrap: pretty;
+  }
+  .muse-home .cosmic-library--simple .cosmic-library__message p {
+    max-width: 64ch;
+    margin-inline: 0;
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+  .muse-home .cosmic-library--simple .cosmic-library__message .muse-hero__reassurance {
+    font-size: 1rem;
+  }
+}

@@ -1,5 +1,15 @@
 # Reprise Codex - MediumIA
 
+## HERMÈS — Secrétariat V2, PR #266 (8 décembre 2026)
+
+- Projet : `seb241181/mediumnia-site`, branche existante `codex/rdv-lisibilite-historique`. Base PR `7a3cdaa0079cf0568cd647f1f3b86dd8ea5b71cc`. Production : NO-GO, aucun merge.
+- Audit du prébuild : `npm run build` initial PASS (1 334 tests). Les scripts `apply-*` réécrivent des fichiers suivis ; le câblage de l'historique PR #266 survit, mais `apply-lumia-request-kinds.mjs` doit partir d'une source sans ses fragments générés. Les sorties de prébuild restent hors commit.
+- Réalisé localement : tri des demandes en six catégories colorées plus « À vérifier », compteurs, identification propriétaire via dossier/client/rendez-vous existants, état de réponse fondé sur les messages entrants et sortants synchronisés, liste d'attente manuelle sans réservation ni notification, suggestions limitées aux préférences de date et heure exactes. L'absence d'historique n'est jamais assimilée à une absence de réponse.
+- Validation finale : `npm run build` PASS, 1 339/1 339 tests après ajout du test de rejeu de liste d'attente, contrôle du bundle ChronoSphère PASS. Tests ciblés secrétariat PASS. Aucun paiement, message, rendez-vous réel ou migration exécuté.
+- Restant : nettoyer les sorties de prébuild, vérifier le rendu mobile et bureau, publier uniquement la branche de la PR #266, attendre la Preview Vercel sur le même SHA et contrôler la route privée avec une session autorisée.
+- Blocage : l'accès réel au secrétariat Preview nécessite une session administrateur valide ; ne pas contourner l'authentification.
+- Prochaine action exacte : retirer les seules sorties générées par le dernier prébuild, contrôler le diff HERMÈS, puis créer le commit sur la branche PR #266.
+
 ## MUSE.001 — accueil V2 (8 décembre 2026)
 
 - Audit croisé MUSE/LUMIA repris sur `codex/muse001-home-v2` : le Hero mobile avait une grille sans minimum nul et un masquage horizontal ; surtout, les boutons flottants fixés au bas de l'écran recouvraient les paragraphes lors du défilement. Correctif limité à l'accueil : colonne rétractable, texte borné, suppression du masquage horizontal, « Mon espace » et Gardien placés en haut du document sur mobile puis défilant avec lui. Barre mobile de réservation/découverte conservée, avec marges de sécurité iOS gauche et droite. Rail plus contrasté ; carte ouvrages avec la couverture CODEX déjà présente dans le dépôt.

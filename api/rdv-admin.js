@@ -11,6 +11,8 @@ import { cancelSlotOffer, createSlotOffer, listSlotOffers, updateSlotOfferContac
 import { listDepositSettlements, refundBookingDeposit, retainBookingDeposit, transferBookingDeposit } from '../lib/rdvDepositSettlements.js'
 import { handleLumiaApi } from '../lib/lumiaRdvIntake.js'
 import { handleLumiaInboxApi } from '../lib/lumiaMessageInbox.js'
+import { getRdvMessageHistory } from '../lib/rdvMessageHistory.js'
+import { createWaitlistRequest, enrichSecretariatRequests } from '../lib/rdvSecretariat.js'
 import { handleLumiaBookingCancelApi } from '../lib/lumiaBookingCancelApi.js'
 import { handleEmailQuestionsAdmin } from '../lib/emailQuestions.js'
 import { handleEmailDeliveryAdmin } from '../lib/emailDelivery.js'
@@ -131,6 +133,7 @@ async function handleMe(req, res, supabase, userId) {
   // Phase 2 : récupérer google_event_id pour les demandes planifiées
   const scheduledWithBooking = (requests || []).filter(r => r.status === 'scheduled' && r.confirmed_booking_id)
   let googleEventMap = {}
+  const secretariatRequests = await enrichSecretariatRequests(supabase, userId, requests || [])
   if (scheduledWithBooking.length) {
     const { data: syncedBookings } = await supabase
       .from('bookings')
@@ -175,7 +178,7 @@ async function handleMe(req, res, supabase, userId) {
     calendar:          (connections || []).find(c  => c.practitioner_id  === p.id) || null,
     upcoming_bookings: upcomingWithModality.filter(b => b.practitioner_id === p.id),
     exceptions:        (exceptions  || []).filter(e => e.practitioner_id === p.id),
-    pending_requests:  (requests    || []).filter(r => r.practitioner_id === p.id).map(r => ({
+    pending_requests:  secretariatRequests.filter(r => r.practitioner_id === p.id).map(r => ({
       ...r,
       google_event_id: r.confirmed_booking_id ? (googleEventMap[r.confirmed_booking_id] ?? null) : null,
     })),
@@ -591,7 +594,12 @@ async function handleRequests(req, res, supabase, userId) {
     q = q.order('created_at', { ascending: false }).limit(100)
     const { data, error } = await q
     if (error) return res.status(500).json({ error: 'db_error', code: error.code })
-    return res.status(200).json({ requests: data || [] })
+    return res.status(200).json({ requests: await enrichSecretariatRequests(supabase, userId, data || []) })
+  }
+
+  if (req.method === 'POST') {
+    const result = await createWaitlistRequest(supabase, pid, req.body)
+    return res.status(result.status).json(result.body)
   }
 
   if (req.method === 'PUT') {
@@ -961,6 +969,11 @@ export default async function handler(req, res) {
     case 'availability': return handleAvailability(req, res, supabase, userId)
     case 'settings':     return handleSettings(req, res, supabase, userId)
     case 'exceptions':   return handleExceptions(req, res, supabase, userId)
+    case 'rdv-message-history': {
+      if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
+      const result = await getRdvMessageHistory({ db: supabase, userId, query: req.query })
+      return res.status(result.status).json(result.body)
+    }
     case 'requests':     return handleRequests(req, res, supabase, userId)
     case 'bookings':     return handleBookings(req, res, supabase, userId)
     case 'collection-bookings': {

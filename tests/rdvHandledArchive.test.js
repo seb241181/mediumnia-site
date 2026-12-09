@@ -29,17 +29,15 @@ test('demande déjà traitée reste archivée, réversible, sans supprimer le co
 
 test('les nouvelles demandes restent visibles et celles déjà traitées sont regroupées à part', () => {
   const ui = read('src/components/rdv/RdvDashboard.jsx')
-  assert.match(ui, /const visibleRequests = .*request\.status === 'pending'/)
-  assert.match(ui, /const followUpRequests = .*request\.status === 'contacted'/)
-  assert.match(ui, /const archivedRequests = .*'handled', 'scheduled'/)
-  assert.match(ui, /visibleRequests\.map\(renderRequestCard\)/)
-  assert.match(ui, /followUpRequests\.map\(renderRequestCard\)/)
-  assert.match(ui, /À suivre · Déjà contactées/)
+  assert.match(ui, /const archivedRequests = byCategory\.archive/)
+  assert.match(ui, /byCategory\[category\.key\]\.map\(renderRequestCard\)/)
+  assert.match(ui, /Réponse déjà envoyée/)
+  assert.match(ui, /À vérifier/)
   assert.match(ui, /Archives · Dossiers traités/)
   assert.match(ui, /updateStatus\(req, 'handled'\)/)
   assert.match(ui, /updateStatus\(req, 'pending'\)/)
   assert.match(ui, /Remettre à traiter/)
-  assert.match(ui, /const canConfirm = req.status === 'pending' \|\| req.status === 'contacted'/)
+  assert.match(ui, /const canConfirm = .*req.intake_agent !== 'waitlist'/)
   assert.match(ui, /req.status === 'scheduled' && !req.google_event_id/)
 })
 

@@ -330,7 +330,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
         )}
         <div className={`agenda-calendar-scroll agenda-calendar-scroll--${calendarView}`}>
           <FullCalendar ref={calendarRef} plugins={[dayGridPlugin, timeGridPlugin, luxonPlugin]} locale={frLocale} timeZone="Europe/Paris"
-            initialView={initialView} firstDay={1} height={720} slotMinTime="00:00:00" slotMaxTime="24:00:00" scrollTime="08:00:00"
+            initialView={initialView} firstDay={1} height={720} slotMinTime="08:00:00" slotMaxTime="19:00:00" scrollTime="08:00:00"
             headerToolbar={false}
             editable={false} selectable={false} events={events} datesSet={handleDatesSet} dayMaxEvents={3}
             eventContent={info => <button className="agenda-event" title={info.event.title} onClick={() => selectAgendaEvent(info.event.extendedProps.record)} aria-label={`${info.timeText} ${info.event.title}`}>

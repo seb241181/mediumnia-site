@@ -132,3 +132,37 @@
 }
 @media (max-width: 420px) { .muse-formats { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .muse-home .cosmic-library__particles, .muse-home .cosmic-orbit { animation: none; } }
+
+/* Home polish: preserve the official logo silhouette, using a single gold
+   tone for the eye and wordmark. Keep the existing blink in gold as well. */
+.muse-home .cosmic-library__brand img {
+  filter: brightness(0) saturate(100%) invert(85%) sepia(43%) saturate(637%) hue-rotate(349deg) brightness(101%) contrast(94%) drop-shadow(0 1px 3px rgba(18,16,42,.75));
+}
+.muse-home .cosmic-library__eyelid { fill: #e4c77a; stroke: #c9a44c; }
+.muse-home .cosmic-library__blink-seam { stroke: #96620d; }
+
+@media (min-width: 768px) {
+  #top.muse-home > header.site-nav > .site-nav__bar {
+    width: 100%; max-width: none !important;
+    padding-inline: clamp(.85rem, 2vw, 2rem) !important;
+    gap: clamp(.6rem, 1.2vw, 1.2rem);
+  }
+  #top.muse-home > header.site-nav .site-nav__actions { flex-shrink: 0; gap: .45rem !important; }
+  .muse-home .cosmic-library__content {
+    width: 100%; padding-inline: clamp(2rem, 5vw, 6rem);
+  }
+  .muse-home .cosmic-library__centerpiece {
+    width: 100%; gap: .8rem clamp(2rem, 5vw, 6rem);
+  }
+  .muse-home .cosmic-library__brand { width: clamp(185px, 16vw, 240px); }
+  .muse-home .cosmic-library__portrait {
+    width: 100%; max-width: 560px; justify-self: center;
+  }
+}
+@media (min-width: 1041px) and (max-width: 1359px) {
+  /* Use the existing accessible menu when the full set of links would
+     crowd the account button, rather than clipping or hiding that button. */
+  #top.muse-home > header.site-nav nav[aria-label="Navigation principale"] { display: none !important; }
+  #top.muse-home > header.site-nav .site-nav__toggle { display: inline-flex; }
+  #top.muse-home > header.site-nav .site-nav__panel { display: block; }
+}

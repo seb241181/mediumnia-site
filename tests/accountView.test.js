@@ -135,7 +135,9 @@ test('la page est branchée, sans création automatique de compte', () => {
   assert.match(auth, /shouldCreateUser: createAccount/)
   assert.match(auth, /createAccount = false/)
   const page = read('src/components/account/AccountPage.jsx')
-  assert.match(page, /useState\('welcome'\)/)
+  // Accueil « Créer mon espace » par défaut ; seule la modération des avis démarre sur la connexion par code.
+  assert.match(page, /initialMode = 'welcome' \}\) \{/)
+  assert.match(page, /useState\(initialMode\)/)
   assert.match(page, /Créer mon espace gratuit/)
   assert.match(page, /Me connecter avec un code par e-mail/)
   assert.match(page, /Me connecter avec mon mot de passe/)

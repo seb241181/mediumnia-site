@@ -64,17 +64,16 @@ function extractClientIp(req) {
   return xff.split(',')[0].trim().toLowerCase()
 }
 
+// Anti-spam des demandes : au plus 5 par heure et 15 par jour depuis une même
+// connexion. Si la vérification elle-même échoue (réglage manquant, adresse
+// illisible, base indisponible), la demande passe : un vrai client n'est
+// jamais bloqué par une panne (décision du 10/12/2026).
 async function checkBookingRateLimit(req, res, supabase) {
   const secret = (process.env.RDV_RATE_LIMIT_SECRET || '').trim()
-  if (!/^[0-9a-fA-F]{64}$/.test(secret)) {
-    res.status(503).json({ error: 'Le service de réservation est temporairement indisponible. Merci de réessayer dans quelques instants.' })
-    return true
-  }
-
   const clientIp = extractClientIp(req)
-  if (!clientIp) {
-    res.status(503).json({ error: 'Le service de réservation est temporairement indisponible. Merci de réessayer dans quelques instants.' })
-    return true
+  if (!/^[0-9a-fA-F]{64}$/.test(secret) || !clientIp) {
+    console.warn('[rdv-book] anti-spam non vérifié (réglage ou adresse absents) : demande acceptée')
+    return false
   }
 
   const ipHash = createHmac('sha256', secret).update(clientIp).digest('hex')
@@ -87,14 +86,12 @@ async function checkBookingRateLimit(req, res, supabase) {
       p_daily_limit: RDV_DAILY_LIMIT,
     })
     if (error) throw error
-    if (!data || !data.allowed) {
+    if (data && data.allowed === false) {
       res.status(429).json({ error: 'Trop de demandes ont été envoyées. Merci de réessayer plus tard.' })
       return true
     }
   } catch {
-    console.error('[rdv-book] Rate limit check failed')
-    res.status(503).json({ error: 'Le service de réservation est temporairement indisponible. Merci de réessayer dans quelques instants.' })
-    return true
+    console.warn('[rdv-book] anti-spam indisponible : demande acceptée')
   }
 
   return false
@@ -982,3 +979,6 @@ export default async function handler(req, res) {
     ...(gift ? { gift_applied_cents: gift.appliedCents, service_price_cents: service.price_cents, balance_due_cents: service.price_cents - gift.appliedCents } : {}),
   })
 }
+
+// Exposé pour les tests uniquement.
+export { checkBookingRateLimit as __checkBookingRateLimitForTests }

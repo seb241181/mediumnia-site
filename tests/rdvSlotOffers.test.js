@@ -24,7 +24,7 @@ const OWNER = 'owner-1'
 const PRACT = 'pract-1'
 const NOW = new Date('2026-09-29T08:00:00Z')
 
-function fakeDb({ owner = OWNER, service = {}, offer = null, bookings = [], hold = null, holdsCapturing = [], payment = null } = {}) {
+function fakeDb({ owner = OWNER, service = {}, offer = null, bookings = [], dayBookings = [], maxPerDay = undefined, hold = null, holdsCapturing = [], payment = null } = {}) {
   const calls = { inserts: [], updates: [] }
   return {
     calls,
@@ -32,7 +32,9 @@ function fakeDb({ owner = OWNER, service = {}, offer = null, bookings = [], hold
       const filters = {}
       let insert = null
       let update = null
+      let dayQuery = false
       const q = {
+        gte() { dayQuery = true; return q },
         select() { return q },
         eq(k, v) { filters[k] = v; return q },
         in(k, v) { filters[k] = v; return q },
@@ -42,7 +44,7 @@ function fakeDb({ owner = OWNER, service = {}, offer = null, bookings = [], hold
         insert(values) { insert = values; calls.inserts.push({ table, values }); return q },
         update(values) { update = values; calls.updates.push({ table, values, filters }); return q },
         maybeSingle() {
-          if (table === 'booking_practitioners') return Promise.resolve({ data: filters.owner_id === owner ? { id: PRACT, slug: 'sebastien-seguin', buffer_before_min: 0, buffer_after_min: 0 } : null })
+          if (table === 'booking_practitioners') return Promise.resolve({ data: filters.owner_id === owner ? { id: PRACT, slug: 'sebastien-seguin', buffer_before_min: 0, buffer_after_min: 0, ...(maxPerDay !== undefined ? { max_per_day: maxPerDay } : {}) } : null })
           if (table === 'booking_services') return Promise.resolve({ data: { id: 'svc-1', title: 'Guidance', duration_min: 60, booking_mode: 'instant', reservation_payment_kind: 'arrhes', reservation_payment_cents: 2000, is_active: true, ...service } })
           if (table === 'booking_slot_offers') return Promise.resolve({ data: offer && (filters.token_hash === offer.token_hash || filters.id === offer.id) ? offer : null })
           if (table === 'rdv_paypal_payments') return Promise.resolve({ data: payment })
@@ -54,7 +56,7 @@ function fakeDb({ owner = OWNER, service = {}, offer = null, bookings = [], hold
           return Promise.resolve({ data: { id: 'offer-1', ...insert, status: 'open' }, error: null })
         },
         then(resolve) {
-          if (table === 'bookings') return resolve({ data: bookings, error: null })
+          if (table === 'bookings') return resolve({ data: dayQuery ? dayBookings : bookings, error: null })
           if (table === 'rdv_booking_holds' && !update) return resolve({ data: holdsCapturing, error: null })
           if (table === 'booking_slot_offers' && update) return resolve({ data: [{ id: 'o1' }], error: null })
           return resolve({ data: [], error: null })
@@ -257,4 +259,24 @@ test('enregistrement propriétaire des coordonnées : aucune modification de pai
   assert.match(section, /\.update\(contact\)/)
   assert.doesNotMatch(section, /token_hash|expires_at|starts_at|\.update\(\{\s*status\b|paypal|sendEmail|sendSms/)
   assert.equal((await updateSlotOfferContact({ db: { from() { return { select() { return this }, eq() { return this }, maybeSingle: async () => ({ data: null }) } } }, userId: 'wrong', input: { id: 'x', practitioner_id: PRACT } })).status, 403)
+})
+
+test('no link on a full day: the payment would refuse it (cas du 29/11/2026)', async () => {
+  const day = [{ id: 'b1' }, { id: 'b2' }]
+  const full = await createSlotOffer({ db: fakeDb({ maxPerDay: 2, dayBookings: day }), userId: OWNER, now: NOW, fetchImpl: googleWith([]), input })
+  assert.deepEqual([full.status, full.body.error, full.body.used, full.body.max_per_day], [409, 'daily_limit_reached', 2, 2])
+
+  // Dernière place prise par un paiement en cours : même décompte que la base.
+  const pending = [{ status: 'payment_pending', expires_at: '2026-09-29T08:10:00Z' }]
+  const heldFull = await createSlotOffer({ db: fakeDb({ maxPerDay: 2, dayBookings: [{ id: 'b1' }], holdsCapturing: pending }), userId: OWNER, now: NOW, fetchImpl: googleWith([]), input })
+  assert.equal(heldFull.body.error, 'daily_limit_reached')
+
+  // Un paiement expiré ne compte plus : le lien est créé.
+  const expired = [{ status: 'payment_pending', expires_at: '2026-09-29T07:00:00Z' }]
+  const ok = await createSlotOffer({ db: fakeDb({ maxPerDay: 2, dayBookings: [{ id: 'b1' }], holdsCapturing: expired }), userId: OWNER, now: NOW, fetchImpl: googleWith([]), input })
+  assert.equal(ok.status, 201)
+
+  // Sans maximum par jour, rien ne change.
+  assert.equal((await createSlotOffer({ db: fakeDb({ dayBookings: day }), userId: OWNER, now: NOW, fetchImpl: googleWith([]), input })).status, 201)
+  assert.match(read('src/components/rdv/SlotOfferModal.jsx'), /daily_limit_reached: 'Cette journée est déjà complète/)
 })

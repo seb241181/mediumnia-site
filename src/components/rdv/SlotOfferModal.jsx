@@ -22,6 +22,8 @@ const ERRORS = {
   forbidden: 'Action réservée au praticien.',
   slot_busy: 'Ce créneau est déjà occupé dans votre Google Agenda (un événement dont le titre ne commence pas par « Urgence »).',
   slot_booked: 'Un rendez-vous est déjà pris sur ce créneau.',
+  daily_limit_reached: 'Cette journée est déjà complète (maximum de rendez-vous par jour atteint) : le client ne pourrait pas payer. Choisissez un autre jour, ou augmentez le maximum par jour dans les réglages.',
+  slot_check_failed: 'Impossible de vérifier les rendez-vous de cette journée. Réessayez dans un instant.',
   google_calendar_unavailable: 'Google Agenda ne répond pas : impossible de vérifier le créneau. Réessayez dans un instant.',
   invalid_contact_phone: 'Ce numéro de téléphone ne semble pas valide.',
   invalid_contact_email: 'Cette adresse e-mail ne semble pas valide.',

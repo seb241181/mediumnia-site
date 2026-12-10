@@ -34,6 +34,14 @@ const tables = {
     // Le samedi modifié n'a qu'un créneau, pris.
     { practitioner_id: 'p1', status: 'confirmed', starts_at: iso('2031-03-08T09:00:00Z'), ends_at: iso('2031-03-08T10:00:00Z') },
     { practitioner_id: 'p1', status: 'cancelled', starts_at: iso('2031-03-10T08:00:00Z'), ends_at: iso('2031-03-10T09:00:00Z') },
+    // Mardi 11 : 1 confirmé + 1 paiement en cours = journée pleine (max 2), comme en base.
+    { practitioner_id: 'p1', status: 'confirmed', starts_at: iso('2031-03-11T08:00:00Z'), ends_at: iso('2031-03-11T09:00:00Z') },
+    // Mercredi 12 : 1 confirmé + 1 paiement expiré = il reste une place.
+    { practitioner_id: 'p1', status: 'confirmed', starts_at: iso('2031-03-12T08:00:00Z'), ends_at: iso('2031-03-12T09:00:00Z') },
+  ],
+  rdv_booking_holds: [
+    { practitioner_id: 'p1', status: 'payment_pending', expires_at: iso('2999-01-01T00:00:00Z'), starts_at: iso('2031-03-11T14:00:00Z'), ends_at: iso('2031-03-11T15:00:00Z') },
+    { practitioner_id: 'p1', status: 'payment_pending', expires_at: iso('2020-01-01T00:00:00Z'), starts_at: iso('2031-03-12T14:00:00Z'), ends_at: iso('2031-03-12T15:00:00Z') },
   ],
 }
 // Google : le jeudi 6 est entièrement occupé, le vendredi 7 seulement le matin.
@@ -51,6 +59,7 @@ function matches(row, key, raw) {
   if (op === 'gte') return cell >= value
   if (op === 'lte') return cell <= value
   if (op === 'lt') return cell < value
+  if (op === 'in') return value.replace(/^\(|\)$/g, '').split(',').includes(cell)
   throw new Error(`unsupported filter ${op}`)
 }
 
@@ -124,4 +133,16 @@ test('calendar loads a month in one request and falls back to per-day checks', (
   const page = fs.readFileSync(new URL('../src/components/rdv/RdvPublic.jsx', import.meta.url), 'utf8')
   assert.match(page, /from: toDateStr\(candidates\[0\]\)/)
   assert.match(page, /loadMonthAtOnce\(\)/)
+})
+
+test('payments in progress count in the daily maximum, exactly as at payment time (29/11/2026)', async () => {
+  const range = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', from: '2031-03-10', days: '3' })
+  assert.equal(range.body.days['2031-03-11'], false, '1 confirmed + 1 payment in progress = full (max 2)')
+  assert.equal(range.body.days['2031-03-12'], true, 'an expired payment no longer takes a place')
+
+  const full = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date: '2031-03-11' })
+  assert.equal(full.body.slots.some((s) => s.available), false, 'no slot offered that payment would refuse')
+  assert.ok(full.body.slots.some((s) => s.held), 'remaining slots shown as « en cours de réservation »')
+  const open = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date: '2031-03-12' })
+  assert.equal(open.body.slots.some((s) => s.available), true)
 })

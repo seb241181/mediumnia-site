@@ -52,7 +52,7 @@ import { sendEmail, escapeHtml } from '../lib/transactionalEmail.js'
 import { syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
 import { getUnifiedAgenda, resolveAgendaModality } from '../lib/rdvUnifiedAgenda.js'
 import { handleDayNote, searchByPhone, setRequestFollowup } from '../lib/rdvSecretariatTools.js'
-import { getAgendaBookingHistory, getOwnedAgendaBooking, processRdvCalendarSyncJob, rescheduleAgendaBooking } from '../lib/rdvAgendaOperations.js'
+import { changeAgendaBookingService, getAgendaBookingHistory, getOwnedAgendaBooking, processRdvCalendarSyncJob, rescheduleAgendaBooking } from '../lib/rdvAgendaOperations.js'
 import { bookingCancellationUrl, createCancellationToken } from '../lib/bookingCancellation.js'
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,58}[a-z0-9]$|^[a-z0-9]{2}$/
@@ -939,6 +939,7 @@ export default async function handler(req, res) {
       let result
       if (req.method === 'GET') result = await getUnifiedAgenda({ supabase, userId, query: req.query })
       else if (req.method === 'POST' && req.body?.op === 'reschedule') result = await rescheduleAgendaBooking({ supabase, userId, input: req.body })
+      else if (req.method === 'POST' && req.body?.op === 'change_service') result = await changeAgendaBookingService({ supabase, userId, input: req.body })
       else if (req.method === 'POST' && req.body?.op === 'no_show') result = await markAgendaNoShow({ supabase, userId, input: req.body })
        else if (req.method === 'POST' && req.body?.op === 'session_outcome') result = await setAgendaSessionOutcome({ supabase, userId, input: req.body })
       else result = { status: 405, body: { error: 'Method not allowed' } }

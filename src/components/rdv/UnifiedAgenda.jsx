@@ -71,6 +71,8 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   const [refreshKey, setRefreshKey] = useState(0)
   const refreshAgenda = useCallback(() => setRefreshKey(key => key + 1), [])
   const [forcePrompt, setForcePrompt] = useState(null)
+  const [nextServiceId, setNextServiceId] = useState('')
+  const [serviceMessage, setServiceMessage] = useState('')
   const [phoneQuery, setPhoneQuery] = useState('')
   const [phoneResults, setPhoneResults] = useState(null)
   const [noteState, setNoteState] = useState({ body: '', saved: '', loading: true, saving: false, message: '' })
@@ -156,7 +158,41 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     return () => controller.abort()
   }, [noteKey, noteDate, practitionerId, session?.access_token])
 
+  const SERVICE_CHANGE_ERRORS = {
+    booking_changed: 'Ce rendez-vous a été modifié entre-temps. Actualisez l’agenda puis réessayez.',
+    booking_not_movable: 'Seul un rendez-vous MediumIA confirmé peut changer de prestation.',
+    same_service: 'C’est déjà la prestation de ce rendez-vous.',
+    service_not_available: 'Cette prestation n’est plus proposée.',
+    service_duration_mismatch: 'Cette prestation n’a pas la même durée : le rendez-vous ne peut pas en changer.',
+    payment_busy: 'Un paiement PayPal du solde est en cours pour ce rendez-vous. Réessayez une fois le paiement terminé.',
+  }
+
+  async function changeService(event) {
+    event.preventDefault()
+    if (!selected?.booking_id || !nextServiceId || actionBusy || !session?.access_token) return
+    const target = (snapshot.services || []).find(service => service.id === nextServiceId)
+    if (!target || !window.confirm(`Passer ce rendez-vous en « ${target.title} » (${money(target.price_cents)}) ? Les règlements déjà reçus sont conservés ; le reste à payer sera recalculé. Aucun message ne sera envoyé au client.`)) return
+    setActionBusy(true); setServiceMessage('')
+    try {
+      const response = await fetch('/api/rdv-admin?action=agenda', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ op: 'change_service', booking_id: selected.booking_id, service_id: nextServiceId, expected_updated_at: selected.updated_at }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(SERVICE_CHANGE_ERRORS[data.error] || 'La prestation n’a pas été changée. Actualisez l’agenda puis réessayez.')
+      const google = data.google_title === 'updated' ? ' Titre Google Agenda mis à jour.'
+        : data.google_title === 'manual' ? ' Le titre Google Agenda a été modifié à la main : corrigez-le dans Google si besoin.'
+          : data.google_title === 'failed' || data.google_title === 'not_connected' ? ' Le titre Google Agenda n’a pas pu être mis à jour : corrigez-le dans Google si besoin.' : ''
+      setServiceMessage(`Prestation changée : ${data.service_title}, ${money(data.price_cents)}.${google} Prévenez le client si nécessaire.`)
+      setNextServiceId('')
+      setRefreshKey(value => value + 1)
+    } catch (error) {
+      setServiceMessage(error.message)
+    } finally { setActionBusy(false) }
+  }
+
   function selectAgendaEvent(record) {
+    setNextServiceId(''); setServiceMessage('')
     selectedRef.current = record
     setSelected(record)
     setNewStart(record?.source === 'mediumia' ? parisInputValue(record.start) : '')
@@ -487,6 +523,21 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
           {forcePrompt && forcePrompt.record.booking_id === selected.booking_id && <button type="button" className="agenda-force-action" disabled={actionBusy} onClick={forceMove}>Déplacer quand même</button>}
           {actionMessage && <p className="agenda-action-status" role="status">{actionMessage}</p>}
         </form>}
+        {selected.source === 'mediumia' && selected.status === 'confirmed' && (snapshot.services || []).length > 0 && (() => {
+          const minutes = Math.round((Date.parse(selected.end) - Date.parse(selected.start)) / 60000)
+          const current = (snapshot.services || []).find(service => service.id === selected.service_id)
+          const choices = (snapshot.services || []).filter(service => service.id !== selected.service_id && Number(service.duration_min) === minutes)
+          return <form className="agenda-move-form agenda-move-form--top" onSubmit={changeService}>
+            <label htmlFor="agenda-next-service">Changer la prestation{current ? <> (actuelle : <strong>{current.title}</strong>, {money(current.price_cents)})</> : ''}</label>
+            <select id="agenda-next-service" value={nextServiceId} onChange={event => { setNextServiceId(event.target.value); setServiceMessage('') }} required>
+              <option value="">— Choisir la nouvelle prestation —</option>
+              {choices.map(service => <option key={service.id} value={service.id}>{service.title} · {money(service.price_cents)}</option>)}
+            </select>
+            <button type="submit" disabled={actionBusy || !nextServiceId || !selected.updated_at}>{actionBusy ? 'Traitement…' : 'Changer la prestation'}</button>
+            <p className="agenda-action-status">Même heure, même durée. Le prix suit la nouvelle prestation ; les règlements reçus restent acquis.</p>
+            {serviceMessage && <p className="agenda-action-status" role="status">{serviceMessage}</p>}
+          </form>
+        })()}
         {selected.source === 'mediumia' && selected.status === 'confirmed' && <p className="agenda-action-status"><strong>Suivi séance :</strong> {outcomeLabel[selected.session_outcome] || 'Non vérifiée'}{selected.review_request_sent_at ? ' · Demande d’avis déjà traitée (envoi ou tentative).' : ''}</p>}
         <p className="agenda-modality"><strong>Modalité :</strong> {modalityLabel[selected.modality] || 'Non précisée'}{selected.modality_source === 'service' && <small> (selon la prestation)</small>}</p>
         {selected.google_sync && <p className="agenda-sync-status" role="status" data-sync={selected.google_sync.status}>

@@ -31,3 +31,4 @@
 .agenda-phone-results li button strong{text-transform:capitalize}
 @media(max-width:700px){.agenda-tools{grid-template-columns:minmax(0,1fr)}}
 .agenda-phone-search>div input{flex:1 1 auto;width:auto}.agenda-phone-search>div button{flex:0 0 auto;white-space:nowrap}
+.agenda-move-form select{min-width:0;width:100%;height:40px;border:1px solid #abbab1;border-radius:4px;padding:6px 8px;background:#fff;color:#202e29;font-size:16px}

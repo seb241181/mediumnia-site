@@ -1,0 +1,41 @@
+// Données fictives de la page « Aujourd'hui » pour l'aperçu sans connexion
+// (/rdv?pilotage_demo=1, préversions uniquement). Aucune donnée réelle.
+
+function isoAt(dayOffset, hh, mm = 0) {
+  const d = new Date()
+  d.setDate(d.getDate() + dayOffset)
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(d)
+  // Heure de Paris approximée (aperçu seulement).
+  return new Date(`${day}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+01:00`).toISOString()
+}
+
+export function makeSecretariatDemo() {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(`${today}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + i)
+    return d.toISOString().slice(0, 10)
+  })
+  const counts = [4, 2, 0, 0, 5, 3, 1]
+  return {
+    today,
+    generated_at: new Date().toISOString(),
+    summary: { today_count: 4, next_at: isoAt(0, 14), todo_count: 4 },
+    today_bookings: [
+      { id: 'd1', starts_at: isoAt(0, 9), ends_at: isoAt(0, 10), name: 'Claire M.', phone: '+33600000001', service_title: 'Guidance', duration_min: 60, modality: 'in-person', total_cents: 8000, paid_cents: 8000, remaining_cents: 0, session_outcome: 'completed', past: true },
+      { id: 'd2', starts_at: isoAt(0, 14), ends_at: isoAt(0, 15), name: 'Nadia L.', phone: '+33600000002', service_title: 'Guidance', duration_min: 60, modality: 'in-person', total_cents: 8000, paid_cents: 2000, remaining_cents: 6000, session_outcome: 'pending', past: false },
+      { id: 'd3', starts_at: isoAt(0, 15, 30), ends_at: isoAt(0, 16, 30), name: 'Thomas R.', phone: '+33600000003', service_title: 'Guidance', duration_min: 60, modality: 'video', video_channel: 'whatsapp', total_cents: 8000, paid_cents: 8000, remaining_cents: 0, session_outcome: 'pending', past: false },
+      { id: 'd4', starts_at: isoAt(0, 17), ends_at: isoAt(0, 17, 30), name: 'Julie B.', phone: '+33600000004', service_title: 'Guidance courte', duration_min: 30, modality: 'phone', total_cents: 5000, paid_cents: 2000, remaining_cents: 3000, session_outcome: 'pending', past: false },
+    ],
+    todo: [
+      { kind: 'request', at: isoAt(-1, 21, 14), title: 'Demande de rendez-vous — Sophie D.', detail: 'Mardi après-midi de préférence', phone: '+33600000005' },
+      { kind: 'email_question', title: 'Une guidance par e-mail à rédiger', due_at: isoAt(2, 18) },
+      { kind: 'unfinished_payment', at: isoAt(-1, 18, 12), title: 'Paiement non terminé — Marc V.', detail: 'A choisi un créneau puis quitté PayPal : rien n’a été prélevé.', phone: '+33600000006', starts_at: isoAt(4, 10), attempts: 2 },
+      { kind: 'review', title: 'Un avis client à valider' },
+    ],
+    week: days.map((day, i) => ({ day, count: counts[i], open: i !== 2 && i !== 3, max: 5, places_left: i === 2 || i === 3 ? null : Math.max(0, 5 - counts[i]), full: counts[i] >= 5 })),
+    money: { month: today.slice(0, 7), collected_cents: 124000, refunded_cents: 2000, to_collect_week_cents: 31000, to_collect_today_cents: 9000, to_collect_today_count: 2 },
+    online_payments: { paid: 16, left_without_paying: 2, card_declined: 1, technical_errors: 0, last_technical_error_at: null, status: 'ok' },
+    site: { viewed_service: 162, chose_slot: 41, booked: 16 },
+  }
+}

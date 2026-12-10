@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { groupPaymentBookings } from './manualPaymentBookingOptions.js'
+import { canConfirmStartedSession } from '../../../lib/rdvSessionConfirmation.js'
 
 function authHeader(session) {
   return session ? { Authorization: `Bearer ${session.access_token}` } : {}
@@ -54,12 +55,15 @@ export default function ManualPaymentModal({ practitionerId, session, services =
   const [loadingContext, setLoadingContext] = useState(false)
   const [saving, setSaving] = useState(false)
   const [paidBookingId, setPaidBookingId] = useState(null)
+  const [confirmationOnly, setConfirmationOnly] = useState(false)
   const [savingOutcome, setSavingOutcome] = useState(false)
   const [outcomeError, setOutcomeError] = useState(null)
   const [error, setError] = useState(null)
 
   const selectedService = useMemo(() => services.find(service => service.id === serviceId) || null, [services, serviceId])
   const bookingGroups = useMemo(() => groupPaymentBookings(bookingOptions?.bookings), [bookingOptions])
+  const settledBooking = mode === 'booking' && context?.id === bookingId && Number(context.remaining_cents) <= 0
+  const canConfirmSettled = settledBooking && canConfirmStartedSession(context)
 
   useEffect(() => {
     if (mode !== 'booking' || !practitionerId || !session) return
@@ -127,6 +131,11 @@ export default function ManualPaymentModal({ practitionerId, session, services =
   async function submit(event) {
     event.preventDefault()
     setError(null)
+    if (mode === 'booking' && (!context || context.id !== bookingId || loadingContext)) {
+      setError('Sélectionnez un rendez-vous et attendez son chargement.')
+      return
+    }
+    if (settledBooking) return
     const grossCents = Math.round(Number(String(amount).replace(',', '.')) * 100)
     const occurredIso = toIso(occurredAt)
     if (!Number.isInteger(grossCents) || grossCents <= 0) {
@@ -178,9 +187,9 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         throw new Error(labels[body.error] || body.error || 'encaissement_impossible')
       }
       window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
-      const canConfirmSession = mode === 'booking' && context?.id === bookingId && context.source === 'mediumia' && context.status === 'confirmed' && context.session_outcome === 'pending' && Number.isFinite(Date.parse(context.ends_at)) && Date.parse(context.ends_at) <= Date.now()
+      const canConfirmSession = mode === 'booking' && context?.id === bookingId && canConfirmStartedSession(context)
       onSaved?.(body)
-      if (canConfirmSession) setPaidBookingId(bookingId)
+      if (canConfirmSession) { setConfirmationOnly(false); setPaidBookingId(bookingId) }
       else closeModal()
     } catch (err) {
       setError(err.message || 'encaissement_impossible')
@@ -198,7 +207,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
       const read = await fetch(`/api/rdv-admin?${params}`, { headers: authHeader(session), cache: 'no-store' })
       if (!read.ok) throw new Error('lecture impossible')
       const { booking } = await read.json()
-      if (booking?.id !== paidBookingId || booking.source !== 'mediumia' || booking.status !== 'confirmed' || !Number.isFinite(Date.parse(booking.ends_at)) || Date.parse(booking.ends_at) > Date.now()) throw new Error('rendez-vous modifié')
+      if (booking?.id !== paidBookingId || booking.source !== 'mediumia' || booking.status !== 'confirmed' || !Number.isFinite(Date.parse(booking.starts_at)) || Date.parse(booking.starts_at) > Date.now()) throw new Error('rendez-vous modifié')
       if (booking.session_outcome !== 'completed') {
         if (booking.session_outcome !== 'pending' || !Number.isFinite(Date.parse(booking.updated_at))) throw new Error('statut modifié')
         const result = await fetch('/api/rdv-admin?action=agenda', {
@@ -211,14 +220,14 @@ export default function ManualPaymentModal({ practitionerId, session, services =
       window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
       closeModal()
     } catch {
-      setOutcomeError('Encaissement enregistré. Impossible de confirmer la séance : réessayez ou vérifiez dans l’agenda. Ne saisissez pas une seconde fois le paiement.')
+      setOutcomeError('Impossible de confirmer la séance : réessayez ou vérifiez dans l’agenda. Aucun nouveau paiement ne doit être saisi.')
     } finally { setSavingOutcome(false) }
   }
 
   if (paidBookingId) return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-deep/55 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="rdv-confirm-after-payment" className="w-full max-w-md rounded-2xl border border-gold/25 bg-cream p-6 shadow-2xl">
-        <p className="text-sm font-bold text-emerald-800">✓ Encaissement enregistré</p>
+        <p className="text-sm font-bold text-emerald-800">{confirmationOnly ? '✓ Rendez-vous déjà réglé' : '✓ Encaissement enregistré'}</p>
         <h3 id="rdv-confirm-after-payment" className="mt-3 font-georgia text-xl text-deep">La séance a-t-elle eu lieu ?</h3>
         <p className="mt-2 text-sm leading-relaxed text-mist">Si oui, confirmez-la. Une demande d’avis pourra partir automatiquement pour une séance terminée depuis 12 heures à 4 jours. Aucun nouveau paiement ne sera enregistré.</p>
         {outcomeError && <p role="alert" className="mt-3 text-sm text-red-800">{outcomeError}</p>}
@@ -279,7 +288,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
                   <optgroup label="Rendez-vous déjà passés · plus récents en premier">
                     {bookingGroups.recent.map(booking => (
                       <option key={booking.id} value={booking.id}>
-                        {booking.customer_first_name} {booking.customer_last_name} — {new Date(booking.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                        {booking.customer_first_name} {booking.customer_last_name} — {new Date(booking.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}{booking.confirmation_only ? ' · Réglé, séance à confirmer' : ''}
                       </option>
                     ))}
                   </optgroup>
@@ -296,8 +305,8 @@ export default function ManualPaymentModal({ practitionerId, session, services =
               </select>
               {bookingOptions === null && <p role="status" className="mt-2 font-georgia text-xs text-mist">Chargement des rendez-vous…</p>}
               {bookingOptions?.error && <p role="alert" className="mt-2 font-georgia text-xs text-red-800">Liste indisponible. Ferme et rouvre la caisse pour réessayer.</p>}
-              {bookingOptions?.bookings?.length === 0 && <p className="mt-2 font-georgia text-xs text-mist">Aucun rendez-vous avec un solde restant au registre.</p>}
-              <p className="mt-2 font-georgia text-xs text-mist">Choisis la séance concernée avant de valider. Vérifie que le règlement a bien été reçu avant de le saisir.</p>
+              {bookingOptions?.bookings?.length === 0 && <p className="mt-2 font-georgia text-xs text-mist">Aucun rendez-vous à encaisser ou séance réglée à confirmer.</p>}
+              <p className="mt-2 font-georgia text-xs text-mist">Choisis la séance : encaissement du solde ou confirmation d’une séance déjà réglée.</p>
               {loadingContext && <p className="mt-2 font-georgia text-xs text-mist">Calcul du solde restant…</p>}
               {context && (
                 <div className="mt-3 rounded-xl border border-gold/20 bg-gold/[.06] px-4 py-3">
@@ -332,6 +341,9 @@ export default function ManualPaymentModal({ practitionerId, session, services =
             </>
           )}
 
+          {settledBooking ? (
+            <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Rendez-vous déjà réglé. {canConfirmSettled ? 'Confirme la séance sans enregistrer un nouveau paiement.' : 'La confirmation reste disponible après le début du rendez-vous, si la séance a bien eu lieu.'}</p>
+          ) : <>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1.5 block font-georgia text-xs text-mist">Montant encaissé (€)</label>
@@ -354,12 +366,13 @@ export default function ManualPaymentModal({ practitionerId, session, services =
             <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} className="w-full resize-none rounded-xl border border-gold/25 bg-white/80 px-3 py-2.5 font-georgia text-base sm:text-sm focus:outline-none focus:border-gold/60" placeholder="Ex. règlement du solde en espèces" />
           </div>
 
+          </>}
           {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-xs text-red-800">{error}</div>}
 
           <div className="flex gap-3 pt-1">
-            <button type="submit" disabled={saving || loadingContext} className="flex-1 rounded-xl bg-deep px-4 py-3 font-georgia text-sm text-gold hover:bg-deep/90 disabled:opacity-50">
+            {settledBooking ? <button type="button" disabled={!canConfirmSettled || saving || loadingContext} onClick={() => { setConfirmationOnly(true); setOutcomeError(null); setPaidBookingId(bookingId) }} className="flex-1 rounded-xl bg-deep px-4 py-3 font-georgia text-sm text-gold disabled:opacity-50">Confirmer la séance</button> : <button type="submit" disabled={saving || loadingContext || (mode === 'booking' && context?.id !== bookingId)} className="flex-1 rounded-xl bg-deep px-4 py-3 font-georgia text-sm text-gold hover:bg-deep/90 disabled:opacity-50">
               {saving ? 'Enregistrement…' : 'Enregistrer l’encaissement'}
-            </button>
+            </button>}
             <button type="button" onClick={closeModal} className="rounded-xl border border-gold/25 px-5 py-3 font-georgia text-sm text-mist hover:text-deep">Annuler</button>
           </div>
         </form>

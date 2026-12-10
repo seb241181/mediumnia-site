@@ -14,3 +14,20 @@
 
 .unified-agenda .fc-event.agenda-no-show{background:#ece9e5;border-color:#a5a09b;color:#3f3935}
 .unified-agenda .fc-event.agenda-no-show .agenda-event strong{text-decoration:line-through}
+.unified-agenda .fc-event.agenda-offer{background:#fff4d6;border:1px dashed #b7791f;color:#6b3f00}
+.agenda-legend .agenda-legend-offer{border-left:4px dashed #b7791f;padding-left:6px}
+.agenda-move-form--top{margin-top:12px;padding:12px;border:1px solid #c9d8ce;border-radius:6px;background:#f4f9f5}
+.agenda-move-form .agenda-force-action{background:#fff4d6;color:#6b3f00;border-color:#b7791f}
+.agenda-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
+.agenda-day-note,.agenda-phone-search{display:grid;gap:8px;align-content:start;border:1px solid #dce4de;border-radius:6px;padding:12px;background:#fbfcfb;min-width:0;font-size:13px}
+.agenda-day-note small{color:#626d66;font-weight:400}
+.agenda-day-note textarea,.agenda-phone-search input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #abbab1;border-radius:4px;padding:8px;font:inherit;font-size:16px;background:#fff;color:#202e29}
+.agenda-day-note-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.agenda-day-note button,.agenda-phone-search button{min-height:40px;border:1px solid #4a755e;border-radius:4px;background:#35684d;color:#fff;padding:8px 12px;font-weight:600;cursor:pointer}
+.agenda-day-note button:disabled,.agenda-phone-search button:disabled{opacity:.55;cursor:not-allowed}
+.agenda-phone-search>div{display:flex;gap:8px}
+.agenda-phone-results ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.agenda-phone-results li button{width:100%;display:grid;gap:2px;text-align:left;background:#fff;color:#202e29;border:1px solid #dce4de;font-weight:400}
+.agenda-phone-results li button strong{text-transform:capitalize}
+@media(max-width:700px){.agenda-tools{grid-template-columns:minmax(0,1fr)}}
+.agenda-phone-search>div input{flex:1 1 auto;width:auto}.agenda-phone-search>div button{flex:0 0 auto;white-space:nowrap}

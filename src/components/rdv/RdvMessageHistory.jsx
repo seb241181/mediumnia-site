@@ -33,7 +33,7 @@ export default function RdvMessageHistory({ kind, dossierId, practitionerId, ses
         <button type="button" onClick={() => setVersion(v => v + 1)}
           className="min-h-11 rounded-lg border border-gold/40 px-3 py-2 font-georgia text-base font-semibold text-deep">Actualiser</button>
       </div>
-      <p className="mt-1 font-georgia text-base leading-relaxed text-deep">SMS, iMessage et RCS synchronisés · 90 derniers jours maximum.</p>
+      <p className="mt-1 font-georgia text-base leading-relaxed text-deep">SMS, iMessage et RCS synchronisés · le plus récent en haut · 90 derniers jours maximum.</p>
       {state.loading ? <p role="status" className="mt-3 text-base text-deep">Chargement…</p>
         : state.error ? <p role="alert" className="mt-3 text-base text-red-800">Historique indisponible. Réessayez.</p>
         : state.reason === 'no_phone' ? <p className="mt-3 text-base text-deep">Enregistrez le numéro du contact pour retrouver les échanges.</p>
@@ -41,7 +41,7 @@ export default function RdvMessageHistory({ kind, dossierId, practitionerId, ses
         : <>
           {state.truncated && <p className="mt-2 text-base text-deep">Les 50 messages synchronisés les plus récents sont affichés.</p>}
           <div className="mt-3 space-y-3 max-h-[28rem] overflow-y-auto overscroll-contain pr-1">
-            {state.messages.map(m => (
+            {[...state.messages].sort((a, b) => Date.parse(b.message_sent_at) - Date.parse(a.message_sent_at)).map(m => (
               <div key={m.id} className={'flex ' + (m.is_from_me ? 'justify-end' : 'justify-start')}>
                 <div className={'max-w-[92%] min-w-0 rounded-xl px-3 py-2 border ' + (m.is_from_me ? 'border-blue-200 bg-blue-50' : 'border-gold/25 bg-cream')}>
                   <p className="text-base font-semibold text-deep">{m.is_from_me ? 'Votre réponse' : 'Message reçu'} · {dateLabel(m.message_sent_at)}</p>

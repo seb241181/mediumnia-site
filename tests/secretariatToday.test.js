@@ -117,7 +117,7 @@ test('branchement : action serveur, onglet « Aujourd’hui » par défaut, stat
   assert.match(script, /mediumia:manual-payment/, '« Encaisser » ouvre la caisse sur le bon rendez-vous')
   const pkg = JSON.parse(read('package.json'))
   for (const name of ['predev', 'pretest', 'prebuild']) assert.match(pkg.scripts[name], /apply-pilotage-essential\.mjs && node scripts\/apply-secretariat-today\.mjs/, name)
-  assert.match(pkg.scripts.prebuild, /apply-secretariat-today\.mjs && node --test/, 'les tests vérifient la page finale')
+  assert.match(pkg.scripts.prebuild, /apply-secretariat-today\.mjs && node scripts\/apply-secretariat-windows\.mjs && node --test/, 'les tests vérifient la page finale')
   const page = read('src/components/rdv/SecretariatToday.jsx')
   assert.match(page, /action: 'secretariat-today'/)
   assert.doesNotMatch(page, /Date\.now\(\)/)

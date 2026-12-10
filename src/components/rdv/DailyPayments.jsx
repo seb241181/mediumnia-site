@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { canConfirmStartedSession } from '../../../lib/rdvSessionConfirmation.js'
 import { defaultPaymentDate, parseAmount } from './dailyPaymentsHelpers.js'
 
 // Caisse du jour : pour chaque rendez-vous, ce qui a déjà été payé en ligne
@@ -41,6 +42,7 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
   const [paidAt, setPaidAt] = useState(() => localInput(defaultPaymentDate(booking)))
   const [saving, setSaving] = useState(false)
   const [savingOutcome, setSavingOutcome] = useState(false)
+  const [askAfterPayment, setAskAfterPayment] = useState(false)
   const [outcomeError, setOutcomeError] = useState(null)
   const [error, setError] = useState(null)
   const settled = booking.status === 'confirmed' && booking.total_cents > 0 && booking.remaining_cents === 0
@@ -51,21 +53,25 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
     setAmount((booking.remaining_cents / 100).toFixed(2).replace('.', ','))
   }, [booking.remaining_cents])
 
-  const canConfirm = booking.source === 'mediumia' && booking.status === 'confirmed' && booking.session_outcome === 'pending'
-    && Number.isFinite(Date.parse(booking.ends_at)) && Date.parse(booking.ends_at) <= Date.now()
-    && Number.isFinite(Date.parse(booking.updated_at))
+  const canConfirm = canConfirmStartedSession(booking) && Number.isFinite(Date.parse(booking.updated_at))
   async function confirmSession() {
     if (!canConfirm || savingOutcome || saving) return
     setSavingOutcome(true)
     setOutcomeError(null)
     try {
+      const params = new URLSearchParams({ action: 'finance', practitioner_id: practitionerId, booking_id: booking.id })
+      const read = await fetch(`/api/rdv-admin?${params}`, { headers: { Authorization: `Bearer ${session.access_token}` }, cache: 'no-store' })
+      if (!read.ok) throw new Error('lecture impossible')
+      const { booking: fresh } = await read.json()
+      if (fresh?.id !== booking.id || !canConfirmStartedSession(fresh) || !Number.isFinite(Date.parse(fresh.updated_at)) || Date.parse(fresh.starts_at) !== Date.parse(booking.starts_at)) throw new Error('rendez-vous modifié')
       const result = await fetch('/api/rdv-admin?action=agenda', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ op: 'session_outcome', booking_id: booking.id, outcome: 'completed', expected_updated_at: booking.updated_at }),
+        body: JSON.stringify({ op: 'session_outcome', booking_id: booking.id, outcome: 'completed', expected_updated_at: fresh.updated_at }),
       })
       const body = await result.json().catch(() => ({}))
       if (!result.ok || !body.ok || body.outcome !== 'completed') throw new Error('confirmation')
+      setAskAfterPayment(false)
       onSaved()
     } catch { setOutcomeError('Séance non confirmée. Actualisez la caisse et réessayez ; aucun paiement n’a été enregistré par cette action.') }
     finally { setSavingOutcome(false) }
@@ -105,6 +111,7 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
         throw new Error(labels[body.error] || 'L’enregistrement n’a pas abouti.')
       }
       setMethod('')
+      if (canConfirmStartedSession(booking)) setAskAfterPayment(true)
       onSaved()
     } catch (err) {
       setError(err.message)
@@ -138,11 +145,23 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
         </ul>
       )}
 
-      {canConfirm && <div className="mt-3 flex flex-wrap items-center gap-2">
+      {canConfirm && !askAfterPayment && <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" disabled={savingOutcome || saving} onClick={confirmSession} className="min-h-11 rounded-lg border border-gold/40 bg-white px-3 py-2 font-georgia text-xs font-bold text-deep disabled:opacity-50">{savingOutcome ? 'Confirmation…' : 'Confirmer : séance effectuée'}</button>
         <span className="font-georgia text-[11px] text-mist">Déclenche l’éligibilité à la demande d’avis, sans encaissement.</span>
         {outcomeError && <p role="alert" className="w-full font-georgia text-xs text-red-700">{outcomeError}</p>}
       </div>}
+      {canConfirm && askAfterPayment && (
+        <div className="mt-3 rounded-xl border border-gold/35 bg-white p-3" role="group" aria-label="Confirmation après encaissement">
+          <p className="text-xs font-bold text-emerald-800">Encaissement enregistré</p>
+          <p className="mt-1 text-sm font-semibold text-deep">La séance a-t-elle eu lieu ?</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={savingOutcome || saving} onClick={confirmSession} className="min-h-11 rounded-lg bg-deep px-3 py-2 text-xs font-bold text-gold disabled:opacity-50">{savingOutcome ? 'Confirmation…' : 'Oui, séance effectuée'}</button>
+            <button type="button" disabled={savingOutcome} onClick={() => setAskAfterPayment(false)} className="min-h-11 rounded-lg border border-gold/35 px-3 py-2 text-xs text-deep">Pas maintenant</button>
+          </div>
+          <p className="mt-2 text-xs text-mist">Aucun nouveau paiement ne sera enregistré.</p>
+          {outcomeError && <p role="alert" className="mt-2 text-xs text-red-700">{outcomeError}</p>}
+        </div>
+      )}
       {booking.session_outcome === 'completed' && <p className="mt-3 font-georgia text-xs text-emerald-800">Séance effectuée ✓</p>}
       {canCollect && (
         <div className="mt-3 space-y-2">
@@ -244,7 +263,7 @@ export default function DailyPayments({ practitionerId, session, onSaved }) {
             : (
               <ul className="mt-4 space-y-3">
                 {dayData.bookings.map(b => (
-                  <BookingRow key={`${b.id}-${b.remaining_cents}`} booking={b} practitionerId={practitionerId} session={session} onSaved={() => { window.dispatchEvent(new CustomEvent('mediumia:finance-saved')); onSaved?.() }} />
+                  <BookingRow key={b.id} booking={b} practitionerId={practitionerId} session={session} onSaved={() => { window.dispatchEvent(new CustomEvent('mediumia:finance-saved')); onSaved?.() }} />
                 ))}
               </ul>
             )}

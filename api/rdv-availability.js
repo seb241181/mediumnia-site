@@ -47,7 +47,7 @@ const CONFIG_REQUIRED = (notice) => ({
 
 // Réservations provisoires actives (paiement en cours) : mêmes règles que la base au
 // moment du paiement, pour ne jamais afficher libre un créneau qui serait refusé.
-async function loadActiveHoldsBusy(supabase, practitionerId, fromMs, toMs, bufBeforeMs, bufAfterMs) {
+async function loadActiveHolds(supabase, practitionerId, fromMs, toMs) {
   const { data } = await supabase
     .from('rdv_booking_holds')
     .select('starts_at, ends_at, status, expires_at')
@@ -55,10 +55,20 @@ async function loadActiveHoldsBusy(supabase, practitionerId, fromMs, toMs, bufBe
     .in('status', ['payment_pending', 'payment_capturing', 'payment_captured'])
     .gte('starts_at', new Date(fromMs).toISOString())
     .lt('starts_at', new Date(toMs).toISOString())
-  return activeHolds(data || [], new Date()).map(h => ({
+  return activeHolds(data || [], new Date())
+}
+
+function holdsAsBusy(holds, bufBeforeMs, bufAfterMs) {
+  return holds.map(h => ({
     start: new Date(h.starts_at).getTime() - bufBeforeMs,
     end:   new Date(h.ends_at).getTime() + bufAfterMs,
   }))
+}
+
+// Réservations en cours de paiement qui commencent dans [startMs, endMs[ :
+// la base les compte dans le maximum de rendez-vous par jour.
+function holdsStartingIn(holds, startMs, endMs) {
+  return holds.filter(h => { const s = new Date(h.starts_at).getTime(); return s >= startMs && s < endMs }).length
 }
 
 /**
@@ -190,7 +200,8 @@ async function handleRange(req, res, slug) {
   }
 
   const earliestBookableAt = Date.now() + (practitioner.min_advance_hours ?? 0) * 3600_000
-  const holdsBusy = await loadActiveHoldsBusy(supabase, practitioner.id, rangeStartUTC, rangeEndUTC, bufBeforeMs, bufAfterMs)
+  const rangeHolds = await loadActiveHolds(supabase, practitioner.id, rangeStartUTC, rangeEndUTC)
+  const holdsBusy = holdsAsBusy(rangeHolds, bufBeforeMs, bufAfterMs)
 
   for (const date of dates) {
     const rules = rulesByDate.get(date)
@@ -203,7 +214,8 @@ async function handleRange(req, res, slug) {
       const s = new Date(b.starts_at).getTime()
       return s >= dayStart && s < dayEnd
     })
-    if (practitioner.max_per_day != null && dayBookings.length >= practitioner.max_per_day) continue
+    // Même décompte que la base au paiement : confirmés + paiements en cours.
+    if (practitioner.max_per_day != null && dayBookings.length + holdsStartingIn(rangeHolds, dayStart, dayEnd) >= practitioner.max_per_day) continue
     const existingBusy = [...dayBookings.map(b => ({
       start: new Date(b.starts_at).getTime() - bufBeforeMs,
       end:   new Date(b.ends_at).getTime() + bufAfterMs,
@@ -425,7 +437,13 @@ export default async function handler(req, res) {
 
   // « held » : libre sans les paiements en cours. Le navigateur qui tient ce créneau
   // peut y revenir (même identifiant de paiement) ; les autres le voient indisponible.
-  const holdsBusy = await loadActiveHoldsBusy(supabase, practitioner.id, parisMidnightUTC, parisMidnightEndUTC, bufBeforeMs, bufAfterMs)
+  const dayHolds = await loadActiveHolds(supabase, practitioner.id, parisMidnightUTC, parisMidnightEndUTC)
+  const holdsBusy = holdsAsBusy(dayHolds, bufBeforeMs, bufAfterMs)
+  // Journée remplie par des paiements en cours : les créneaux restants sont
+  // « en cours de réservation » (ils se libèrent si ces paiements expirent),
+  // jamais proposés pour être refusés ensuite au paiement.
+  const dayFullWithHolds = practitioner.max_per_day != null
+    && (existingBookings?.length ?? 0) + dayHolds.length >= practitioner.max_per_day
   const withoutHolds = generateSlots(date, rules, googleBusy, existingBusy, offsetMs, durationMin, bufBeforeMs, bufAfterMs)
   const withHolds = holdsBusy.length
     ? generateSlots(date, rules, googleBusy, [...existingBusy, ...holdsBusy], offsetMs, durationMin, bufBeforeMs, bufAfterMs)
@@ -434,8 +452,9 @@ export default async function handler(req, res) {
     .map((slot, i) => {
       const slotStart = parisTimeToUTC(date, slot.time, offsetMs).getTime()
       const bookable = slotStart >= earliestBookableAt
-      const held = bookable && !slot.available && withoutHolds[i]?.available === true
-      return { ...slot, available: slot.available && bookable, ...(held ? { held: true } : {}) }
+      const available = slot.available && bookable && !dayFullWithHolds
+      const held = bookable && !available && withoutHolds[i]?.available === true
+      return { ...slot, available, ...(held ? { held: true } : {}) }
     })
 
   return res.status(200).json({ mode: 'live', slots, notice: null })

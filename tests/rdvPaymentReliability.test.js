@@ -369,9 +369,12 @@ test('journal : code, étape, créneau et type d’appareil seulement', () => {
 // ── Page et disponibilités ──────────────────────────────────────────────────
 test('disponibilités publiques : les paiements en cours sont comptés, comme au paiement', () => {
   const api = read('api/rdv-availability.js')
-  assert.equal((api.match(/await loadActiveHoldsBusy\(supabase/g) || []).length, 2, 'vue jour et vue calendrier')
+  assert.equal((api.match(/await loadActiveHolds\(supabase/g) || []).length, 2, 'vue jour et vue calendrier')
   assert.match(api, /activeHolds\(data \|\| \[\], new Date\(\)\)/)
   assert.match(api, /held: true/)
+  // Et dans le maximum par jour (même décompte que create_rdv_deposit_hold).
+  assert.match(api, /dayBookings\.length \+ holdsStartingIn\(rangeHolds, dayStart, dayEnd\) >= practitioner\.max_per_day/)
+  assert.match(api, /\(existingBookings\?\.length \?\? 0\) \+ dayHolds\.length >= practitioner\.max_per_day/)
 })
 
 test('page : identifiant partagé entre onglets, créneau tenu repris par son navigateur, relance PayPal', () => {

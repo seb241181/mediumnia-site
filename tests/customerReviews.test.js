@@ -27,10 +27,12 @@ globalThis.fetch = async (input, init = {}) => {
   requests.push({ method, path: url.pathname, search: url.search })
   if (url.pathname.startsWith('/auth/v1/user')) return new Response(JSON.stringify({ message: 'invalid' }), { status: 401 })
   if (!tableExists) return new Response(JSON.stringify({ code: 'PGRST205', message: 'missing table' }), { status: 404 })
-  if (method === 'POST') {
+  if (method === 'POST' && url.pathname.startsWith('/rest/v1/customer_reviews')) {
     rows.push({ ...JSON.parse(init.body), status: 'pending', created_at: new Date().toISOString() })
-    return new Response(null, { status: 201 })
+    return new Response(JSON.stringify([{ id: `row-${rows.length}` }]), { status: 201, headers: { 'content-type': 'application/json' } })
   }
+  // Resend ou autre : réponse neutre, aucun enregistrement du côté Supabase.
+  if (method === 'POST') return new Response(JSON.stringify({ id: 'email-ignored' }), { status: 200, headers: { 'content-type': 'application/json' } })
   if (method === 'HEAD') {
     const email = url.searchParams.get('email')?.replace(/^eq\./, '')
     const count = rows.filter((r) => r.email === email).length

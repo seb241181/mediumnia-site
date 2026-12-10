@@ -1465,7 +1465,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
               <div className="mb-6 rounded-2xl border border-gold/30 bg-gold/10 px-5 py-4 font-georgia text-sm text-deep">
                 {(offerError === 'offer_expired' && slug === 'sebastien-seguin')
                   ? 'Ce lien personnel a expiré : demandez-moi un nouveau lien.'
-                  : (OFFER_ERRORS[offerError] || OFFER_ERRORS.offer_invalid)} Vous pouvez aussi choisir un autre créneau ci-dessous.
+                  : (OFFER_ERRORS[offerError] || OFFER_ERRORS.offer_invalid)} Votre rendez-vous n’est pas confirmé par ce lien. Si vous avez déjà réglé, contactez le secrétariat avant tout nouveau paiement.
               </div>
             )}
             {offer && typeof step === 'number' && step >= 2 && step < 4 && service && (
@@ -1516,6 +1516,9 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   <button onClick={() => setStep(2)} className="font-georgia text-xs text-mist hover:text-deep">← Coordonnées</button>
                   <h2 className="font-georgia font-medium text-xl">Paiement</h2>
                 </div>
+                <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                  <strong>Votre rendez-vous n’est pas encore confirmé.</strong> Terminez le paiement et attendez la page de confirmation. Si vous avez été débité(e) mais ne voyez pas cette confirmation, ne payez pas à nouveau : contactez le secrétariat.
+                </div>
                 <RdvDepositCheckout
                   practitionerSlug={slug}
                   service={service}
@@ -1531,7 +1534,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   onCheckoutIdChange={(id) => { writeCheckoutId(checkoutStorageKey, id); setCheckoutId(id) }}
                   onUnavailable={(info) => {
                     setBookingError(info?.code === 'slot_held'
-                      ? 'Ce créneau est en cours de réservation par une autre personne. S’il n’est pas confirmé, il redeviendra disponible dans quelques minutes.'
+                      ? 'Ce créneau est temporairement bloqué par une réservation en cours (éventuellement votre propre tentative). Votre rendez-vous n’est pas confirmé. Si vous avez été débité(e), contactez le secrétariat avant tout nouveau paiement.'
                       : 'Ce créneau n’est plus disponible.')
                     if (offer) return
                     setTime(null)

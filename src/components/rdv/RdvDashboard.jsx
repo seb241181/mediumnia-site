@@ -1,3 +1,4 @@
+import IncompleteReservationsPanel from './IncompleteReservationsPanel.jsx'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../../lib/useAuth'
 import EmailQuestionsPanel from './EmailQuestionsPanel'
@@ -1978,6 +1979,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                           </span>
                         )}
                       </div>
+                      <IncompleteReservationsPanel key={activePractitioner.id} practitionerId={activePractitioner.id} session={session} />
                       <RequestsSection
                         requests={activePractitioner.pending_requests || []}
                         services={activePractitioner.services || []}

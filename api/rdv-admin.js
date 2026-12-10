@@ -14,6 +14,7 @@ import { handleLumiaApi } from '../lib/lumiaRdvIntake.js'
 import { handleLumiaInboxApi } from '../lib/lumiaMessageInbox.js'
 import { getRdvMessageHistory } from '../lib/rdvMessageHistory.js'
 import { createWaitlistRequest, enrichSecretariatRequests } from '../lib/rdvSecretariat.js'
+import { getSecretariatToday } from '../lib/rdvSecretariatToday.js'
 import { handleLumiaBookingCancelApi } from '../lib/lumiaBookingCancelApi.js'
 import { handleEmailQuestionsAdmin } from '../lib/emailQuestions.js'
 import { handleEmailDeliveryAdmin } from '../lib/emailDelivery.js'
@@ -985,6 +986,11 @@ export default async function handler(req, res) {
     case 'booking-balances': {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await getBookingBalances({ supabase, userId, practitionerId: req.query.practitioner_id, ids: req.query.ids })
+      return res.status(result.status).json(result.body)
+    }
+    case 'secretariat-today': {
+      if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
+      const result = await getSecretariatToday({ supabase, userId, practitionerId: String(req.query.practitioner_id || '') })
       return res.status(result.status).json(result.body)
     }
     case 'incomplete-reservations': {

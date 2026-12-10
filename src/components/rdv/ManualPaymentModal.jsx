@@ -306,7 +306,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
               {bookingOptions === null && <p role="status" className="mt-2 font-georgia text-xs text-mist">Chargement des rendez-vous…</p>}
               {bookingOptions?.error && <p role="alert" className="mt-2 font-georgia text-xs text-red-800">Liste indisponible. Ferme et rouvre la caisse pour réessayer.</p>}
               {bookingOptions?.bookings?.length === 0 && <p className="mt-2 font-georgia text-xs text-mist">Aucun rendez-vous à encaisser ou séance réglée à confirmer.</p>}
-              <p className="mt-2 font-georgia text-xs text-mist">Choisis la séance : encaissement du solde ou confirmation d’une séance déjà réglée.</p>
+              <p className="mt-2 font-georgia text-xs text-mist">Choisis la séance : encaissement du solde ou confirmation d’une séance déjà réglée. Vérifie que le règlement a bien été reçu avant de le saisir.</p>
               {loadingContext && <p className="mt-2 font-georgia text-xs text-mist">Calcul du solde restant…</p>}
               {context && (
                 <div className="mt-3 rounded-xl border border-gold/20 bg-gold/[.06] px-4 py-3">

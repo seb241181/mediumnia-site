@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import LegalFooter from './LegalFooter'
 import { useAuth } from '../lib/useAuth.js'
 import PublicPageNav from './PublicPageNav'
+import { SignIn } from './account/AccountPage.jsx'
 import { findPossibleDuplicates } from '../lib/reviewDuplicates.js'
 import { GOOGLE_LINKS, SITE_OFFERINGS, dayLabel, googleReviewDate, isFormationReview, sortGoogleReviews, formationReviewContent } from '../lib/googleReviewsDisplay.js'
 
@@ -552,7 +553,7 @@ function DuplicateNotice({ matches }) {
 }
 
 function ModerationPanel() {
-  const { session, loading } = useAuth()
+  const { session, loading, signIn, sendEmailCode, verifyEmailCode, requestPasswordReset } = useAuth()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [reasons, setReasons] = useState({})
@@ -583,7 +584,14 @@ function ModerationPanel() {
   }
 
   if (loading) return <p className="font-georgia text-sm text-mist">Chargement…</p>
-  if (!token) return <p className="font-georgia text-sm text-mist">Connectez-vous avec le compte propriétaire (bouton « Connexion » en bas de l’écran) pour modérer les avis.</p>
+  if (!token) {
+    return (
+      <div className="mx-auto max-w-md space-y-4">
+        <p className="font-georgia text-sm text-mist">Connectez-vous avec le compte propriétaire pour modérer les avis.</p>
+        <SignIn signIn={signIn} sendEmailCode={sendEmailCode} verifyEmailCode={verifyEmailCode} requestPasswordReset={requestPasswordReset} returnPath="/avis/moderation" initialMode="code" />
+      </div>
+    )
+  }
   if (error && !data) return <p role="alert" className="font-georgia text-sm text-red-800">{error}</p>
   if (!data) return <p className="font-georgia text-sm text-mist">Chargement…</p>
   if (!data.available) return <p className="font-georgia text-sm text-mist">La table des avis n’existe pas encore : appliquez la migration <code>20260923180000_customer_reviews.sql</code>.</p>

@@ -53,9 +53,9 @@ function Shell({ children, right }) {
 // Horloge lue seulement dans les gestionnaires et les minuteries (jamais au rendu).
 const currentTime = () => Date.now()
 
-function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPasswordReset }) {
+export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPasswordReset, returnPath = ACCOUNT_PATH, initialMode = 'welcome' }) {
   const [email, setEmail] = useState('')
-  const [mode, setMode] = useState('welcome') // welcome | password | code | forgot
+  const [mode, setMode] = useState(initialMode) // welcome | password | code | forgot
   const [codePurpose, setCodePurpose] = useState('signin') // signin | create
   const [password, setPasswordValue] = useState('')
   const [remember, setRemember] = useState(true)
@@ -108,7 +108,7 @@ function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPasswordReset }
       setError(deliveryProblemMessage('blocked', address))
       return
     }
-    const { error: resetError } = await requestPasswordReset(address, { redirectTo: `${window.location.origin}${ACCOUNT_PATH}` })
+    const { error: resetError } = await requestPasswordReset(address, { redirectTo: `${window.location.origin}${returnPath}` })
     setBusy(false)
     // Même message que l'adresse ait un espace ou non.
     if (resetError && /rate limit|too many|security purposes|seconds|fetch|network|failed to/i.test(String(resetError.message || ''))) { setError(passwordErrorMessage(resetError)); return }
@@ -150,7 +150,7 @@ function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPasswordReset }
     }
     const { error: sendError } = await sendEmailCode(address, {
       createAccount,
-      redirectTo: `${window.location.origin}${ACCOUNT_PATH}`,
+      redirectTo: `${window.location.origin}${returnPath}`,
     })
     setBusy(false)
     // Adresse sans espace : même écran, pour ne pas révéler qui a un compte.

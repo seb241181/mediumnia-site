@@ -775,6 +775,20 @@ function requestDisplayName(req) {
   return name || req.customer_phone || req.related_booking?.customer_phone || 'Client à identifier'
 }
 
+const FOLLOWUP_LABELS = {
+  waitlist: 'Liste d’attente',
+  awaiting_reply: 'En attente de réponse du client',
+  awaiting_booking: 'En attente de prise de rendez-vous',
+}
+
+// Date à afficher sur la fiche : rendez-vous fixé, rendez-vous concerné ou créneau demandé.
+function requestAppointment(req) {
+  if (req.scheduled_at) return { label: 'Rendez-vous fixé', at: req.scheduled_at }
+  if (req.related_booking?.starts_at) return { label: 'Rendez-vous concerné', at: req.related_booking.starts_at }
+  if (req.proposed_starts_at) return { label: 'Créneau demandé', at: req.proposed_starts_at }
+  return null
+}
+
 function RequestsSection({ requests, services, practitionerId, session, onChanged }) {
   const [expandedId, setExpandedId] = useState(null)
   const [form, setForm] = useState({ date: '', time: '', travelFee: '', finalPrice: '', notes: '' })
@@ -863,6 +877,22 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
     finally { setUpdating(null) }
   }
 
+  // Étiquette de suivi : ne crée aucun rendez-vous et n'envoie aucun message.
+  async function setFollowup(req, followupState) {
+    setUpdating(req.id)
+    setError(null)
+    try {
+      const res = await fetch('/api/rdv-admin?action=request-followup', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...authHeader(session) },
+        body: JSON.stringify({ id: req.id, practitioner_id: practitionerId, followup_state: followupState }),
+      })
+      if (res.ok) onChanged()
+      else setError('Le suivi n’a pas été enregistré. Actualisez la page puis réessayez.')
+    } catch { setError('Erreur réseau') }
+    finally { setUpdating(null) }
+  }
+
   async function handleConfirm(req) {
     if (!form.date || !form.time) { setError('Date et heure requises'); return }
     setSaving(true)
@@ -932,6 +962,8 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
     { key: 'waitlist', label: 'Liste d’attente', cls: 'border-orange-300 bg-orange-50 text-orange-900' },
     { key: 'reschedule', label: 'Demandes de report', cls: 'border-blue-300 bg-blue-50 text-blue-900' },
     { key: 'new', label: 'Nouvelles demandes à contacter', cls: 'border-violet-300 bg-violet-50 text-violet-900' },
+    { key: 'awaiting_reply', label: 'En attente de réponse du client', cls: 'border-sky-300 bg-sky-50 text-sky-900' },
+    { key: 'awaiting_booking', label: 'En attente de prise de rendez-vous', cls: 'border-teal-300 bg-teal-50 text-teal-900' },
     { key: 'replied', label: 'Réponse déjà envoyée', cls: 'border-green-300 bg-green-50 text-green-900' },
     { key: 'verify', label: 'À vérifier', cls: 'border-amber-300 bg-amber-50 text-amber-900' },
     { key: 'archive', label: 'Archives', cls: 'border-slate-300 bg-slate-100 text-slate-900' },
@@ -973,14 +1005,33 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                 }
               }}
             >
-              <div className="w-full min-w-0 flex-1">
+              <div className="w-full min-w-0 flex-1 xl:min-w-[22rem]">
                 <p className="font-georgia text-base font-semibold leading-snug text-deep [overflow-wrap:anywhere]">{requestDisplayName(req)}</p>
                 <p className="mt-1 font-georgia text-base leading-relaxed text-deep [overflow-wrap:anywhere]">
                   {svc?.title || (req.intake_agent ? 'Prestation à vérifier' : '—')}
                   {req.city ? ` · ${req.city} (${req.postal_code})` : ''}
                   {req.intake_agent ? ` · ${INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}` : ''}
-                  {' · '}{new Date(req.created_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}
+                  {' · reçue le '}{new Date(req.created_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}
                 </p>
+                {requestAppointment(req) && (
+                  <p className="mt-1 font-georgia text-base font-semibold text-deep">
+                    {requestAppointment(req).label} : <span className="capitalize">{new Date(requestAppointment(req).at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>
+                  </p>
+                )}
+                {req.slot_offer_warning && (
+                  <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1 font-georgia text-base text-amber-900" role="note">
+                    <span aria-hidden="true">⚠</span>
+                    {req.slot_offer_warning.kind === 'customer'
+                      ? `Créneau déjà proposé à ce client (${new Date(req.slot_offer_warning.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}), lien en attente`
+                      : `Créneau déjà proposé${req.slot_offer_warning.customer_first_name ? ` à ${req.slot_offer_warning.customer_first_name}` : ''} : ne pas le reproposer`}
+                  </p>
+                )}
+                {req.followup_state && FOLLOWUP_LABELS[req.followup_state] && (
+                  <p className="mt-1 font-georgia text-base text-deep">
+                    Suivi : <strong>{FOLLOWUP_LABELS[req.followup_state]}</strong>
+                    {req.followup_at ? ` depuis le ${new Date(req.followup_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}` : ''}
+                  </p>
+                )}
               </div>
               <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:shrink-0 xl:justify-end">
                 {req.intake_agent && (
@@ -991,7 +1042,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                 {statusBadge(req.status)}
                 {(req.customer_phone || req.related_booking?.customer_phone) && <p className="font-georgia text-base text-deep">Téléphone : {req.customer_phone || req.related_booking.customer_phone}</p>}
                 {!req.customer_phone && req.linked_customer?.phone_e164 && <p className="font-georgia text-base text-deep">Téléphone du fichier clients : {req.linked_customer.phone_e164}</p>}
-                {req.related_booking && <p className="font-georgia text-base text-deep">RDV concerné : {new Date(req.related_booking.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' })}</p>}
+                {req.related_booking && req.scheduled_at && <p className="font-georgia text-base text-deep">RDV concerné : {new Date(req.related_booking.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' })}</p>}
                 {req.related_booking_match === 'multiple' && <p className="font-georgia text-base text-amber-900">Plusieurs rendez-vous possibles : vérification nécessaire.</p>}
                 {req.reply_state === 'replied' && <span className="font-georgia text-base text-green-900">Réponse visible</span>}
                 {((req.reply_state === 'verify' && ['sms', 'imessage', 'rcs'].includes(req.source_channel)) || req.secretariat_category === 'verify') && <span className="font-georgia text-base text-amber-900">Historique ou identité à vérifier</span>}
@@ -1007,6 +1058,29 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                   >
                     Déjà traité
                   </button>
+                )}
+                {['pending', 'contacted', 'handled'].includes(req.status) && !req.confirmed_booking_id && (
+                  <div className="flex w-full flex-col gap-2 sm:w-auto" onClick={event => event.stopPropagation()}>
+                    {messageHref && (
+                      <a href={messageHref} className="min-h-10 shrink-0 whitespace-nowrap rounded-lg border border-blue-300 bg-blue-50 px-3 py-2 text-center font-georgia text-base text-blue-900 hover:bg-blue-100">
+                        Répondre par message
+                      </a>
+                    )}
+                    {[['awaiting_reply', 'En attente de réponse'], ['awaiting_booking', 'En attente prise de RDV'], ['waitlist', 'Mettre sur liste d’attente']]
+                      .filter(([state]) => req.followup_state !== state && !(state === 'waitlist' && req.intake_agent === 'waitlist'))
+                      .map(([state, text]) => (
+                        <button key={state} type="button" disabled={updating === req.id} onClick={() => setFollowup(req, state)}
+                          className="min-h-10 shrink-0 whitespace-nowrap rounded-lg border border-gold/35 bg-white px-3 py-2 font-georgia text-base text-deep hover:bg-cream disabled:opacity-40">
+                          {text}
+                        </button>
+                      ))}
+                    {req.followup_state && (
+                      <button type="button" disabled={updating === req.id} onClick={() => setFollowup(req, null)}
+                        className="min-h-10 shrink-0 whitespace-nowrap rounded-lg border border-gold/20 px-3 py-2 font-georgia text-base text-mist hover:text-deep disabled:opacity-40">
+                        Retirer le suivi
+                      </button>
+                    )}
+                  </div>
                 )}
                 <span className="ml-auto shrink-0 text-deep text-base select-none xl:ml-0" aria-hidden="true">{isExpanded ? '▲' : '▼'}</span>
               </div>
@@ -1215,7 +1289,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-base text-red-800">{error}</div>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7" aria-label="Compteurs du secrétariat">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" aria-label="Compteurs du secrétariat">
         {categories.map(category => <a key={category.key} href={`#secretariat-${category.key}`}
           className={`min-h-12 rounded-xl border p-2.5 font-georgia text-base font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 ${category.cls}`}>
           {category.label} · {byCategory[category.key].length}

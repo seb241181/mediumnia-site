@@ -51,6 +51,7 @@ import { decrypt, encrypt, refreshGoogleToken } from '../lib/googleOAuth.js'
 import { sendEmail, escapeHtml } from '../lib/transactionalEmail.js'
 import { syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
 import { getUnifiedAgenda, resolveAgendaModality } from '../lib/rdvUnifiedAgenda.js'
+import { handleDayNote, searchByPhone, setRequestFollowup } from '../lib/rdvSecretariatTools.js'
 import { getAgendaBookingHistory, getOwnedAgendaBooking, processRdvCalendarSyncJob, rescheduleAgendaBooking } from '../lib/rdvAgendaOperations.js'
 import { bookingCancellationUrl, createCancellationToken } from '../lib/bookingCancellation.js'
 
@@ -991,6 +992,20 @@ export default async function handler(req, res) {
     case 'secretariat-today': {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await getSecretariatToday({ supabase, userId, practitionerId: String(req.query.practitioner_id || '') })
+      return res.status(result.status).json(result.body)
+    }
+    case 'day-note': {
+      const result = await handleDayNote({ db: supabase, userId, method: req.method, query: req.query, body: req.body || {} })
+      return res.status(result.status).json(result.body)
+    }
+    case 'phone-search': {
+      if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
+      const result = await searchByPhone({ db: supabase, userId, query: req.query })
+      return res.status(result.status).json(result.body)
+    }
+    case 'request-followup': {
+      if (req.method !== 'PUT') return res.status(405).json({ error: 'Method not allowed' })
+      const result = await setRequestFollowup({ db: supabase, userId, body: req.body || {} })
       return res.status(result.status).json(result.body)
     }
     case 'incomplete-reservations': {

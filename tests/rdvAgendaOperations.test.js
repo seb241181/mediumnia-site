@@ -466,3 +466,42 @@ test('mergeAgendaEvents includes sync job status for bookings with active jobs',
   assert.deepEqual(b1.google_sync, { status: 'retry', error: 'google_network_uncertain', attempts: 3, updated_at: '2026-10-18T12:30:00Z' })
   assert.equal(b2.google_sync, null)
 })
+
+test('owner can force a move outside public hours, never over another appointment', async () => {
+  const supabase = rescheduleFixtureDb()
+  const rpcArgs = []
+  const baseRpc = supabase.rpc.bind(supabase)
+  supabase.rpc = async (name, args) => { rpcArgs.push(args); return baseRpc(name, args) }
+  const input = {
+    booking_id: supabase.booking.id, expected_updated_at: supabase.booking.updated_at, starts_at_local: '2026-10-20T18:30',
+  }
+  const run = extra => rescheduleAgendaBooking({
+    supabase, userId: 'test-owner', env: agendaSimulationEnv, now: new Date('2026-10-18T08:00:00.000Z'),
+    fetchImpl: async () => { throw new Error('external request forbidden in test') },
+    input: { ...input, ...extra },
+  })
+  const refused = await run({ idempotency_key: 'agenda.force.1' })
+  assert.equal(refused.status, 409)
+  assert.equal(refused.body.error, 'outside_availability')
+  assert.equal(refused.body.forceable, true)
+  assert.equal(rpcArgs.length, 0)
+
+  const forced = await run({ idempotency_key: 'agenda.force.2', force: true })
+  assert.equal(forced.status, 200)
+  assert.equal(rpcArgs.length, 1)
+  assert.equal(rpcArgs[0].p_force, true)
+
+  const normal = await run({ idempotency_key: 'agenda.force.3', starts_at_local: '2026-10-20T14:30' })
+  assert.equal(normal.status, 200)
+  assert.equal('p_force' in rpcArgs[1], false)
+})
+
+test('forced move migration keeps overlap, payment and offer protections', async () => {
+  const sql = await readFile(new URL('../supabase/migrations/20261210170000_secretariat_followup_day_notes.sql', import.meta.url), 'utf8')
+  assert.match(sql, /p_force BOOLEAN DEFAULT false/)
+  assert.match(sql, /IF v_max IS NOT NULL AND NOT COALESCE\(p_force, false\)/)
+  assert.match(sql, /'error', 'slot_unavailable'\); END IF;/)
+  assert.match(sql, /'error', 'payment_busy'/)
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.rdv_admin_reschedule_booking\(UUID, UUID, TIMESTAMPTZ, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, BOOLEAN\) TO service_role/)
+  assert.match(sql, /ALTER TABLE public\.rdv_day_notes FORCE ROW LEVEL SECURITY/)
+})

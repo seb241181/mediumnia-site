@@ -3,9 +3,14 @@ import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import luxonPlugin from '@fullcalendar/luxon3'
+import interactionPlugin from '@fullcalendar/interaction'
 import frLocale from '@fullcalendar/core/locales/fr'
 import { rescheduleErrorMessage } from '../../lib/rdvAgendaMessages.js'
 import './UnifiedAgenda.css'
+
+const phoneDigits = value => String(value || '').replace(/\D/g, '')
+const parisDateValue = iso => parisInputValue(iso).slice(0, 10)
+const longDate = iso => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' }).format(new Date(iso))
 
 const money = value => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(value / 100)
 const statusLabel = { confirmed: 'Confirmé', cancelled: 'Annulé', completed: 'Terminé', pending: 'En attente', no_show: 'Pas venu' }
@@ -65,6 +70,11 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   const [historyError, setHistoryError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const refreshAgenda = useCallback(() => setRefreshKey(key => key + 1), [])
+  const [forcePrompt, setForcePrompt] = useState(null)
+  const [phoneQuery, setPhoneQuery] = useState('')
+  const [phoneResults, setPhoneResults] = useState(null)
+  const [noteState, setNoteState] = useState({ body: '', saved: '', loading: true, saving: false, message: '' })
+  const [today] = useState(() => parisDateValue(new Date().toISOString()))
   useEffect(() => {
     window.addEventListener('mediumia:finance-saved', refreshAgenda)
     window.addEventListener('focus', refreshAgenda)
@@ -128,6 +138,24 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     return () => controller.abort()
   }, [selected?.booking_id, session?.access_token, refreshKey])
 
+  const noteDate = !range ? today
+    : calendarView === 'timeGridDay' ? parisDateValue(range.from)
+      : today >= parisDateValue(range.from) && today < parisDateValue(range.to) ? today : parisDateValue(range.from)
+  const noteKey = range ? `${practitionerId}:${calendarView === 'timeGridDay' ? parisDateValue(range.from) : ''}:${parisDateValue(range.from)}:${parisDateValue(range.to)}` : ''
+  useEffect(() => {
+    if (!noteKey || !session?.access_token) return
+    const controller = new AbortController()
+    const params = new URLSearchParams({ action: 'day-note', practitioner_id: practitionerId, date: noteDate })
+    fetch(`/api/rdv-admin?${params}`, { headers: { Authorization: `Bearer ${session.access_token}` }, signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('note_unavailable')
+        const data = await response.json()
+        if (!controller.signal.aborted) setNoteState({ body: data.body || '', saved: data.body || '', loading: false, saving: false, message: '' })
+      })
+      .catch(() => { if (!controller.signal.aborted) setNoteState({ body: '', saved: '', loading: false, saving: false, message: 'Note indisponible.' }) })
+    return () => controller.abort()
+  }, [noteKey, noteDate, practitionerId, session?.access_token])
+
   function selectAgendaEvent(record) {
     selectedRef.current = record
     setSelected(record)
@@ -138,26 +166,98 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     setHistoryError('')
   }
 
-  async function moveBooking(event) {
-    event.preventDefault()
-    if (!selected?.booking_id || !session?.access_token || actionBusy) return
-    if (!window.confirm('Confirmer le déplacement de ce rendez-vous ? Aucun message ne sera envoyé au client.')) return
-    setActionBusy(true); setActionMessage('')
-    const idempotencyKey = moveIdempotencyKey || `agenda.move:${crypto.randomUUID()}`
-    setMoveIdempotencyKey(idempotencyKey)
+  // Déplacement : depuis le formulaire du détail ou en glissant le rendez-vous
+  // dans le calendrier. Si une règle du planning bloque (horaires, journée
+  // pleine, événement Google personnel…), le propriétaire peut confirmer
+  // « Déplacer quand même ». Jamais par-dessus un autre rendez-vous.
+  async function performMove({ record, startLocal, force = false, key = '' }) {
+    if (!record?.booking_id || !session?.access_token) return { ok: false }
+    const idempotencyKey = key || `agenda.move:${crypto.randomUUID()}`
+    setActionBusy(true); setActionMessage(''); setForcePrompt(null)
     try {
       const response = await fetch('/api/rdv-admin?action=agenda', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ op: 'reschedule', booking_id: selected.booking_id, expected_updated_at: selected.updated_at, starts_at_local: newStart, idempotency_key: idempotencyKey }),
+        body: JSON.stringify({ op: 'reschedule', booking_id: record.booking_id, expected_updated_at: record.updated_at, starts_at_local: startLocal, idempotency_key: idempotencyKey, ...(force ? { force: true } : {}) }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || 'reschedule_unavailable')
+      if (!response.ok) {
+        if (data.forceable && !force) {
+          setForcePrompt({ record, startLocal, reason: data.error || data.reason })
+          setActionMessage(rescheduleErrorMessage(data.error || data.reason))
+          return { ok: false, forceable: true }
+        }
+        throw new Error(data.error || 'reschedule_unavailable')
+      }
       setMoveIdempotencyKey('')
-      setActionMessage(data.google_sync === 'retry' ? 'Rendez-vous déplacé. La synchronisation Google est en attente ; aucune notification client n’a été envoyée.' : data.google_sync === 'review' ? 'Rendez-vous déplacé, mais Google demande une vérification manuelle.' : 'Rendez-vous déplacé et synchronisation enregistrée. Aucun message client n’a été envoyé.')
+      setActionMessage((data.google_sync === 'retry' ? 'Rendez-vous déplacé. La synchronisation Google est en attente ; aucune notification client n’a été envoyée.' : data.google_sync === 'review' ? 'Rendez-vous déplacé, mais Google demande une vérification manuelle.' : 'Rendez-vous déplacé et synchronisation enregistrée. Aucun message client n’a été envoyé.') + ' Prévenez le client de la nouvelle heure.')
       setRefreshKey(value => value + 1)
+      return { ok: true }
     } catch (error) {
       setActionMessage(rescheduleErrorMessage(error.message))
+      return { ok: false }
     } finally { setActionBusy(false) }
+  }
+
+  async function moveBooking(event) {
+    event.preventDefault()
+    if (!selected?.booking_id || actionBusy) return
+    if (!window.confirm(`Déplacer ce rendez-vous au ${longDate(new Date(newStart + ':00').toISOString())} ? Aucun message ne sera envoyé au client.`)) return
+    const key = moveIdempotencyKey || `agenda.move:${crypto.randomUUID()}`
+    setMoveIdempotencyKey(key)
+    await performMove({ record: selected, startLocal: newStart, key })
+  }
+
+  async function forceMove() {
+    if (!forcePrompt || actionBusy) return
+    if (!window.confirm('Ce créneau sort de vos règles habituelles. Déplacer quand même ? Aucun message ne sera envoyé au client.')) return
+    await performMove({ ...forcePrompt, force: true })
+  }
+
+  async function handleEventDrop(info) {
+    const record = info.event.extendedProps.record
+    if (!record?.booking_id || record.source !== 'mediumia' || record.status !== 'confirmed') { info.revert(); return }
+    const startLocal = parisInputValue(info.event.start.toISOString())
+    selectAgendaEvent(record)
+    setNewStart(startLocal)
+    if (!window.confirm(`Déplacer ${record.title} au ${longDate(info.event.start.toISOString())} ? Aucun message ne sera envoyé au client.`)) { info.revert(); return }
+    const outcome = await performMove({ record, startLocal })
+    if (!outcome.ok) info.revert()
+  }
+
+  async function saveDayNote() {
+    if (!session?.access_token || noteState.saving) return
+    setNoteState(state => ({ ...state, saving: true, message: '' }))
+    try {
+      const response = await fetch('/api/rdv-admin?action=day-note', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ practitioner_id: practitionerId, date: noteDate, body: noteState.body }),
+      })
+      if (!response.ok) throw new Error('note_unavailable')
+      const data = await response.json()
+      setNoteState({ body: data.body, saved: data.body, saving: false, message: 'Note enregistrée.', loading: false })
+    } catch {
+      setNoteState(state => ({ ...state, saving: false, message: 'La note n’a pas été enregistrée. Réessayez.' }))
+    }
+  }
+
+  async function runPhoneSearch(event) {
+    event.preventDefault()
+    if (!session?.access_token) return
+    if (phoneDigits(phoneQuery).length < 6) { setPhoneResults({ error: 'Saisissez au moins 6 chiffres du numéro.' }); return }
+    setPhoneResults({ loading: true })
+    try {
+      const params = new URLSearchParams({ action: 'phone-search', practitioner_id: practitionerId, phone: phoneQuery })
+      const response = await fetch(`/api/rdv-admin?${params}`, { headers: { Authorization: `Bearer ${session.access_token}` } })
+      if (!response.ok) throw new Error('search_unavailable')
+      setPhoneResults(await response.json())
+    } catch { setPhoneResults({ error: 'Recherche indisponible. Réessayez.' }) }
+  }
+
+  function openBookingDay(booking) {
+    const api = calendarRef.current?.getApi()
+    if (!api) return
+    api.changeView('timeGridDay')
+    api.gotoDate(parisDateValue(booking.starts_at))
   }
 
   async function setSessionOutcome(outcome) {
@@ -261,10 +361,12 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     (origin === 'all' || event.source === origin) &&
     (status === 'all' || event.status === status) &&
     (payment === 'all' || paymentCategory(event.payment) === payment) &&
-    event.title.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')),
+    (event.title.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))
+      || (phoneDigits(search).length >= 4 && phoneDigits(event.customer_phone).includes(phoneDigits(search).replace(/^0/, '')))),
   ).map(event => ({
     id: event.id, title: event.title, start: event.start, end: event.end, allDay: event.allDay,
-    classNames: [event.source === 'google' ? 'agenda-google' : 'agenda-mediumia', event.status === 'cancelled' ? 'agenda-cancelled' : event.status === 'no_show' ? 'agenda-no-show' : ''],
+    editable: event.source === 'mediumia' && event.status === 'confirmed',
+    classNames: [event.source === 'google' ? 'agenda-google' : event.source === 'offer' ? 'agenda-offer' : 'agenda-mediumia', event.status === 'cancelled' ? 'agenda-cancelled' : event.status === 'no_show' ? 'agenda-no-show' : ''],
     extendedProps: { record: event },
   })), [snapshot.events, current, origin, status, payment, search])
 
@@ -279,15 +381,45 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   return <section className="unified-agenda" aria-label="Agenda unifié">
     <header className="agenda-heading"><h2>Agenda</h2><span>Heure de Paris</span></header>
     <div className="agenda-filters">
-      <label>Origine<select value={origin} onChange={e => setOrigin(e.target.value)}><option value="all">Toutes</option><option value="mediumia">MediumIA</option><option value="google">Google uniquement</option></select></label>
+      <label>Origine<select value={origin} onChange={e => setOrigin(e.target.value)}><option value="all">Toutes</option><option value="mediumia">MediumIA</option><option value="google">Google uniquement</option><option value="offer">Créneaux proposés</option></select></label>
       <label>Statut<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">Tous</option>{Object.entries(statusLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>Paiement<select value={payment} onChange={e => setPayment(e.target.value)}><option value="all">Tous</option><option value="due">Reste à régler</option><option value="settled">Réglé</option><option value="unknown">Inconnu</option><option value="review">À vérifier</option></select></label>
-      <label>Client ou événement<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
+      <label>Client, événement ou téléphone<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
     </div>
     {snapshot.error && <p role="alert">{snapshot.error}</p>}
     {!current && !snapshot.error && <p role="status">Chargement de la période…</p>}
     {snapshot.sources.google && snapshot.sources.google !== 'ready' && <p role="status">{snapshot.sources.google === 'not_connected' ? 'Google Calendar non connecté.' : 'Google Calendar indisponible : événements Google incomplets.'}</p>}
     {snapshot.sources.finance === 'unavailable' && <p role="status">Paiements indisponibles : les montants restent inconnus.</p>}
+    <div className="agenda-tools">
+      <section className="agenda-day-note" aria-label="Note du jour">
+        <label htmlFor="agenda-day-note"><strong>Note du {new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(noteDate + 'T12:00:00Z'))}</strong> <small>(visible par vous seul)</small></label>
+        <textarea id="agenda-day-note" rows={3} maxLength={2000} value={noteState.body} disabled={noteState.loading}
+          placeholder="Rappels pour la journée : appeler Mme X, matériel à préparer, absence…"
+          onChange={event => setNoteState(state => ({ ...state, body: event.target.value, message: '' }))} />
+        <div className="agenda-day-note-actions">
+          <button type="button" disabled={noteState.saving || noteState.loading || noteState.body === noteState.saved} onClick={saveDayNote}>{noteState.saving ? 'Enregistrement…' : 'Enregistrer la note'}</button>
+          {noteState.message && <span role="status">{noteState.message}</span>}
+        </div>
+      </section>
+      <form className="agenda-phone-search" onSubmit={runPhoneSearch} aria-label="Recherche par téléphone">
+        <label htmlFor="agenda-phone-search"><strong>Rechercher un client par téléphone</strong></label>
+        <div>
+          <input id="agenda-phone-search" type="tel" inputMode="tel" value={phoneQuery} onChange={event => setPhoneQuery(event.target.value)} placeholder="06 12 34 56 78" />
+          <button type="submit" disabled={phoneResults?.loading}>{phoneResults?.loading ? 'Recherche…' : 'Rechercher'}</button>
+        </div>
+        {phoneResults?.error && <p role="alert">{phoneResults.error}</p>}
+        {phoneResults?.bookings && <div className="agenda-phone-results" role="status">
+          {!phoneResults.bookings.length && !phoneResults.requests.length && <p>Aucun rendez-vous ni demande pour ce numéro.</p>}
+          {phoneResults.bookings.length > 0 && <ul>{phoneResults.bookings.map(booking => <li key={booking.id}>
+            <button type="button" onClick={() => openBookingDay(booking)}>
+              <strong>{longDate(booking.starts_at)}</strong>
+              <span>{booking.customer_name || 'Client'}{booking.service_title ? ` · ${booking.service_title}` : ''} · {statusLabel[booking.status] || booking.status}</span>
+            </button>
+          </li>)}</ul>}
+          {phoneResults.requests.length > 0 && <p>{phoneResults.requests.length} demande{phoneResults.requests.length > 1 ? 's' : ''} à ce numéro dans « Demandes » : {phoneResults.requests.map(r => r.customer_name || 'sans nom').join(', ')}.</p>}
+        </div>}
+      </form>
+    </div>
     <div className="agenda-layout">
       <div className="agenda-calendar">
         <div className="agenda-calendar-toolbar" aria-label="Commandes de l’agenda">
@@ -321,7 +453,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
                   <button type="button" className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-gold/15 px-3 py-2 text-left hover:bg-gold/10" onClick={() => selectAgendaEvent(record)}>
                     <strong className="text-sm text-deep">{event.allDay ? 'Journée entière' : parisInputValue(event.start).slice(11) + ' – ' + parisInputValue(event.end).slice(11)}</strong>
                     <span className="min-w-0 flex-1 break-words text-sm text-deep">{event.title}</span>
-                    <span className="text-xs text-mist">{statusLabel[record.status] || record.status} · {record.source === 'google' ? 'Google' : 'MediumIA'}{record.status === 'cancelled' || record.status === 'no_show' ? '' : ' · ' + paymentLabel}{record.session_outcome === 'completed' ? ' · Séance effectuée' : ''}{record.customer_message ? ' · Note client' : ''}</span>
+                    <span className="text-xs text-mist">{record.source === 'offer' ? 'Lien envoyé, en attente de réservation : ne pas reproposer' : <>{statusLabel[record.status] || record.status} · {record.source === 'google' ? 'Google' : 'MediumIA'}{record.status === 'cancelled' || record.status === 'no_show' ? '' : ' · ' + paymentLabel}{record.session_outcome === 'completed' ? ' · Séance effectuée' : ''}{record.customer_message ? ' · Note client' : ''}</>}</span>
                   </button>
                 </li>
               })}
@@ -329,24 +461,32 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
           </section>
         )}
         <div className={`agenda-calendar-scroll agenda-calendar-scroll--${calendarView}`}>
-          <FullCalendar ref={calendarRef} plugins={[dayGridPlugin, timeGridPlugin, luxonPlugin]} locale={frLocale} timeZone="Europe/Paris"
+          <FullCalendar ref={calendarRef} plugins={[dayGridPlugin, timeGridPlugin, luxonPlugin, interactionPlugin]} locale={frLocale} timeZone="Europe/Paris"
             initialView={initialView} firstDay={1} height={720} slotMinTime="08:00:00" slotMaxTime="19:00:00" scrollTime="08:00:00"
             headerToolbar={false}
-            editable={false} selectable={false} events={events} datesSet={handleDatesSet} dayMaxEvents={3}
+            editable eventStartEditable eventDurationEditable={false} eventDrop={handleEventDrop} longPressDelay={400} selectable={false} events={events} datesSet={handleDatesSet} dayMaxEvents={3}
             eventContent={info => <button className="agenda-event" title={info.event.title} onClick={() => selectAgendaEvent(info.event.extendedProps.record)} aria-label={`${info.timeText} ${info.event.title}`}>
               <span>{info.timeText}</span><strong>{info.event.title}</strong>
               {modalityShort[info.event.extendedProps.record.modality] && <small className="agenda-event-mode">{modalityShort[info.event.extendedProps.record.modality]}</small>}
               {info.event.extendedProps.record.customer_message && <small className="agenda-event-mode">Note client</small>}
             </button>} />
         </div>
-        <p className="agenda-legend"><span>MediumIA</span><span>Google uniquement</span><span>{events.length} événement{events.length > 1 ? 's' : ''}</span></p>
+        <p className="agenda-legend"><span>MediumIA</span><span>Google uniquement</span><span className="agenda-legend-offer">⚠ Créneau déjà proposé</span><span>Glissez un rendez-vous MediumIA pour le décaler</span><span>{events.length} événement{events.length > 1 ? 's' : ''}</span></p>
       </div>
       {selected && <aside ref={detailRef} className="agenda-detail scroll-mt-24" aria-label="Détail du rendez-vous">
         <button className="agenda-close" aria-label="Fermer le détail" title="Fermer" onClick={() => { selectedRef.current = null; setSelected(null) }}>×</button>
-        <p className="agenda-origin">{selected.source === 'mediumia' ? 'MediumIA' : 'Google uniquement'}</p>
+        <p className="agenda-origin">{selected.source === 'mediumia' ? 'MediumIA' : selected.source === 'offer' ? 'Créneau proposé' : 'Google uniquement'}</p>
         <h3>{selected.title}</h3>
         <p>{selected.allDay ? 'Journée entière' : new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' }).format(new Date(selected.start))}</p>
-        <p>{statusLabel[selected.status] || selected.status}</p>
+        {selected.source === 'offer' ? <p className="agenda-action-status">⚠ Ce créneau a déjà été proposé par lien personnel{selected.offer_expires_at ? ` ; le lien expire le ${longDate(selected.offer_expires_at)}` : ''}. Il reste bloqué tant que le client n’a pas réservé ou que le lien n’a pas expiré : ne le proposez pas à quelqu’un d’autre.</p>
+          : <p>{statusLabel[selected.status] || selected.status}</p>}
+        {selected.source === 'mediumia' && selected.status === 'confirmed' && <form className="agenda-move-form agenda-move-form--top" onSubmit={moveBooking}>
+          <label htmlFor="agenda-new-start">Décaler ce rendez-vous (heure de Paris)</label>
+          <input id="agenda-new-start" type="datetime-local" value={newStart} onChange={event => { setNewStart(event.target.value); setMoveIdempotencyKey(''); setForcePrompt(null) }} required />
+          <button type="submit" disabled={actionBusy || !selected.updated_at}>{actionBusy ? 'Traitement…' : 'Décaler le rendez-vous'}</button>
+          {forcePrompt && forcePrompt.record.booking_id === selected.booking_id && <button type="button" className="agenda-force-action" disabled={actionBusy} onClick={forceMove}>Déplacer quand même</button>}
+          {actionMessage && <p className="agenda-action-status" role="status">{actionMessage}</p>}
+        </form>}
         {selected.source === 'mediumia' && selected.status === 'confirmed' && <p className="agenda-action-status"><strong>Suivi séance :</strong> {outcomeLabel[selected.session_outcome] || 'Non vérifiée'}{selected.review_request_sent_at ? ' · Demande d’avis déjà traitée (envoi ou tentative).' : ''}</p>}
         <p className="agenda-modality"><strong>Modalité :</strong> {modalityLabel[selected.modality] || 'Non précisée'}{selected.modality_source === 'service' && <small> (selon la prestation)</small>}</p>
         {selected.google_sync && <p className="agenda-sync-status" role="status" data-sync={selected.google_sync.status}>
@@ -372,8 +512,10 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
           </div>
           {contactCopyMessage && <p role="status">{contactCopyMessage}</p>}
         </section>}
+        {selected.source !== 'offer' && <>
         <h4>Paiement</h4>
         {selected.payment ? <><dl><dt>Montant</dt><dd>{money(selected.payment.total_cents)}</dd><dt>Enregistré net</dt><dd>{money(selected.payment.paid_cents)}</dd>{selected.status === 'no_show' ? <><dt>Solde non encaissé</dt><dd>{money(selected.payment.remaining_cents)}</dd></> : <><dt>Reste à régler</dt><dd>{money(selected.payment.remaining_cents)}</dd></>}</dl><p>Registre MediumIA. Non vérifié auprès du prestataire dans cet agenda.</p></> : <p>{selected.source === 'google' ? 'Aucun paiement MediumIA associé.' : 'Montants inconnus.'}</p>}
+        </>}
         {selected.source === 'mediumia' && selected.status === 'no_show' && <p className="agenda-action-status">Client non présenté. Le solde non encaissé n’est pas facturé automatiquement ; les arrhes déjà versées restent inscrites à leur date d’encaissement.</p>}
         {selected.source === 'mediumia' && selected.status === 'confirmed' && <>
           {new Date(selected.end).getTime() <= Date.now() && selected.session_outcome === 'pending' && <button className="agenda-secondary-action" type="button" disabled={actionBusy} onClick={() => setSessionOutcome('completed')}>{Date.now() - new Date(selected.end).getTime() > 4 * 86400000 ? 'Séance effectuée — sans demande tardive' : 'Séance effectuée — autoriser le remerciement'}</button>}
@@ -385,18 +527,13 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
             disabled={actionBusy}
             onClick={markNoShow}
           >{actionBusy ? 'Traitement…' : 'Pas venu — conserver les arrhes'}</button>}
-          <form className="agenda-move-form" onSubmit={moveBooking}>
-            <label htmlFor="agenda-new-start">Déplacer vers (heure de Paris)</label>
-            <input id="agenda-new-start" type="datetime-local" value={newStart} onChange={event => { setNewStart(event.target.value); setMoveIdempotencyKey('') }} required />
-            <button type="submit" disabled={actionBusy || !selected.updated_at}>{actionBusy ? 'Traitement…' : 'Confirmer le déplacement'}</button>
-          </form>
           <button className="agenda-secondary-action" type="button" disabled={actionBusy || !onOpenLumia} onClick={() => onOpenLumia?.(cancellationDraft(selected.start))}>
             Préparer l’annulation dans Lumia
           </button>
           <p className="agenda-action-status">Lumia présentera l’action et son code de confirmation. L’annulation ne part qu’après validation explicite dans cette conversation. Aucun remboursement automatique.</p>
           {(selected.google_linked || selected.google_sync) && <button className="agenda-secondary-action" type="button" disabled={actionBusy || selected.google_sync?.status === 'review'} onClick={retryGoogleSync}>{selected.google_sync?.status === 'review' ? 'Intervention manuelle requise' : 'Retenter la synchronisation Google'}</button>}
         </>}
-        {actionMessage && <p className="agenda-action-status" role="status">{actionMessage}</p>}
+        {actionMessage && !(selected.source === 'mediumia' && selected.status === 'confirmed') && <p className="agenda-action-status" role="status">{actionMessage}</p>}
         <h4>Historique</h4>
         {historyError ? <p role="status">{historyError}</p> : history.length ? <ol className="agenda-history">{history.map(item => <li key={`${item.source}:${item.id}`}>
           <strong>{item.kind === 'cancel' ? 'Annulation via Lumia' : item.kind === 'no_show' ? 'Pas venu — arrhes conservées' : 'Déplacement'}</strong>

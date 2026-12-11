@@ -11,7 +11,8 @@ function demoData(period){
   const leads={available:true,total:7*n,sources:{quiz_page:{active:4*n,pending:n,failed:0,unsubscribed:0},formation_page:{active:n,pending:0,failed:0,unsubscribed:n},oracle_free_result:{active:0,pending:0,failed:0,unsubscribed:0}}}
   const purchases={available:true,products:{discovery:{count:n,cents:2900*n,refundedRecords:0,activationPending:0},full:{count:1,cents:59700,refundedRecords:0,activationPending:0}}}
   const journal={available:true,monthly:{count:0,cents:0},unlock:{count:0,cents:0},refund:{count:0,cents:0}}
-  return {period,totals,sources,details:{leads,purchases,journal}}
+  const accounts={available:true,created:3*n,confirmed:2*n,total:150}
+  return {period,totals,sources,details:{leads,purchases,journal,accounts}}
 }
 export default function CommercialPilotage({session,demoMode=false}){
   const [period,setPeriod]=useState('today')

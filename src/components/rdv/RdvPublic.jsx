@@ -1196,17 +1196,17 @@ export default function RdvPublic({ onBack, onNavigate }) {
   }
 
   if (step === 'bank-pending' && bookingResult?.pending) {
-    const deadline = new Intl.DateTimeFormat('fr-FR', {
+    const noAutoExpiry = bookingResult.noAutoExpiry === true
+    const deadline = noAutoExpiry ? null : new Intl.DateTimeFormat('fr-FR', {
       dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Paris',
     }).format(new Date(bookingResult.expiresAt))
     return (
       <main className="cosmic-page cosmic-page--rdv min-h-screen bg-cream px-5 py-16 text-deep">
         <div className="mx-auto max-w-xl rounded-3xl border border-gold/30 bg-white/80 p-6 sm:p-10">
           <p className="font-georgia text-xs uppercase tracking-[.16em] text-gold">Virement bancaire</p>
-          <h1 className="mt-3 font-georgia text-2xl font-semibold">Créneau bloqué provisoirement</h1>
+          <h1 className="mt-3 font-georgia text-2xl font-semibold">{noAutoExpiry ? 'Votre rendez-vous est réservé' : 'Créneau bloqué provisoirement'}</h1>
           <p className="mt-4 font-georgia text-sm leading-relaxed text-mist">
-            Votre rendez-vous n’est <strong>pas encore confirmé</strong>. Sébastien confirmera la réservation
-            après avoir vérifié la réception du virement sur son compte.
+            {noAutoExpiry ? <>Votre créneau est conservé. <strong>Votre virement reste à vérifier.</strong> Sébastien vérifiera sa réception sur son compte bancaire.</> : <>Votre rendez-vous n’est <strong>pas encore confirmé</strong>. Sébastien confirmera la réservation après avoir vérifié la réception du virement sur son compte.</>}
           </p>
           <div className="mt-5 space-y-2 rounded-xl border border-gold/20 bg-cream/70 p-5 text-sm">
             <p><strong>Prestation :</strong> {service?.displayTitle || service?.title}</p>
@@ -1218,12 +1218,10 @@ export default function RdvPublic({ onBack, onNavigate }) {
             <p className="break-all"><strong>Motif obligatoire :</strong> {bookingResult.reference}</p>
           </div>
           <p className="mt-5 font-georgia text-sm leading-relaxed">
-            <strong>Date limite de réception et validation : {deadline}.</strong> Passé ce délai,
-            le créneau est automatiquement remis à disposition.
+            {noAutoExpiry ? <><strong>Aucune annulation automatique.</strong> Merci d’effectuer votre virement avant la séance. En cas de difficulté, contactez le secrétariat.</> : <><strong>Date limite de réception et validation : {deadline}.</strong> Passé ce délai, le créneau est automatiquement remis à disposition.</>}
           </p>
           <p className="mt-4 font-georgia text-sm leading-relaxed text-mist">
-            Le détail du virement a également été envoyé par e-mail. Vérifiez votre boîte de réception
-            et les courriers indésirables (spams). Si vous avez déjà effectué ce virement,
+            {['sent','already_sent'].includes(bookingResult.emailStatus) ? 'Le détail du virement a également été envoyé par e-mail. Vérifiez votre boîte de réception et les courriers indésirables (spams).' : 'Conservez les coordonnées et la référence ci-dessus : l’envoi de l’e-mail n’est pas encore confirmé.'} Si vous avez déjà effectué ce virement,
             ne le faites pas une seconde fois.
           </p>
           <button type="button" className="mt-7 rounded-lg border border-gold/35 px-5 py-3 text-sm"

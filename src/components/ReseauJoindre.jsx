@@ -53,15 +53,15 @@ function FounderBlock() {
 
       <div className="grid sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
         <div className="rounded-xl border border-gold/25 bg-white/50 px-5 py-5">
-          <p className="font-georgia text-gold text-3xl font-medium mb-1">10</p>
+          <p className="font-georgia text-gold text-lg font-medium mb-2">Sur invitation</p>
           <p className="font-georgia text-mist text-sm leading-snug">
-            Professionnels invités<br />personnellement par Mediumia
+            MediumIA peut offrir l’adhésion sur invitation personnelle, sans quota réservé aux dix premiers.
           </p>
         </div>
         <div className="rounded-xl border border-gold/25 bg-white/50 px-5 py-5">
-          <p className="font-georgia text-gold text-3xl font-medium mb-1">40</p>
+          <p className="font-georgia text-gold text-lg font-medium mb-2">Sur candidature</p>
           <p className="font-georgia text-mist text-sm leading-snug">
-            Places ouvertes<br />aux candidatures
+            Les candidatures restent ouvertes aux professionnels de l’accompagnement.
           </p>
         </div>
       </div>
@@ -77,7 +77,7 @@ function FounderBlock() {
       </div>
 
       <p className="font-georgia text-mist text-sm italic">
-        Tarif fondateur maintenu tant que l'adhésion reste continue.
+        Pour les adhésions payantes, le tarif fondateur est maintenu tant que l'adhésion reste continue.
       </p>
     </div>
   )

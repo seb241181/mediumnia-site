@@ -392,17 +392,31 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     finally { setActionBusy(false) }
   }
 
+  async function validateBankTransfer(record) {
+    if (!record?.bank_request_id || actionBusy || !session?.access_token) return
+    if (!window.confirm(`Avez-vous constaté le virement de ${money(record.bank_amount_cents)} sur votre relevé bancaire (référence ${record.bank_reference}) ?`)) return
+    setActionBusy(true);setActionMessage('')
+    try {
+      const response=await fetch('/api/rdv-admin?action=bank-bookings',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({practitioner_id:practitionerId,request_id:record.bank_request_id,op:'confirm'})})
+      const data=await response.json()
+      if(!response.ok||!data.ok)throw new Error(data.error||'bank_confirm_failed')
+      setActionMessage(data.googleSync==='failed'?'Virement comptabilisé. Synchronisation Google à vérifier.':'Virement comptabilisé et rendez-vous confirmé.')
+      refreshAgenda();window.dispatchEvent(new Event('mediumia:finance-saved'))
+    } catch {setActionMessage('Validation impossible. Vérifiez le dossier dans Virements bancaires avant de réessayer.')}
+    finally {setActionBusy(false)}
+  }
+
   const current = snapshot.start === range?.from && snapshot.end === range?.to
   const events = useMemo(() => (current ? snapshot.events : []).filter(event =>
     (origin === 'all' || event.source === origin) &&
     (status === 'all' || event.status === status) &&
-    (payment === 'all' || paymentCategory(event.payment) === payment) &&
+    (payment === 'all' || (event.source === 'bank' ? 'review' : paymentCategory(event.payment)) === payment) &&
     (event.title.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))
       || (phoneDigits(search).length >= 4 && phoneDigits(event.customer_phone).includes(phoneDigits(search).replace(/^0/, '')))),
   ).map(event => ({
     id: event.id, title: event.title, start: event.start, end: event.end, allDay: event.allDay,
     editable: event.source === 'mediumia' && event.status === 'confirmed',
-    classNames: [event.source === 'google' ? 'agenda-google' : event.source === 'offer' ? 'agenda-offer' : 'agenda-mediumia', event.status === 'cancelled' ? 'agenda-cancelled' : event.status === 'no_show' ? 'agenda-no-show' : ''],
+    classNames: [event.source === 'google' ? 'agenda-google' : ['offer','bank'].includes(event.source) ? 'agenda-offer' : 'agenda-mediumia', event.status === 'cancelled' ? 'agenda-cancelled' : event.status === 'no_show' ? 'agenda-no-show' : ''],
     extendedProps: { record: event },
   })), [snapshot.events, current, origin, status, payment, search])
 
@@ -417,12 +431,13 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   return <section className="unified-agenda" aria-label="Agenda unifié">
     <header className="agenda-heading"><h2>Agenda</h2><span>Heure de Paris</span></header>
     <div className="agenda-filters">
-      <label>Origine<select value={origin} onChange={e => setOrigin(e.target.value)}><option value="all">Toutes</option><option value="mediumia">MediumIA</option><option value="google">Google uniquement</option><option value="offer">Créneaux proposés</option></select></label>
+      <label>Origine<select value={origin} onChange={e => setOrigin(e.target.value)}><option value="all">Toutes</option><option value="mediumia">MediumIA</option><option value="google">Google uniquement</option><option value="offer">Créneaux proposés</option><option value="bank">Virements à vérifier</option></select></label>
       <label>Statut<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">Tous</option>{Object.entries(statusLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>Paiement<select value={payment} onChange={e => setPayment(e.target.value)}><option value="all">Tous</option><option value="due">Reste à régler</option><option value="settled">Réglé</option><option value="unknown">Inconnu</option><option value="review">À vérifier</option></select></label>
       <label>Client, événement ou téléphone<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
     </div>
     {snapshot.error && <p role="alert">{snapshot.error}</p>}
+    {snapshot.sources?.bank==='unavailable'&&<p role="alert">Les virements en attente sont indisponibles. Consultez la rubrique Virements bancaires.</p>}
     {!current && !snapshot.error && <p role="status">Chargement de la période…</p>}
     {snapshot.sources.google && snapshot.sources.google !== 'ready' && <p role="status">{snapshot.sources.google === 'not_connected' ? 'Google Calendar non connecté.' : 'Google Calendar indisponible : événements Google incomplets.'}</p>}
     {snapshot.sources.finance === 'unavailable' && <p role="status">Paiements indisponibles : les montants restent inconnus.</p>}
@@ -484,7 +499,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
               {dayRecords.map(event => {
                 const record = event.extendedProps.record
                 const paymentState = paymentCategory(record.payment)
-                const paymentLabel = record.source === 'google' ? 'Paiement non associé' : paymentState === 'settled' ? 'Réglé' : paymentState === 'due' ? 'Reste à régler' : 'Paiement à vérifier'
+                const paymentLabel = record.source === 'bank' ? 'Virement à vérifier' : record.source === 'google' ? 'Paiement non associé' : paymentState === 'settled' ? 'Réglé' : paymentState === 'due' ? 'Reste à régler' : 'Paiement à vérifier'
                 return <li key={event.id}>
                   <button type="button" className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-gold/15 px-3 py-2 text-left hover:bg-gold/10" onClick={() => selectAgendaEvent(record)}>
                     <strong className="text-sm text-deep">{event.allDay ? 'Journée entière' : parisInputValue(event.start).slice(11) + ' – ' + parisInputValue(event.end).slice(11)}</strong>
@@ -511,7 +526,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
       </div>
       {selected && <aside ref={detailRef} className="agenda-detail scroll-mt-24" aria-label="Détail du rendez-vous">
         <button className="agenda-close" aria-label="Fermer le détail" title="Fermer" onClick={() => { selectedRef.current = null; setSelected(null) }}>×</button>
-        <p className="agenda-origin">{selected.source === 'mediumia' ? 'MediumIA' : selected.source === 'offer' ? 'Créneau proposé' : 'Google uniquement'}</p>
+        <p className="agenda-origin">{selected.source === 'mediumia' ? 'MediumIA' : selected.source === 'offer' ? 'Créneau proposé' : selected.source === 'bank' ? 'Réservé par virement' : 'Google uniquement'}</p>
         <h3>{selected.title}</h3>
         <p>{selected.allDay ? 'Journée entière' : new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' }).format(new Date(selected.start))}</p>
         {selected.source === 'offer' ? <p className="agenda-action-status">⚠ Ce créneau a déjà été proposé par lien personnel{selected.offer_expires_at ? ` ; le lien expire le ${longDate(selected.offer_expires_at)}` : ''}. Il reste bloqué tant que le client n’a pas réservé ou que le lien n’a pas expiré : ne le proposez pas à quelqu’un d’autre.</p>
@@ -550,7 +565,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
             <p className="whitespace-pre-wrap break-words text-deep">{selected.customer_message}</p>
           </section>
         )}
-        {selected.source === 'mediumia' && validContactPhone && <section aria-label="Contact client" className="mt-3 rounded-lg border border-gold/25 bg-white/70 px-3 py-2">
+        {['mediumia','bank'].includes(selected.source) && validContactPhone && <section aria-label="Contact client" className="mt-3 rounded-lg border border-gold/25 bg-white/70 px-3 py-2">
           <h4 className="!mt-0">Contact</h4>
           <p className="select-all font-semibold tabular-nums">{selected.customer_phone}</p>
           <div className="flex flex-wrap gap-2">
@@ -563,7 +578,8 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
           </div>
           {contactCopyMessage && <p role="status">{contactCopyMessage}</p>}
         </section>}
-        {selected.source !== 'offer' && <>
+        {selected.source === 'bank' && <section className="mt-3 rounded-lg border border-gold/40 bg-cream px-3 py-3"><h4>Virement à vérifier</h4><p>Montant demandé : {money(selected.bank_amount_cents)} · Réf. {selected.bank_reference}</p><p>Le créneau reste réservé. Ne validez que le règlement constaté sur votre compte.</p><button className="agenda-secondary-action" type="button" disabled={actionBusy} onClick={()=>validateBankTransfer(selected)}>{actionBusy?'Vérification…':'Virement reçu : comptabiliser'}</button></section>}
+        {!['offer','bank'].includes(selected.source) && <>
         <h4>Paiement</h4>
         {selected.payment ? <><dl><dt>Montant</dt><dd>{money(selected.payment.total_cents)}</dd><dt>Enregistré net</dt><dd>{money(selected.payment.paid_cents)}</dd>{selected.status === 'no_show' ? <><dt>Solde non encaissé</dt><dd>{money(selected.payment.remaining_cents)}</dd></> : <><dt>Reste à régler</dt><dd>{money(selected.payment.remaining_cents)}</dd></>}</dl><p>Registre MediumIA. Non vérifié auprès du prestataire dans cet agenda.</p></> : <p>{selected.source === 'google' ? 'Aucun paiement MediumIA associé.' : 'Montants inconnus.'}</p>}
         </>}

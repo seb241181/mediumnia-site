@@ -72,14 +72,9 @@ function Badge({ tone, children }) {
   return <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{children}</span>
 }
 
-function confirmedState(item, now, ownerReview = false) {
-  if (item.owner_decision === 'cancel') return ['Annulation approuvée par vous', 'bad']
-  if (ownerReview) return ['Solde à vérifier : décision du propriétaire nécessaire', 'warn']
-  if (item.cancel_blocker && CANCEL_STATE[item.cancel_blocker]) return CANCEL_STATE[item.cancel_blocker]
-  const deadline = new Date(item.cancel_deadline_at).getTime()
-  if (now >= deadline) return ['Annulation automatique au prochain passage (vers 9 h)', 'bad']
-  if (now >= deadline - 30 * 3_600_000) return ['Alerte : annulation possible au passage suivant l’échéance', 'warn']
-  return ['Solde dû, échéance à venir', 'ok']
+function confirmedState(item) {
+  if (['payment_uncertain','payment_in_progress','external_payment_recorded','restore_pending'].includes(item.cancel_blocker) && CANCEL_STATE[item.cancel_blocker]) return CANCEL_STATE[item.cancel_blocker]
+  return ['Rendez-vous maintenu · solde à vérifier', 'warn']
 }
 
 export default function RdvBalanceWatch({ practitionerId, session }) {
@@ -131,16 +126,14 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
   }
 
   if (!data) return error ? <p className="mt-6 text-sm text-rose-800">{error}</p> : null
-  const now = data.loadedAt
   // Garde-fou d'affichage : jamais de boutons d'annulation pour un solde nul.
   const items = (data.items || []).filter(item => Number(item?.due_cents) > 0)
 
   return (
     <section className="mt-8 rounded-2xl border border-gold/30 bg-white/80 p-4" aria-labelledby="balance-watch-title">
       <h3 id="balance-watch-title" className="font-georgia text-lg text-deep">Soldes visio à surveiller</h3>
-      <p className="mt-1 text-xs text-[#4A3F6B]">Visios des 10 prochains jours avec un solde dû, ou annulées pour solde. Rien n’est envoyé au client sans votre action.</p>
-      {!data.owner_alert_configured && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Adresse d’alerte non configurée : aucune annulation automatique ne peut avoir lieu tant que vous n’avez pas été prévenu (sécurité).</p>}
-      {data.settings?.auto_cancel_mode === 'owner_review' && <p className="mt-2 text-xs text-[#4A3F6B]">Mode actuel : aucune annulation sans votre décision.</p>}
+      <p className="mt-1 text-xs text-[#4A3F6B]">Visios des 10 prochains jours avec un solde dû, ou anciennes annulations à régulariser. Les rendez-vous restent maintenus ; seuls les rappels de règlement sont automatiques.</p>
+      <p className="mt-2 text-xs text-[#4A3F6B]">Aucune annulation automatique. Si nécessaire, annulez manuellement depuis l’agenda après vérification du règlement.</p>
       {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-2 text-sm text-rose-900">{error}</p>}
       {notice && <p role="status" className="mt-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">{notice}</p>}
       {link && <div role="status" className="mt-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">
@@ -164,7 +157,7 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
       {items.length === 0 ? <p className="mt-3 text-sm text-[#4A3F6B]">Aucune visio à surveiller.</p> : <ul className="mt-3 space-y-3">
         {items.map(item => {
           const cancelled = item.status === 'cancelled'
-          const [label, tone] = cancelled ? ['Annulé pour solde le ' + dayTime(item.auto_cancelled_at), 'bad'] : confirmedState(item, now, data?.settings?.auto_cancel_mode === 'owner_review')
+          const [label, tone] = cancelled ? ['Annulé pour solde le ' + dayTime(item.auto_cancelled_at), 'bad'] : confirmedState(item)
           const restorePending = item.restoration?.status === 'google_pending'
           return <li key={item.booking_id} className="rounded-xl border border-gold/20 bg-cream/60 p-3 text-sm text-deep">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -172,7 +165,7 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
               <Badge tone={tone}>{label}</Badge>
             </div>
             <p className="mt-1 text-xs text-[#4A3F6B]">
-              Réglé {money(item.paid_cents)} · solde dû <strong>{money(item.due_cents)}</strong> · échéance {dayTime(item.late_payment_until || item.cancel_deadline_at)}
+              Réglé {money(item.paid_cents)} · solde dû <strong>{money(item.due_cents)}</strong>
               {' · '}rappel client {item.balance_reminder_sent_at ? 'envoyé' : 'non envoyé'}
               {item.balance_link_valid ? ` · lien valable jusqu’au ${dayTime(item.balance_link_expires_at)}` : ''}
               {item.balance_payment ? ` · PayPal : ${item.balance_payment.status}${item.balance_payment.has_order ? ' (commande créée)' : ''}` : ''}
@@ -188,9 +181,6 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
             </div>}
             {item.google_resync && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Annulation interrompue le {dayTime(item.google_resync.since)} : l’événement Google de ce rendez-vous maintenu est à remettre{item.google_resync.error ? ` (dernier incident : ${item.google_resync.error})` : ''}. Remise automatique au prochain passage ; vérifiez Google Agenda.</p>}
             {!cancelled && <div className="mt-2 flex flex-wrap gap-2">
-              {item.owner_decision !== 'hold' && <button type="button" disabled={!!busy} className="min-h-11 rounded-full bg-deep px-4 text-xs font-semibold text-gold disabled:opacity-50" onClick={() => post({ op: 'decision', booking_id: item.booking_id, decision: 'hold' }, 'hold')}>Maintenir (pas d’annulation auto)</button>}
-              {item.owner_decision !== 'cancel' && <button type="button" disabled={!!busy} className="min-h-11 rounded-full border border-rose-300 px-4 text-xs font-semibold text-rose-900 disabled:opacity-50" onClick={() => { if (window.confirm('Approuver l’annulation automatique de ce rendez-vous au prochain passage du cron ?')) post({ op: 'decision', booking_id: item.booking_id, decision: 'cancel' }, 'cancel') }}>Approuver l’annulation</button>}
-              {item.owner_decision && <button type="button" disabled={!!busy} className="min-h-11 px-3 text-xs underline disabled:opacity-50" onClick={() => post({ op: 'decision', booking_id: item.booking_id, decision: null }, 'clear')}>Revenir à la règle habituelle</button>}
               {item.status === 'confirmed' && item.due_cents > 0 && !restorePending && !item.balance_payment && <button type="button" disabled={!!busy} className="min-h-11 rounded-full border border-gold/40 px-4 text-xs font-semibold disabled:opacity-50" onClick={async () => { const body = await post({ op: 'renew', booking_id: item.booking_id, hours_before: 1, send_email: true }, 'renew'); if (body?.payment_url) setLink(body) }}>Renouveler et envoyer un lien de solde</button>}
                {data.restore_enabled && item.restored_at && item.due_cents > 0 && !restorePending && <button type="button" disabled={!!busy} className="min-h-11 rounded-full border border-gold/40 px-4 text-xs font-semibold disabled:opacity-50" onClick={async () => { const body = await post({ op: 'rotate', booking_id: item.booking_id, send_email: false }, 'rotate'); if (body) setLink(body) }}>Nouveau lien de solde</button>}
             </div>}

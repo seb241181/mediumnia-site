@@ -30,7 +30,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
   async function act(row,op){
     const msg=op==='confirm'
       ? 'Avez-vous vérifié sur votre compte bancaire la réception du virement de '+money(row.amount_cents)+' (référence '+row.reference+') ?'
-      : 'Annuler le blocage provisoire de '+row.customer_name+' ?'
+      : 'Libérer manuellement le créneau de '+row.customer_name+' ? Vérifiez d’abord qu’aucun virement n’a été reçu.'
     if(!window.confirm(msg))return
     setBusy(row.id);setError('');setNotice('')
     try{
@@ -43,12 +43,12 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
       if(!response.ok)throw new Error(data.error||'operation_refused')
       setNotice(op==='confirm'
         ? 'Virement comptabilisé ; rendez-vous confirmé.'+(data.googleSync==='failed'?' Vérifiez sa présence dans Google Agenda.':'')
-        : 'Blocage provisoire levé.')
-      await load();onChanged?.()
+        : 'Créneau libéré sur votre décision.')
+      await load();onChanged?.();window.dispatchEvent(new Event('mediumia:finance-saved'))
     }catch{setError('Opération impossible. Vérifiez le statut et contactez l’assistance technique si nécessaire.')}
     finally{setBusy(null)}
   }
-  const pending=rows.filter(r=>r.status==='pending'||r.status==='expired')
+  const pending=rows.filter(r=>r.status==='pending'||r.status==='expired').sort((a,b)=>Number(a.status==='expired')-Number(b.status==='expired')||Date.parse(a.starts_at)-Date.parse(b.starts_at))
   return (
     <section className="rounded-2xl border border-gold/25 bg-white/60 p-4 sm:p-6">
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
@@ -61,7 +61,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
         </button>
       </div>
       <p className="font-georgia text-sm text-mist mb-4">
-        Une demande de virement bloque le créneau sur MediumIA mais ne constitue pas un règlement.
+        Un créneau réservé par virement reste bloqué jusqu’à une décision manuelle. Le virement n’est pas réputé reçu tant que vous ne l’avez pas vérifié.
         Cliquez sur « Virement reçu » uniquement après l'avoir constaté sur votre relevé bancaire.
       </p>
       {error&&<p role="alert" className="text-red-800 text-sm mb-3">{error}</p>}
@@ -99,6 +99,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
               <p className="font-georgia font-semibold">{row.customer_name}</p>
               <p className="font-georgia text-sm text-mist">Rendez-vous : {when(row.starts_at)}</p>
               <p className="font-georgia text-xs text-mist">{row.customer_email}</p>
+              {row.customer_phone&&<a href={'tel:'+row.customer_phone.replace(/[^+0-9]/g,'')} className="text-sm underline">{row.customer_phone}</a>}
             </div>
             <div className="text-right">
               <p className="font-georgia font-semibold">{money(row.amount_cents)}</p>
@@ -107,7 +108,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
             </div>
           </div>
           <p className="my-3 text-sm text-mist">
-            {row.status==='expired'?'Délai expiré : créneau libéré':'Bloqué jusqu’au '+when(row.expires_at)}
+            {row.status==='expired'?'Ancien dossier expiré : créneau libéré, à régulariser manuellement':row.no_auto_expiry?'Créneau réservé — virement à vérifier (pas d’annulation automatique)':'Bloqué jusqu’au '+when(row.expires_at)}
           </p>
           {row.status==='pending'&&<div className="flex flex-wrap gap-2">
             <button onClick={()=>act(row,'confirm')} disabled={busy===row.id}

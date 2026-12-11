@@ -65,12 +65,11 @@ export default function BankTransferOption({
       <p className="font-georgia text-xs uppercase tracking-[.16em] text-gold">Paiement par virement — mode d’emploi</p>
       <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">
         Vous pouvez effectuer un virement pour les arrhes ou pour la totalité.
-        Le créneau sera <strong>bloqué provisoirement pendant 72 heures au maximum</strong>,
-        sans être confirmé tant que Sébastien n’aura pas constaté la réception de votre virement.
-        La limite est avancée à 24 heures avant la séance lorsque nécessaire.
+        Le créneau sera <strong>réservé</strong>. Votre virement restera à vérifier par Sébastien.
+        Merci d’effectuer le règlement avant la séance.
       </p>
       <p className="mt-2 font-georgia text-xs text-mist">
-        Le RIB, la référence à indiquer et la date limite seront affichés après votre demande
+        Le RIB et la référence à indiquer seront affichés après votre demande
         et envoyés par e-mail. Pensez à vérifier votre dossier spam.
       </p>
       {error&&<p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}

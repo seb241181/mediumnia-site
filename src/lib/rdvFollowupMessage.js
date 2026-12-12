@@ -9,7 +9,7 @@ export function smsRecipient(phone) {
   const cleaned=String(phone||'').replace(/[\s().-]/g,'').replace(/^00/,'+')
   return /^\+?\d{6,15}$/.test(cleaned)?cleaned:null
 }
-export function smsDraftHref(phone,body) {
+export function smsDraftHref(phone) {
   const recipient=smsRecipient(phone)
-  return recipient ? 'sms:'+recipient+'?body='+encodeURIComponent(body) : null
+  return recipient ? 'sms:'+recipient : null
 }

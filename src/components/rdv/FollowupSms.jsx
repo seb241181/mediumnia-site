@@ -6,7 +6,7 @@ export default function FollowupSms({ phone, kind }) {
   const [body,setBody]=useState(()=>followupMessage(kind))
   const [copied,setCopied]=useState(false)
   const recipient=smsRecipient(phone)
-  const href=smsDraftHref(phone,body)
+  const href=smsDraftHref(phone)
   const btn='inline-flex min-h-10 items-center justify-center rounded-lg border border-gold/35 bg-white px-3 py-2 text-sm text-deep'
   async function copy() {
     try { await navigator.clipboard.writeText(body);setCopied(true) }
@@ -23,7 +23,7 @@ export default function FollowupSms({ phone, kind }) {
         {href&&body.trim()&&<a href={href} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-deep px-3 py-2 text-sm font-semibold text-gold">Ouvrir Messages</a>}
         <button type="button" className={btn} onClick={copy} disabled={!body.trim()}>{copied?'Texte copié':'Copier le texte'}</button>
       </div>
-      <p className="text-xs leading-relaxed text-mist">Vérifiez le destinataire et le texte dans Messages, puis envoyez-le vous-même. Si le texte ne se remplit pas sur votre appareil, copiez-le puis collez-le dans Messages. Aucun SMS n’est envoyé automatiquement.</p>
+      <p className="text-xs leading-relaxed text-mist">Copiez le texte, ouvrez Messages puis collez-le dans la conversation du destinataire affiché. Vérifiez le numéro et le contenu avant de l’envoyer vous-même. Aucun SMS n’est envoyé automatiquement.</p>
     </div>}
   </div>
 }

@@ -1,3 +1,4 @@
+import FollowupSms from './FollowupSms.jsx'
 import { useEffect, useState } from 'react'
 
 // Page « Aujourd'hui » du pilotage : la journée, ce qui attend une réponse, la
@@ -19,7 +20,6 @@ const capitalize = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1
 const MODALITY = { 'in-person': 'cabinet', in_person: 'cabinet', cabinet: 'cabinet', video: 'visio', visio: 'visio', phone: 'téléphone', telephone: 'téléphone' }
 const CHANNEL = { whatsapp: 'WhatsApp', zoom: 'Zoom', messenger: 'Messenger' }
 
-const UNFINISHED_MESSAGE = 'Bonjour, votre réservation n’a pas été finalisée : rien n’a été prélevé. Si vous souhaitez toujours ce rendez-vous, je peux vous aider à le réserver. Sébastien'
 
 const btn = 'inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-lg border border-gold/35 bg-white px-3 py-2 font-georgia text-sm text-deep hover:bg-cream'
 const btnMain = 'inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-lg bg-deep px-3 py-2 font-georgia text-sm font-semibold text-gold hover:opacity-90'
@@ -85,12 +85,8 @@ function TodayRow({ row, onGo }) {
 }
 
 function TodoRow({ item, onGo }) {
-  const [copied, setCopied] = useState(false)
   const icons = { payment_review: '!', request: '✉', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', review: '★' }
   const urgent = item.kind === 'payment_review'
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(UNFINISHED_MESSAGE); setCopied(true) } catch { window.prompt('Copiez ce message', UNFINISHED_MESSAGE) }
-  }
   const detail = item.kind === 'request'
     ? [item.at ? `Reçue ${when(item.at)}` : null, item.detail].filter(Boolean).join(' · ')
     : item.kind === 'unfinished_payment'
@@ -110,7 +106,7 @@ function TodoRow({ item, onGo }) {
         {item.kind === 'request' && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Répondre</button>}
         {(item.kind === 'payment_review' || item.kind === 'bank_review') && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Vérifier</button>}
         {item.kind === 'email_question' && <button type="button" className={btnMain} onClick={() => onGo('email')}>Ouvrir</button>}
-        {item.kind === 'unfinished_payment' && <button type="button" className={btn} onClick={copy}>{copied ? 'Message copié' : 'Copier un message'}</button>}
+        {['unfinished_payment','payment_review','bank_review'].includes(item.kind) && <FollowupSms key={item.id || item.title} phone={item.phone} kind={item.kind} />}
         {item.kind === 'review' && <a href="/avis/moderation" className={btnMain}>Valider</a>}
       </div>
     </li>

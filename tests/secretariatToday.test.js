@@ -68,7 +68,7 @@ test('à faire : le plus urgent d’abord ; la liste d’attente n’est pas une
   assert.deepEqual(out.todo.map((t) => t.kind), ['payment_review', 'request', 'email_question', 'email_delivery', 'unfinished_payment', 'review'])
   assert.ok(!out.todo.some((t) => t.title.includes('Liste')), 'liste d’attente exclue')
   assert.ok(!out.todo.some((t) => t.title.includes('Ancien')), 'paiement non terminé de plus de 7 jours exclu')
-  assert.match(out.todo.find((t) => t.kind === 'unfinished_payment').detail, /rien n’a été prélevé/)
+  assert.match(out.todo.find((t) => t.kind === 'unfinished_payment').detail, /aucun encaissement confirmé dans MediumIA/)
   assert.equal(out.summary.todo_count, 6)
 })
 

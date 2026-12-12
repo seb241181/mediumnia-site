@@ -102,23 +102,24 @@ function sweepSupabase({ hoursAhead, claim }) {
   })
 }
 
-test('cron : annulation refusée par la base → aucune suppression Google, alerte propriétaire demandée', async () => {
+test('cron : solde à vérifier → rendez-vous maintenu, alerte propriétaire et aucune revendication d’annulation', async () => {
   const supabase = sweepSupabase({ hoursAhead: 30, claim: { ok: false, error: 'cancel_blocked', reason: 'owner_not_alerted' } })
   const alerts = []
   const result = await runDailySweep(supabase, new Date(), { sendAlert: async (args) => { alerts.push(args.kind); return { status: 'sent' } } })
   assert.deepEqual(alerts, ['pre_cancel'])
   assert.deepEqual(result.ownerAlerts, { sent: 1 })
-  const blocked = result.results.find(r => r.action === 'cancel_blocked')
-  assert.equal(blocked.reason, 'owner_not_alerted')
+  const review = result.results.find(r => r.action === 'payment_review')
+  assert.equal(review.bookingId, BOOKING)
+  assert.ok(!supabase.calls.some(c => c.type === 'rpc' && c.name === 'claim_rdv_balance_auto_cancel'))
   assert.ok(!supabase.calls.some(c => c.type === 'rpc' && c.name === 'finalize_rdv_balance_auto_cancel'))
 })
 
-test('cron : paiement incertain → bloqué et alerte de revue (sans adresse configurée : rien n’est envoyé)', async () => {
+test('cron : paiement incertain → aucune annulation ni modification Google', async () => {
   const supabase = sweepSupabase({ hoursAhead: 30, claim: { ok: false, error: 'cancel_blocked', reason: 'payment_uncertain' } })
   const result = await runDailySweep(supabase, new Date(), { sendAlert: async () => ({ status: 'sent' }) })
-  const blocked = result.results.find(r => r.action === 'cancel_blocked')
-  assert.equal(blocked.reason, 'payment_uncertain')
-  assert.equal(blocked.alert, 'not_configured')
+  assert.equal(result.results[0].action, 'payment_review')
+  assert.ok(!supabase.calls.some(c => c.type === 'rpc' && c.name === 'claim_rdv_balance_auto_cancel'))
+  assert.ok(!supabase.calls.some(c => c.type === 'rpc' && c.name === 'finalize_rdv_balance_auto_cancel'))
 })
 
 test('alerte propriétaire : jamais sans adresse, jamais deux fois, jamais renvoyée si l’envoi est incertain', async () => {
@@ -537,17 +538,15 @@ async function withGlobalFetch(fetchImpl, run) {
 
 const collectAlerts = (list) => async (args) => { list.push([args.kind, args.reason]); return { status: 'sent' } }
 
-test('B — coupure juste après la suppression Google : créneau revérifié puis événement remis, l’annulation retentée plus tard', async () => {
-  // DELETE appliqué par Google mais réponse perdue.
-  const google = fakeGoogle({ events: { evt1: 'confirmed' }, faults: ['lost'] })
+test('B — le sweep ne supprime plus un événement Google pour un solde dû', async () => {
+  const google = fakeGoogle({ events: { evt1: 'confirmed' } })
   const supabase = cancelSupabase({ finalize: { ok: true } })
   const result = await withGlobalFetch(google.fetchImpl, () => runDailySweep(supabase, new Date(), { sendAlert: async () => ({ status: 'sent' }) }))
   const item = result.results[0]
-  assert.equal(item.action, 'cancel_google_retry')
-  assert.equal(item.google, 'resynced')
-  assert.equal(supabase.journal.released, 1, 'verrou libéré (plus de TypeError .catch)')
-  assert.equal(google.store.get('evt1'), 'confirmed', 'événement remis')
-  assert.deepEqual(google.calls.map(c => c.method), ['DELETE', 'GET', 'PATCH'], 'contrôle du créneau AVANT toute remise')
+  assert.equal(item.action, 'payment_review')
+  assert.equal(google.store.get('evt1'), 'confirmed', 'événement préservé')
+  assert.equal(google.calls.length, 0)
+  assert.ok(!supabase.calls.some(c => c.name === 'claim_rdv_balance_auto_cancel'))
   assert.ok(!supabase.calls.some(c => c.name === 'finalize_rdv_balance_auto_cancel'))
 })
 
@@ -566,23 +565,17 @@ test('P0 — remise : un rendez-vous manuel a pris le créneau → aucune écrit
   assert.deepEqual(alerts, [['google_conflict', 'google_resync_conflict']])
 })
 
-test('P0 — remise après coupure réseau : contrôle du créneau impossible → rien d’écrit ; le lendemain, conflit détecté ou remise propre', async () => {
-  // Jour 1 : DELETE appliqué puis coupure ; la remise immédiate ne peut pas lire Google.
-  let networkDown = false
-  const google = fakeGoogle({ events: { evt1: 'confirmed' }, faults: ['lost'] })
-  const flaky = async (url, opts = {}) => {
-    if (networkDown) throw new TypeError('fetch failed')
-    const res = google.fetchImpl(url, opts)
-    if ((opts.method || 'GET') === 'DELETE') networkDown = true
-    return res
-  }
+test('P0 — réparation d’une ancienne suppression : coupure réseau, puis conflit ou remise propre', async () => {
+  // L'événement a été supprimé par un ancien passage interrompu ; plus aucun nouveau DELETE.
+  const google = fakeGoogle({ events: { evt1: 'cancelled' } })
+  const flaky = async () => { throw new TypeError('fetch failed') }
   const day1 = cancelSupabase({ finalize: { ok: true } })
-  const result = await withGlobalFetch(flaky, () => runDailySweep(day1, new Date(), { sendAlert: async () => ({ status: 'sent' }) }))
-  assert.equal(result.results[0].google, 'failed')
+  const result = await withGlobalFetch(flaky, () => reconcileGoogleResyncs({ supabase: day1, sendAlert: async () => ({ status: 'sent' }) }))
+  assert.deepEqual(result.outcomes, { failed: 1 })
   assert.deepEqual(day1.journal.resyncFailures, ['google_unavailable'])
   assert.equal(day1.journal.manualReview.length, 0)
   assert.equal(google.store.get('evt1'), 'cancelled')
-  assert.equal(google.writes().length, 1, 'seul le DELETE initial a été envoyé')
+  assert.equal(google.writes().length, 0, 'aucune nouvelle suppression')
 
   // Jour 2, cas a : un rendez-vous manuel a pris le créneau → conflit, aucune écriture.
   google.store.set('manuel-1', 'confirmed')
@@ -590,7 +583,7 @@ test('P0 — remise après coupure réseau : contrôle du créneau impossible �
   const alerts = []
   const conflict = await withGlobalFetch(google.fetchImpl, () => reconcileGoogleResyncs({ supabase: day2, sendAlert: collectAlerts(alerts) }))
   assert.deepEqual(conflict.outcomes, { conflict: 1 })
-  assert.equal(google.writes().length, 1)
+  assert.equal(google.writes().length, 0)
   assert.deepEqual(alerts, [['google_conflict', 'google_resync_conflict']])
 
   // Jour 2, cas b : créneau libre → événement remis, un seul.
@@ -737,17 +730,15 @@ test('Tableau de bord : incident ancien non résolu toujours listé, liste plafo
   assert.match(read('src/components/rdv/RdvBalanceWatch.jsx'), /affichés sur \$\{data\.incidents_total\}/)
 })
 
-test('B — événement déjà supprimé par un passage interrompu (already_deleted) + finalisation refusée : remis sans doublon', async () => {
+test('B — ancien événement supprimé : réconciliation sans nouvelle annulation ni doublon', async () => {
   const google = fakeGoogle({ events: { evt1: 'cancelled' } })
   const supabase = cancelSupabase({ finalize: { ok: false, error: 'booking_no_longer_due_for_balance_cancel', reason: 'owner_hold' } })
-  const result = await withGlobalFetch(google.fetchImpl, () => runDailySweep(supabase, new Date(), { sendAlert: async () => ({ status: 'sent' }) }))
-  const item = result.results[0]
-  assert.equal(item.action, 'cancel_aborted')
-  assert.equal(item.google, 'resynced')
+  const result = await withGlobalFetch(google.fetchImpl, () => reconcileGoogleResyncs({ supabase, sendAlert: async () => ({ status: 'sent' }) }))
+  assert.deepEqual(result.outcomes, { resynced: 1 })
   assert.equal(google.store.get('evt1'), 'confirmed')
   assert.equal(google.store.size, 1, 'aucun doublon')
   assert.equal(supabase.journal.resynced.p_google_status, 'restored')
-  assert.equal(supabase.journal.released, 1)
+  assert.ok(!supabase.calls.some(c => c.name === 'finalize_rdv_balance_auto_cancel'))
 })
 
 test('B — rattrapage au cron suivant (décision « Maintenir » prise entre-temps) : remis, puis rien à refaire', async () => {

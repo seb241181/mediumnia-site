@@ -110,5 +110,5 @@ test('virement reçu hors MediumIA : le rappel n’accuse pas à tort et évite 
   assert.match(reminder, /Solde à vérifier/)
   assert.doesNotMatch(reminder, /le rendez-vous sera automatiquement annulé/)
   assert.match(read('lib/rdvDepositConfirmationEmail.js'), /ne payez pas une deuxième fois/)
-  assert.match(read('src/components/rdv/RdvBalanceWatch.jsx'), /if \(ownerReview\)/)
+  assert.match(read('src/components/rdv/RdvBalanceWatch.jsx'), /Rendez-vous maintenu · solde à vérifier/)
 })

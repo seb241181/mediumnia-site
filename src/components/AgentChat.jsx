@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import AgentDocuments from './AgentDocuments.jsx'
+import { isSubmissionEnter } from '../lib/imeSafeEnter.js'
 
 function formatConversationDate(value) {
   if (!value) return ''
@@ -324,7 +325,7 @@ export default function AgentChat({ agentId, onBack, backLabel = 'Mes agents', d
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
+                    if (isSubmissionEnter(e) && !e.shiftKey) {
                       e.preventDefault()
                       sendMessage()
                     }

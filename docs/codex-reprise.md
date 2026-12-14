@@ -346,3 +346,13 @@ Ne pas reutiliser les credentials ni relancer une transaction Sandbox reelle.
 - Un compteur agrégé ne permet pas d’attribuer les appels à une personne ni de prouver la cause du premier échec. Contrôler les étapes et codes anonymisés lors d’une prochaine occurrence.
 - Revue PR #224 : le partage est désormais limité à la paire identifiant de checkout / choix de paiement. Une réponse obsolète ne met pas à jour le formulaire et une approbation obsolète ne déclenche pas de capture. Les délais de sécurité restent partagés entre les choix.
 
+
+## Modern Web Guidance — Phase II (14 décembre 2026)
+
+- Projet : `mediumnia-site` PR #283 (`codex/modern-web-rdv-ime`) et `mediumnia-app` PR #12 (`codex/modern-web-app-ime`), toutes deux en brouillon. Bases `main` vérifiées : site `1b57e425`, app `36e75c09`. Aucune fusion ni publication Production.
+- Objectif : corriger l'accessibilité du formulaire RDV à domicile et empêcher les soumissions par Entrée pendant la composition de caractères dans les chats et la connexion, sans changer la logique métier.
+- Terminé : plugin Modern Web Guidance 1.0.4 persistant et actif dans une nouvelle session Codex ; télémétrie désactivée. Site : 1 379/1 379 tests PASS avec pretest, build et vérification bundle PASS. App : 50/50 tests PASS avec build. Scripts de préparation du site : 28 fichiers réécrits et 5 sorties générées, tous exclus de la PR.
+- Performance locale, mobile simulé, domaines externes bloqués : accueil LCP 4,43 s / CLS 0 ; `/rdv` 5,29 s / 0 ; `/rdv/sebastien-seguin` 3,20 s / 0,009 ; `/chronosphere` 3,24 s / 0 ; `/formation` 3,33 s / 0 ; `/formation/parcours` 2,86 s / 0,193. INP non mesurable avec une visite synthétique isolée. La fiche RDV était en mode démonstration faute de configuration serveur locale. Les images préchargées pour l'accueil représentent environ 299 Ko sur les autres routes mesurées ; aucun changement d'import ou de préchargement.
+- Blocages et limites : 5 erreurs ESLint préexistantes dans `RdvPublic.jsx` hors lignes modifiées. Le lockfile app de `main` manque `pdf-lib` ; dépendances de test installées sans modification du lockfile. Mesures Lighthouse locales à confirmer en environnement représentatif avant optimisation de performance.
+- Prochaine action : revue des PR en brouillon et validation sur iPhone du formulaire RDV, des annonces d'erreur et des touches Entrée avec un clavier à composition ; examiner séparément le CLS de `/formation/parcours` si une optimisation est autorisée.
+- Production : NO-GO ; aucune dépense, migration, modification des paiements ou des agents métier.

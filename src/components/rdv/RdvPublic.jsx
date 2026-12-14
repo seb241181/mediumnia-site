@@ -757,9 +757,18 @@ function RequestForm({ service, onSubmit, loading, error }) {
     message: '', preferredPeriod: '',
   })
   const [errors, setErrors] = useState({})
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const set = (k, v) => {
+    setForm(f => ({ ...f, [k]: v }))
+    if (errors[k] && !validate({ ...form, [k]: v })[k]) {
+      setErrors(previous => {
+        const next = { ...previous }
+        delete next[k]
+        return next
+      })
+    }
+  }
 
-  function validate() {
+  function validate(form) {
     const e = {}
     if (!form.firstName.trim()) e.firstName = 'Prénom requis'
     if (!form.lastName.trim())  e.lastName  = 'Nom requis'
@@ -773,7 +782,7 @@ function RequestForm({ service, onSubmit, loading, error }) {
 
   function handleSubmit(ev) {
     ev.preventDefault()
-    const errs = validate()
+    const errs = validate(form)
     if (Object.keys(errs).length) { setErrors(errs); return }
     onSubmit(form)
   }
@@ -783,7 +792,6 @@ function RequestForm({ service, onSubmit, loading, error }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <p className="sr-only" role="alert">{Object.keys(errors).length ? 'Veuillez corriger les champs signalés dans le formulaire.' : ''}</p>
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-sm text-red-800">{error}</div>
       )}
@@ -858,6 +866,7 @@ function RequestForm({ service, onSubmit, loading, error }) {
       <p className="font-georgia text-[10px] text-mist/60 text-center leading-relaxed">
         Vos données sont utilisées pour gérer votre rendez-vous et peuvent être traitées par les prestataires techniques nécessaires au service. Consultez notre <a href="/confidentialite" className="text-gold hover:underline">politique de confidentialité</a>.
       </p>
+      <p className="sr-only" role="alert">{Object.values(errors).join('. ')}</p>
     </form>
   )
 }

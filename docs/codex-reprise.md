@@ -349,6 +349,8 @@ Ne pas reutiliser les credentials ni relancer une transaction Sandbox reelle.
 
 ## Modern Web Guidance — Phase II (14 décembre 2026)
 
+Mise à jour finale. Reproduction sur les deux premières versions du défaut Entrée avec nativeEvent.isComposing et code 13, puis correction dans les deux PR. Site 1 380/1 380 et app 51/51, compilations réussies. Chrome local isolé à 390 px, 10 libellés, 7 erreurs associées puis 0 après correction, zéro initial conservé et une seule action sur quatre événements clavier simulés. Safari iPhone et VoiceOver restent à vérifier.
+
 - Projet : `mediumnia-site` PR #283 (`codex/modern-web-rdv-ime`) et `mediumnia-app` PR #12 (`codex/modern-web-app-ime`), toutes deux en brouillon. Bases `main` vérifiées : site `1b57e425`, app `36e75c09`. Aucune fusion ni publication Production.
 - Objectif : corriger l'accessibilité du formulaire RDV à domicile et empêcher les soumissions par Entrée pendant la composition de caractères dans les chats et la connexion, sans changer la logique métier.
 - Terminé : plugin Modern Web Guidance 1.0.4 toujours installé et indiqué actif par `codex plugin list` ; télémétrie désactivée. Son injection automatique après redémarrage de l'application Codex n'a pas été observée ; dans cette session, le guide a été lu depuis l'installation globale et son CLI a fonctionné. Site : 1 379/1 379 tests PASS avec pretest, build et vérification bundle PASS. App : 50/50 tests PASS avec build. Scripts de préparation du site : 28 fichiers réécrits et 5 sorties générées, tous exclus de la PR.

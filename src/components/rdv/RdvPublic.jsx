@@ -783,8 +783,9 @@ function RequestForm({ service, onSubmit, loading, error }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <p className="sr-only" role="alert">{Object.keys(errors).length ? 'Veuillez corriger les champs signalés dans le formulaire.' : ''}</p>
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-sm text-red-800">{error}</div>
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-sm text-red-800">{error}</div>
       )}
       {service && (
         <div className="rounded-xl border border-gold/20 bg-gold/5 px-4 py-3">
@@ -795,56 +796,56 @@ function RequestForm({ service, onSubmit, loading, error }) {
       )}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className={lbl}>Prénom <span className="text-gold">*</span></label>
-          <input type="text" value={form.firstName} onChange={e => set('firstName', e.target.value)} className={inp} placeholder="Marie" />
-          {errors.firstName && <p className="font-georgia text-xs text-red-500 mt-1">{errors.firstName}</p>}
+          <label htmlFor="request-first-name" className={lbl}>Prénom <span className="text-gold">*</span></label>
+          <input id="request-first-name" type="text" autoComplete="given-name" aria-invalid={!!errors.firstName} aria-describedby={errors.firstName ? 'request-first-name-error' : undefined} value={form.firstName} onChange={e => set('firstName', e.target.value)} className={inp} placeholder="Marie" />
+          {errors.firstName && <p id="request-first-name-error" className="font-georgia text-xs text-red-500 mt-1">{errors.firstName}</p>}
         </div>
         <div>
-          <label className={lbl}>Nom <span className="text-gold">*</span></label>
-          <input type="text" value={form.lastName} onChange={e => set('lastName', e.target.value)} className={inp} placeholder="Dupont" />
-          {errors.lastName && <p className="font-georgia text-xs text-red-500 mt-1">{errors.lastName}</p>}
+          <label htmlFor="request-last-name" className={lbl}>Nom <span className="text-gold">*</span></label>
+          <input id="request-last-name" type="text" autoComplete="family-name" aria-invalid={!!errors.lastName} aria-describedby={errors.lastName ? 'request-last-name-error' : undefined} value={form.lastName} onChange={e => set('lastName', e.target.value)} className={inp} placeholder="Dupont" />
+          {errors.lastName && <p id="request-last-name-error" className="font-georgia text-xs text-red-500 mt-1">{errors.lastName}</p>}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className={lbl}>Email <span className="text-gold">*</span></label>
-          <input type="email" value={form.email} onChange={e => set('email', e.target.value)} className={inp} placeholder="vous@exemple.fr" />
-          {errors.email && <p className="font-georgia text-xs text-red-500 mt-1">{errors.email}</p>}
+          <label htmlFor="request-email" className={lbl}>Email <span className="text-gold">*</span></label>
+          <input id="request-email" type="email" autoComplete="email" inputMode="email" aria-invalid={!!errors.email} aria-describedby={errors.email ? 'request-email-error' : undefined} value={form.email} onChange={e => set('email', e.target.value)} className={inp} placeholder="vous@exemple.fr" />
+          {errors.email && <p id="request-email-error" className="font-georgia text-xs text-red-500 mt-1">{errors.email}</p>}
         </div>
         <div>
-          <label className={lbl}>Téléphone <span className="text-gold">*</span></label>
-          <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} className={inp} placeholder="06 12 34 56 78" />
-          {errors.phone && <p className="font-georgia text-xs text-red-500 mt-1">{errors.phone}</p>}
+          <label htmlFor="request-phone" className={lbl}>Téléphone <span className="text-gold">*</span></label>
+          <input id="request-phone" type="tel" autoComplete="tel" inputMode="tel" aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'request-phone-error' : undefined} value={form.phone} onChange={e => set('phone', e.target.value)} className={inp} placeholder="06 12 34 56 78" />
+          {errors.phone && <p id="request-phone-error" className="font-georgia text-xs text-red-500 mt-1">{errors.phone}</p>}
         </div>
       </div>
       <div>
-        <label className={lbl}>Adresse du lieu d'intervention <span className="text-gold">*</span></label>
-        <input type="text" value={form.addressLine1} onChange={e => set('addressLine1', e.target.value)} className={inp} placeholder="12 rue des Lilas" />
-        {errors.addressLine1 && <p className="font-georgia text-xs text-red-500 mt-1">{errors.addressLine1}</p>}
+        <label htmlFor="request-address-line1" className={lbl}>Adresse du lieu d'intervention <span className="text-gold">*</span></label>
+        <input id="request-address-line1" type="text" autoComplete="address-line1" aria-invalid={!!errors.addressLine1} aria-describedby={errors.addressLine1 ? 'request-address-line1-error' : undefined} value={form.addressLine1} onChange={e => set('addressLine1', e.target.value)} className={inp} placeholder="12 rue des Lilas" />
+        {errors.addressLine1 && <p id="request-address-line1-error" className="font-georgia text-xs text-red-500 mt-1">{errors.addressLine1}</p>}
       </div>
       <div>
-        <label className={lbl}>Complément d'adresse <span className="text-mist font-georgia text-[10px] normal-case tracking-normal">(facultatif)</span></label>
-        <input type="text" value={form.addressLine2} onChange={e => set('addressLine2', e.target.value)} className={inp} placeholder="Appartement, bâtiment…" />
+        <label htmlFor="request-address-line2" className={lbl}>Complément d'adresse <span className="text-mist font-georgia text-[10px] normal-case tracking-normal">(facultatif)</span></label>
+        <input id="request-address-line2" type="text" autoComplete="address-line2" value={form.addressLine2} onChange={e => set('addressLine2', e.target.value)} className={inp} placeholder="Appartement, bâtiment…" />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className={lbl}>Code postal <span className="text-gold">*</span></label>
-          <input type="text" value={form.postalCode} onChange={e => set('postalCode', e.target.value)} className={inp} placeholder="59000" />
-          {errors.postalCode && <p className="font-georgia text-xs text-red-500 mt-1">{errors.postalCode}</p>}
+          <label htmlFor="request-postal-code" className={lbl}>Code postal <span className="text-gold">*</span></label>
+          <input id="request-postal-code" type="text" autoComplete="postal-code" inputMode="numeric" aria-invalid={!!errors.postalCode} aria-describedby={errors.postalCode ? 'request-postal-code-error' : undefined} value={form.postalCode} onChange={e => set('postalCode', e.target.value)} className={inp} placeholder="59000" />
+          {errors.postalCode && <p id="request-postal-code-error" className="font-georgia text-xs text-red-500 mt-1">{errors.postalCode}</p>}
         </div>
         <div>
-          <label className={lbl}>Ville <span className="text-gold">*</span></label>
-          <input type="text" value={form.city} onChange={e => set('city', e.target.value)} className={inp} placeholder="Lille" />
-          {errors.city && <p className="font-georgia text-xs text-red-500 mt-1">{errors.city}</p>}
+          <label htmlFor="request-city" className={lbl}>Ville <span className="text-gold">*</span></label>
+          <input id="request-city" type="text" autoComplete="address-level2" aria-invalid={!!errors.city} aria-describedby={errors.city ? 'request-city-error' : undefined} value={form.city} onChange={e => set('city', e.target.value)} className={inp} placeholder="Lille" />
+          {errors.city && <p id="request-city-error" className="font-georgia text-xs text-red-500 mt-1">{errors.city}</p>}
         </div>
       </div>
       <div>
-        <label className={lbl}>Préférence de période <span className="text-mist font-georgia text-[10px] normal-case tracking-normal">(facultatif)</span></label>
-        <input type="text" value={form.preferredPeriod} onChange={e => set('preferredPeriod', e.target.value)} className={inp} placeholder="En fin de journée de préférence, plutôt en semaine…" />
+        <label htmlFor="request-preferred-period" className={lbl}>Préférence de période <span className="text-mist font-georgia text-[10px] normal-case tracking-normal">(facultatif)</span></label>
+        <input id="request-preferred-period" type="text" value={form.preferredPeriod} onChange={e => set('preferredPeriod', e.target.value)} className={inp} placeholder="En fin de journée de préférence, plutôt en semaine…" />
       </div>
       <div>
-        <label className={lbl}>Description de la situation <span className="text-mist font-georgia text-[10px] normal-case tracking-normal">(facultatif)</span></label>
-        <textarea rows={3} value={form.message} onChange={e => set('message', e.target.value)} className={inp} placeholder="Décrivez brièvement le contexte ou vos ressentis concernant le lieu…" />
+        <label htmlFor="request-message" className={lbl}>Description de la situation <span className="text-mist font-georgia text-[10px] normal-case tracking-normal">(facultatif)</span></label>
+        <textarea id="request-message" rows={3} value={form.message} onChange={e => set('message', e.target.value)} className={inp} placeholder="Décrivez brièvement le contexte ou vos ressentis concernant le lieu…" />
       </div>
       <button
         type="submit"

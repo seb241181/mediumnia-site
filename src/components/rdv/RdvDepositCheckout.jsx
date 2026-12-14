@@ -72,6 +72,12 @@ export default function RdvDepositCheckout({
   const cardContainerRef = useRef(null)
   const [config, setConfig] = useState(null)
   const [checking,setChecking] = useState(false)
+  // Les callbacks du SDK peuvent se suivre avant le prochain rendu React.
+  const paymentLocked = useRef(false)
+  function lockPayment(locked) {
+    paymentLocked.current = locked
+    setChecking(locked)
+  }
   const [notice, setNotice] = useState('')
   const [holdUntil, setHoldUntil] = useState(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
@@ -135,7 +141,7 @@ export default function RdvDepositCheckout({
     const normalized = fullPaymentRequired
       ? 'full_payment'
       : nextChoice === 'full_payment' && fullOnlineAllowed ? 'full_payment' : 'arrhes'
-    if (normalized === paymentChoice) return
+    if (paymentLocked.current || normalized === paymentChoice) return
     choiceRef.current = normalized
     setPaymentChoice(normalized)
     renewCheckoutId()
@@ -179,6 +185,7 @@ export default function RdvDepositCheckout({
 
     let approvedContext
     const createOrder = async () => {
+      if (paymentLocked.current) throw new Error('paypal_capture_uncertain')
       const id = checkoutIdRef.current
       const active = () => !disposed && choiceRef.current === paymentChoice && checkoutIdRef.current === id
       assertCurrentCheckout(active)
@@ -232,6 +239,7 @@ export default function RdvDepositCheckout({
       for (let attempt = 0; attempt < attempts; attempt += 1) {
         if (disposed) return false
         await new Promise(resolve => setTimeout(resolve, delayMs))
+        if (disposed || id !== checkoutIdRef.current) return false
         const response = await fetch(`/api/rdv-config?rdvDepositAction=status&checkout_id=${encodeURIComponent(id)}`).catch(() => null)
         const status = await response?.json().catch(() => ({})) || {}
         if (!disposed && response?.ok && status.bookingId) {
@@ -249,6 +257,13 @@ export default function RdvDepositCheckout({
       return false
     }
 
+    async function verifyOnly(id, code) {
+      setNotice(paymentMessage('paypal_capture_uncertain'))
+      if (await pollStatus(id) || disposed || id !== checkoutIdRef.current) return
+      setNotice(paymentMessage(code || 'paypal_capture_uncertain'))
+      void pollStatus(id, 24, 30_000)
+    }
+
     async function mountButtons() {
       if (disposed || !window.paypal || !container) return
       paypalContainers.forEach(element => { element.innerHTML = '' })
@@ -256,10 +271,10 @@ export default function RdvDepositCheckout({
         const buttonCallbacks = {
           createOrder,
           onApprove: async (data, actions) => {
-            if (approvedContext?.orderId !== data.orderID || !approvedContext.active()) return
+            if (paymentLocked.current || approvedContext?.orderId !== data.orderID || !approvedContext.active()) return
             const context = approvedContext
             setNotice('')
-            setChecking(true)
+            lockPayment(true)
             let result
             try {
               const response = await fetch('/api/rdv-config?rdvDepositAction=capture', {
@@ -281,37 +296,38 @@ export default function RdvDepositCheckout({
             }
             // Carte refusée : PayPal rouvre sa fenêtre pour choisir un autre moyen.
             if (context.active() && result.error === 'paypal_instrument_declined' && result.restartable && typeof actions?.restart === 'function') {
-              setChecking(false)
+              lockPayment(false)
               reportClientEvent('paypal_restart')
               setNotice(paymentMessage(result.error))
               return actions.restart()
             }
             const refused = ['paypal_order_voided','paypal_capture_declined','paypal_transaction_refused','paypal_instrument_declined'].includes(result.error)
             if (!refused) {
-              setNotice(paymentMessage('paypal_capture_uncertain'))
-              if (await pollStatus(context.id)) return
-              // Issue inconnue : le statut ne modifie jamais le paiement. On attend
-              // une éventuelle finalisation par l'opérateur sans relancer la capture.
-              if (!context.active()) return
-              setNotice(paymentMessage(result.error || 'paypal_capture_uncertain'))
-              void pollStatus(context.id, 24, 30_000)
+              await verifyOnly(context.id, result.error)
               return
             }
-            setChecking(false)
+            lockPayment(false)
             renewCheckoutId()
             setNotice(paymentMessage(result.error || 'paypal_capture_uncertain'))
           },
           onCancel: () => {
-            if (disposed || choiceRef.current !== paymentChoice) return
+            if (disposed || paymentLocked.current || choiceRef.current !== paymentChoice) return
             emitOnce('rdv_funnel_paypal_cancel')
             reportClientEvent('paypal_cancelled')
             setNotice('Fenêtre PayPal fermée. Votre rendez-vous n’est pas confirmé. En cas de doute, contactez le secrétariat avant tout nouveau règlement.')
           },
           onError: error => {
-            if (disposed || choiceRef.current !== paymentChoice || ['already_converted', 'checkout_context_changed'].includes(error?.message)) return
+            if (disposed || paymentLocked.current || choiceRef.current !== paymentChoice || ['already_converted', 'checkout_context_changed'].includes(error?.message)) return
             emitOnce('rdv_funnel_paypal_error')
             // Les refus du serveur sont déjà journalisés côté serveur.
             if (!SERVER_CODES.has(error?.message)) reportClientEvent('paypal_onerror')
+            // Une erreur du SDK ne prouve pas un refus. Seule la préparation
+            // refusée par le serveur avant toute commande permet de continuer.
+            if (approvedContext?.active() || !SERVER_CODES.has(error?.message)) {
+              lockPayment(true)
+              void verifyOnly(checkoutIdRef.current, 'paypal_capture_uncertain')
+              return
+            }
             if (error?.message === 'rate_limit_exceeded') {
               const wait = error.retryAfterSeconds >= 86400 ? '24 heures' : 'une heure'
               setNotice(`La limite de tentatives est atteinte. Délai : ${wait}. Pour réserver plus tôt, contactez MediumIA ci-dessous.`)

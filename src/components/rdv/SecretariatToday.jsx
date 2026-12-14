@@ -106,7 +106,7 @@ function TodoRow({ item, onGo }) {
         {item.kind === 'request' && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Répondre</button>}
         {(item.kind === 'payment_review' || item.kind === 'bank_review') && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Vérifier</button>}
         {item.kind === 'email_question' && <button type="button" className={btnMain} onClick={() => onGo('email')}>Ouvrir</button>}
-        {['unfinished_payment','payment_review','bank_review'].includes(item.kind) && <FollowupSms key={item.id || item.title} phone={item.phone} kind={item.kind} />}
+        {item.kind === 'unfinished_payment' && item.phone && <FollowupSms key={item.id || item.title} phone={item.phone} kind={item.kind} />}
         {item.kind === 'review' && <a href="/avis/moderation" className={btnMain}>Valider</a>}
       </div>
     </li>
@@ -236,7 +236,7 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
             </div>
             <p className={`mt-3 rounded-xl px-3 py-2 font-georgia text-sm ${paymentsOk ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>
               Paiements en ligne : {online.paid} réussi{online.paid > 1 ? 's' : ''}
-              {' · '}{online.left_without_paying} client{online.left_without_paying > 1 ? 's' : ''} parti{online.left_without_paying > 1 ? 's' : ''} sans payer (rien prélevé)
+              {' · '}{online.left_without_paying} client{online.left_without_paying > 1 ? 's' : ''} sans confirmation enregistrée (paiement à vérifier)
               {online.card_declined ? ` · ${online.card_declined} carte${online.card_declined > 1 ? 's' : ''} refusée${online.card_declined > 1 ? 's' : ''} par la banque` : ''}
               {' · '}{paymentsOk ? 'aucune erreur technique.' : `${online.technical_errors} erreur${online.technical_errors > 1 ? 's' : ''} technique${online.technical_errors > 1 ? 's' : ''}, la dernière ${when(online.last_technical_error_at)}.`}
             </p>

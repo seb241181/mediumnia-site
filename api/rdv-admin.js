@@ -1,4 +1,4 @@
-import { getIncompleteReservations } from '../lib/rdvIncompleteReservations.js'
+import { getIncompleteReservations, setIncompleteFollowup } from '../lib/rdvIncompleteReservations.js'
 import { getBookingBalances, getDayPayments } from '../lib/rdvDayPayments.js'
 import { getManualPaymentBookings } from '../lib/rdvManualPaymentsAdmin.js'
 import { handleBankBookingAdmin } from '../lib/rdvBankBooking.js'
@@ -1010,6 +1010,10 @@ export default async function handler(req, res) {
       return res.status(result.status).json(result.body)
     }
     case 'incomplete-reservations': {
+      if (req.method === 'PUT') {
+        const result = await setIncompleteFollowup({supabase,userId,practitionerId:req.query.practitioner_id,input:req.body || {}})
+        return res.status(result.status).json(result.body)
+      }
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await getIncompleteReservations({ supabase, userId, practitionerId: String(req.query.practitioner_id || '') })
       return res.status(result.status).json(result.body)

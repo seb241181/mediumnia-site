@@ -1514,9 +1514,6 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   <button onClick={() => setStep(2)} className="font-georgia text-xs text-mist hover:text-deep">← Coordonnées</button>
                   <h2 className="font-georgia font-medium text-xl">Paiement</h2>
                 </div>
-                <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-                  <strong>Votre rendez-vous n’est pas encore confirmé.</strong> Terminez le paiement et attendez la page de confirmation. Si vous avez été débité(e) mais ne voyez pas cette confirmation, ne payez pas à nouveau : contactez le secrétariat.
-                </div>
                 <RdvDepositCheckout
                   practitionerSlug={slug}
                   service={service}

@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "codex/rdv-inacheves": false } },
   "rewrites": [
     {
       "source": "/commencer",

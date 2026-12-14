@@ -346,3 +346,14 @@ Ne pas reutiliser les credentials ni relancer une transaction Sandbox reelle.
 - Un compteur agrégé ne permet pas d’attribuer les appels à une personne ni de prouver la cause du premier échec. Contrôler les étapes et codes anonymisés lors d’une prochaine occurrence.
 - Revue PR #224 : le partage est désormais limité à la paire identifiant de checkout / choix de paiement. Une réponse obsolète ne met pas à jour le formulaire et une approbation obsolète ne déclenche pas de capture. Les délais de sécurité restent partagés entre les choix.
 
+
+## 14 décembre 2026 — Réservations non finalisées, recette TEST
+
+Branche codex/rdv-inacheves. Migration 20261214170445_rdv_incomplete_followup appliquée une seule fois sur TEST. Version locale alignée sur le registre. Aucun envoi ni changement de Production.
+- RLS active sur les deux tables, anon/authenticated sans droits, service_role en lecture seule sur l'activation. FOR SHARE incompatible retiré, contrôle répété lors de la prise en charge.
+- 10 tests ciblés réussis. Build et 1384 tests précédents acquis. Chrome isolé, fermeture complète après commande simulée, avertissement visible, zéro capture. Fermeture, refus et réseau simulés à 390 et 1440 px.
+- Cinq états relus en SQL après commit. Test de capture tardive fictive, virement et réservation manuelle sans autorisation d'envoi. Deux sessions simultanées avec verrou constaté via pg_blocking_pids, un seul droit d'envoi. Tâches retirées et données QA supprimées, 24 tentatives et 24 paiements avant et après. Zéro activation.
+- Hermès en lecture seule via le bilan existant du propriétaire, incomplete_report.new_24h, upcoming_48h et review (identifiants). null si lecture indisponible. Aucun droit direct supplémentaire. Les 12 contacts restent à pointer manuellement dans Secrétariat > Demandes > Réservations non finalisées.
+- Preview protégée statique, sans connexion externe, données fictives en mémoire. https://mediumia-agenda-test-r0ga7xn66-seguins-projects-a1d4673f.vercel.app
+- Reste à valider séparément : parcours authentifié PostgREST et fréquence avant toute activation. Cron quotidien 07:00 UTC, dix candidats prioritaires par praticien, seuls les ordres VOIDED strictement vérifiés sont admissibles. Pas de garantie pour les créneaux proches. Aucun envoi rétroactif.
+- Retour arrière : laisser RDV_INCOMPLETE_NOTICE_ENABLED désactivé et la table d'activation vide. Retirer la Preview ou revenir au commit applicatif antérieur, conserver l'historique et la migration additive. Ne jamais réémettre les avis claimed/review. Production NO-GO.

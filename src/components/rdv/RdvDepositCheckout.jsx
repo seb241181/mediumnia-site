@@ -20,16 +20,16 @@ function paymentMessage(code) {
     google_calendar_unavailable: 'Impossible de confirmer le créneau avec Google Agenda pour le moment.',
     paypal_not_configured: 'Le paiement sécurisé est momentanément indisponible.',
     paypal_auth_failed: 'Le paiement sécurisé est momentanément indisponible.',
-    paypal_create_order_failed: 'PayPal n’a pas pu préparer le paiement. Patientez au moins 15 secondes, puis réessayez une fois. Si le problème persiste, contactez MediumIA ci-dessous.',
-    paypal_create_order_in_progress: 'Le paiement est déjà en cours de préparation. Réessayez dans quelques instants.',
+    paypal_create_order_failed: 'Préparation interrompue. Vérifiez le règlement avec le secrétariat.',
+    paypal_create_order_in_progress: 'Préparation en cours. Attendez la réponse de PayPal.',
     paypal_capture_failed: 'Nous vérifions votre paiement auprès de PayPal. Ne repayez pas : vous recevrez un e-mail de confirmation dès qu’il est validé.',
-    paypal_capture_uncertain: 'L’issue de votre paiement nécessite une vérification. Ne repayez pas : votre créneau reste protégé. Contactez l’assistance si vous ne recevez pas de confirmation.',
-    paypal_instrument_declined: 'PayPal a refusé ce moyen de paiement : rien n’a été prélevé. Choisissez une autre carte ou un autre moyen de paiement dans la fenêtre PayPal.',
-    paypal_transaction_refused: 'Le paiement n’a pas abouti et rien n’a été prélevé. Vous pouvez réessayer, avec un autre moyen de paiement si besoin.',
-    paypal_capture_declined: 'Le paiement n’a pas abouti et rien n’a été prélevé. Vous pouvez réessayer, avec un autre moyen de paiement si besoin.',
-    paypal_order_voided: 'Le paiement n’a pas abouti et rien n’a été prélevé. Vous pouvez réessayer.',
+    paypal_capture_uncertain: 'Paiement à vérifier. Ne repayez pas et contactez le secrétariat.',
+    paypal_instrument_declined: 'PayPal a refusé ce moyen de paiement.',
+    paypal_transaction_refused: 'PayPal a refusé la transaction.',
+    paypal_capture_declined: 'PayPal a refusé le règlement.',
+    paypal_order_voided: 'La commande PayPal a été annulée.',
     payment_received_pending: 'Votre paiement est bien reçu. La confirmation de votre rendez-vous est en cours : ne repayez pas, vous la recevrez par e-mail.',
-    checkout_expired: 'Votre précédente tentative a expiré et rien n’a été prélevé. Cliquez de nouveau sur le bouton PayPal.',
+    checkout_expired: 'Le délai de réservation est écoulé. Vérifiez tout règlement avec le secrétariat.',
     slot_held: 'Ce créneau est en cours de réservation par une autre personne. Choisissez un autre horaire ou réessayez dans quelques minutes.',
     paid_slot_reconciliation_required: 'Le paiement a été reçu mais le créneau nécessite une vérification. Ne repayez pas. Sébastien sera prévenu.',
     full_payment_video_only: 'Le règlement de la totalité en ligne n’est pas encore disponible pour ce rendez-vous : vous pouvez réserver avec les arrhes.',
@@ -38,10 +38,10 @@ function paymentMessage(code) {
     balance_requires_full_payment: 'À moins de 48 heures du rendez-vous, le règlement intégral est requis pour une visioconférence.',
     offer_expired: 'Ce lien personnel a expiré. Demandez un nouveau lien à Sébastien.',
     offer_used: 'Ce créneau a déjà été réservé avec ce lien.',
-    offer_cancelled: 'Ce lien personnel a été annulé : aucun paiement n’a été pris.',
+    offer_cancelled: 'Ce lien personnel a été annulé.',
     offer_invalid: 'Ce lien personnel n’est pas valable.',
   }
-  return messages[code] || 'Le paiement ne peut pas être préparé pour le moment. Réessayez dans quelques instants.'
+  return messages[code] || 'Vérification nécessaire. Contactez le secrétariat avant tout nouveau paiement.'
 }
 
 // Codes renvoyés par le serveur (déjà journalisés là-bas).
@@ -71,6 +71,7 @@ export default function RdvDepositCheckout({
   const payLaterContainerRef = useRef(null)
   const cardContainerRef = useRef(null)
   const [config, setConfig] = useState(null)
+  const [checking,setChecking] = useState(false)
   const [notice, setNotice] = useState('')
   const [holdUntil, setHoldUntil] = useState(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
@@ -233,7 +234,7 @@ export default function RdvDepositCheckout({
         await new Promise(resolve => setTimeout(resolve, delayMs))
         const response = await fetch(`/api/rdv-config?rdvDepositAction=status&checkout_id=${encodeURIComponent(id)}`).catch(() => null)
         const status = await response?.json().catch(() => ({})) || {}
-        if (status.bookingId) {
+        if (!disposed && response?.ok && status.bookingId) {
           onComplete?.({
             status: 'COMPLETED',
             bookingId: status.bookingId,
@@ -258,6 +259,7 @@ export default function RdvDepositCheckout({
             if (approvedContext?.orderId !== data.orderID || !approvedContext.active()) return
             const context = approvedContext
             setNotice('')
+            setChecking(true)
             let result
             try {
               const response = await fetch('/api/rdv-config?rdvDepositAction=capture', {
@@ -265,41 +267,45 @@ export default function RdvDepositCheckout({
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ orderId: data.orderID }),
               })
-              result = await response.json().catch(() => ({}))
+              result = await response.json().catch(() => null)
+              if (!result || (response.status !== 402 && (!response.ok || result.error && result.status !== 'CAPTURED_PENDING_RECONCILIATION'))) result = {status:'CAPTURE_UNCERTAIN'}
             } catch {
               // Réponse perdue : le paiement a peut-être abouti, on vérifie sans repayer.
               reportClientEvent('capture_network_error')
               result = { status: 'CAPTURE_UNCERTAIN', error: 'paypal_capture_uncertain' }
             }
-            if (result.status === 'COMPLETED') {
+            if (!context.active()) return
+            if (result.status === 'COMPLETED' && result.bookingId) {
               onComplete?.(result)
               return
             }
             // Carte refusée : PayPal rouvre sa fenêtre pour choisir un autre moyen.
-            if (context.active() && result.restartable && typeof actions?.restart === 'function') {
+            if (context.active() && result.error === 'paypal_instrument_declined' && result.restartable && typeof actions?.restart === 'function') {
+              setChecking(false)
               reportClientEvent('paypal_restart')
               setNotice(paymentMessage(result.error))
               return actions.restart()
             }
-            if (['CAPTURE_IN_PROGRESS', 'CAPTURED_PENDING_RECONCILIATION', 'CAPTURE_UNCERTAIN'].includes(result.status)) {
+            const refused = ['paypal_order_voided','paypal_capture_declined','paypal_transaction_refused','paypal_instrument_declined'].includes(result.error)
+            if (!refused) {
+              setNotice(paymentMessage('paypal_capture_uncertain'))
               if (await pollStatus(context.id)) return
               // Issue inconnue : le statut ne modifie jamais le paiement. On attend
               // une éventuelle finalisation par l'opérateur sans relancer la capture.
+              if (!context.active()) return
               setNotice(paymentMessage(result.error || 'paypal_capture_uncertain'))
               void pollStatus(context.id, 24, 30_000)
               return
             }
-            // Refus définitif sans prélèvement : la prochaine tentative repart à zéro.
-            if (!context.active()) return
-            if (['checkout_expired', 'paypal_order_voided', 'paypal_capture_declined', 'paypal_transaction_refused', 'paypal_instrument_declined', 'paypal_auth_failed'].includes(result.error)) renewCheckoutId()
+            setChecking(false)
+            renewCheckoutId()
             setNotice(paymentMessage(result.error || 'paypal_capture_uncertain'))
           },
           onCancel: () => {
+            if (disposed || choiceRef.current !== paymentChoice) return
             emitOnce('rdv_funnel_paypal_cancel')
             reportClientEvent('paypal_cancelled')
-            setNotice(paymentChoice === 'full_payment'
-              ? 'Paiement annulé. Votre rendez-vous n’est pas confirmé tant que le règlement intégral n’est pas effectué.'
-              : 'Paiement annulé. Votre rendez-vous n’est pas confirmé tant que les arrhes ne sont pas réglées.')
+            setNotice('Fenêtre PayPal fermée. Votre rendez-vous n’est pas confirmé. En cas de doute, contactez le secrétariat avant tout nouveau règlement.')
           },
           onError: error => {
             if (disposed || choiceRef.current !== paymentChoice || ['already_converted', 'checkout_context_changed'].includes(error?.message)) return
@@ -308,7 +314,7 @@ export default function RdvDepositCheckout({
             if (!SERVER_CODES.has(error?.message)) reportClientEvent('paypal_onerror')
             if (error?.message === 'rate_limit_exceeded') {
               const wait = error.retryAfterSeconds >= 86400 ? '24 heures' : 'une heure'
-              setNotice(`La limite de tentatives est atteinte. Réessayez dans ${wait}. Pour réserver plus tôt, contactez MediumIA ci-dessous.`)
+              setNotice(`La limite de tentatives est atteinte. Délai : ${wait}. Pour réserver plus tôt, contactez MediumIA ci-dessous.`)
             } else {
               setNotice(paymentMessage(error?.message || 'paypal_capture_uncertain'))
             }
@@ -385,8 +391,12 @@ export default function RdvDepositCheckout({
 
   return (
     <div className="space-y-5">
+      <div role="status" className="rounded-xl border border-amber-400 bg-amber-50 p-4 text-amber-950">
+        <strong>Votre rendez-vous n’est pas encore confirmé.</strong>
+        <p>Ne vous déplacez pas sans confirmation de MediumIA. Si PayPal se ferme ou si la connexion est interrompue, ne payez pas une seconde fois. Contactez le secrétariat pour vérifier votre dossier.</p>
+      </div>
       {fullOnlineAllowed && (
-        <fieldset className="min-w-0 space-y-3 rounded-2xl border border-gold/30 bg-white/70 p-3 sm:p-5">
+        <fieldset disabled={checking} className="min-w-0 space-y-3 rounded-2xl border border-gold/30 bg-white/70 p-3 sm:p-5">
           <legend className="px-2 font-georgia text-base font-semibold text-deep">Choisissez le montant à régler</legend>
           {fullPaymentRequired && (
             <p className="rounded-xl border border-gold/30 bg-gold/10 px-3 py-2 font-georgia text-xs leading-relaxed text-deep">
@@ -409,7 +419,7 @@ export default function RdvDepositCheckout({
           </label>
         </fieldset>
       )}
-      <div className="flex justify-end">
+      <div className={checking ? "hidden" : "flex justify-end"}>
         <GiftCardRedeem
           compact
           practitionerSlug={practitionerSlug}
@@ -437,7 +447,7 @@ export default function RdvDepositCheckout({
 
       <div className="rounded-2xl border border-gold/20 bg-white/70 p-5 space-y-4">
         <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-gold/20 bg-gold/5 p-3">
-          <input type="checkbox" checked={termsAccepted} onChange={event => setTermsAccepted(event.target.checked)} className="mt-0.5 h-6 w-6 min-h-6 min-w-6 shrink-0 cursor-pointer accent-gold" />
+          <input type="checkbox" disabled={checking} checked={termsAccepted} onChange={event => setTermsAccepted(event.target.checked)} className="mt-0.5 h-6 w-6 min-h-6 min-w-6 shrink-0 cursor-pointer accent-gold" />
           <span className="font-georgia text-sm leading-relaxed text-mist">
             J’ai lu et j’accepte les{' '}
             <a href="/conditions-rdv" target="_blank" rel="noopener noreferrer"
@@ -458,7 +468,7 @@ export default function RdvDepositCheckout({
           </span>
         </label>
         <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-gold/20 bg-gold/5 p-3">
-          <input type="checkbox" checked={earlyPerformance} onChange={event => setEarlyPerformance(event.target.checked)} className="mt-0.5 h-6 w-6 min-h-6 min-w-6 shrink-0 cursor-pointer accent-gold" />
+          <input type="checkbox" disabled={checking} checked={earlyPerformance} onChange={event => setEarlyPerformance(event.target.checked)} className="mt-0.5 h-6 w-6 min-h-6 min-w-6 shrink-0 cursor-pointer accent-gold" />
           <span className="font-georgia text-sm leading-relaxed text-mist">
             Je souhaite que mon rendez-vous ait lieu à la date choisie, même si elle tombe pendant le délai légal de rétractation de 14 jours. Mes droits légaux restent applicables.
             <span className="mt-1 block text-xs text-mist/80">Pourquoi cette case ? Après une réservation en ligne, la loi vous donne 14 jours pour changer d’avis. Sans votre accord, une séance ne pourrait pas avoir lieu avant la fin de ce délai.</span>
@@ -504,7 +514,7 @@ export default function RdvDepositCheckout({
           </p>
         )}
         {holdUntil && <p className="font-georgia text-xs text-mist mb-3">Créneau protégé jusqu’à {new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(holdUntil))}.</p>}
-        {notice && <p className="font-georgia text-sm text-red-800 bg-red-50 rounded-xl px-3 py-2 mb-3">{notice}</p>}
+        {notice && <p role="alert" className="font-georgia text-sm text-red-800 bg-red-50 rounded-xl px-3 py-2 mb-3">{notice}</p>}
         <details className="group mb-4 rounded-xl border border-gold/20 bg-white/60">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-georgia text-sm font-semibold text-deep">
             <span>Une difficulté pour réserver ?</span>
@@ -519,7 +529,8 @@ export default function RdvDepositCheckout({
             Cochez les deux cases ci-dessus pour activer le paiement sécurisé et le virement bancaire.
           </p>
         )}
-        <div className="space-y-3">
+        {checking && <p role="status">Règlement en vérification. Ne payez pas à nouveau. Sans confirmation, ne vous déplacez pas.</p>}
+        <div hidden={checking} className="space-y-3">
           <div ref={containerRef}>{consentsReady && !config && !notice && <p className="font-georgia text-sm text-mist">Chargement du paiement sécurisé…</p>}</div>
           <div ref={payLaterContainerRef} />
           <BankTransferOption

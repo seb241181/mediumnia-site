@@ -41,11 +41,11 @@ export default function BankTransferOption({
           bank_min_4_days:'Cette date est trop proche pour recevoir un virement.',
           bank_request_rate_limited:'Trop de tentatives. Réessayez plus tard ou contactez MediumIA.',
           checkout_context_changed:'Ce formulaire a changé. Revenez au choix du créneau et recommencez.',
-        }[data.error]||'Le virement ne peut pas être préparé actuellement. Aucun montant n’a été prélevé.')
+        }[data.error]||'Le virement ne peut pas être préparé actuellement. Contactez le secrétariat avant tout règlement.')
         return
       }
       onBankPending?.(data)
-    } catch {setError('Connexion indisponible. Réessayez ; aucun montant n’a été prélevé.')}
+    } catch {setError('Connexion indisponible. Ne payez pas à nouveau. Contactez le secrétariat.')}
     finally {setBusy(false)}
   }
   return (

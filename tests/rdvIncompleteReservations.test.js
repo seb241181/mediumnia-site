@@ -25,3 +25,21 @@ test('no alert for converted, unexpired, cancelled or orderless attempts',()=>{
   const result=summarizeIncompleteReservations([{...hold,converted_booking_id:'booking'},{...hold,expires_at:'2026-12-11T00:00:00Z'},{...hold,status:'cancelled'},{...hold,paypal:[]}],[],now)
   assert.equal(result.rows.length,0)
 })
+
+test('Hermès: new and upcoming are separate, decisions and pending payments prevent contact',()=>{
+  const recent = {...hold,expires_at:'2026-12-10T11:00:00Z',starts_at:'2026-12-12T12:00:00Z'}
+  const summarize = (...rows)=>summarizeIncompleteReservations(rows,[],now)
+  assert.deepEqual(summarize(recent).report,{new_24h:['h1'],upcoming_48h:['h1'],review:[]})
+  for (const state of ['contacted','waiting','resolved','stop']) {
+    assert.equal(summarize({...recent,followup:{state,version:1}}).rows[0].contact_allowed,false)
+  }
+  for(const other of [{bank:{status:'pending'}},{paypal:{status:'capturing'}},{paypal:{status:'expired',capture_attempts:1}}]){
+    const result = summarize(recent,{...hold,id:'h2',...other})
+    assert.ok(result.rows.every(r=>!r.contact_allowed))
+    assert.deepEqual(result.report,{new_24h:[],upcoming_48h:[],review:['h2']})
+  }
+})
+test('same telephone in different formats and a confirmed booking suppress ordinary contact',()=>{
+  const result=summarizeIncompleteReservations([{...hold,customer_phone:'06 00 00 00 00'}],[{customer_phone:'+33600000000',status:'confirmed',created_at:hold.created_at}],now)
+  assert.equal(result.rows.length,0)
+})

@@ -88,7 +88,7 @@ class Volume:
                 t = i / n
                 self.boule(a.lerp(b, t), ra + (rb - ra) * t)
 
-    def construire(self, materiau, ratio=0.12, coll=None, jitter=0.0, graine=1, lisse=False):
+    def construire(self, materiau, ratio=0.12, coll=None, jitter=0.0, graine=1, lisse=False, teintes=None, proba=0.35):
         o = bpy.data.objects.new(self.nom + "_tmp", self.mb)
         bpy.context.scene.collection.objects.link(o)
         dg = bpy.context.evaluated_depsgraph_get()
@@ -121,6 +121,13 @@ class Volume:
         for p in res.data.polygons:
             p.use_smooth = lisse
         res.data.materials.append(materiau)
+        if teintes:  # facettes de plusieurs tons (cheveux, barbe) : look « taillé »
+            for m in teintes:
+                res.data.materials.append(m)
+            rnd = random.Random(graine + 99)
+            for p in res.data.polygons:
+                r = rnd.random()
+                p.material_index = 0 if r > proba else 1 + int(r / proba * len(teintes)) % len(teintes)
         return res
 
 

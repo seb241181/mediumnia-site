@@ -67,23 +67,26 @@ def construire(coll=None, graine=7):
     O["tete"] = tete = h.construire(M["peau"], 0.06, coll)
 
     # ---------------- yeux (posés sur la surface par lancer de rayon)
-    regard = V(0.16, -1, 0.18).normalized()  # regarde un peu vers le haut et vers son téléphone
+    regard = V(0.18, -1, 0.3).normalized()  # regarde un peu vers le haut et vers son téléphone
     for s, cote in ((1, "G"), (-1, "D")):
         p, n = surface(tete, t + V(0.046 * s, -0.5, 0.005))
         c = p + n * -0.006
-        bl = prim("uv", f"seb2_oeil_{cote}", M["blanc_oeil"], c, (0.03, 0.018, 0.026), coll=coll, seg=12, rings=8)
+        bl = prim("uv", f"seb2_oeil_{cote}", M["blanc_oeil"], c, (0.03, 0.018, 0.022), coll=coll, seg=12, rings=8)
         ir = prim("cyl", f"seb2_iris_{cote}", M["iris"], c + regard * 0.0172, coll=coll, v=10, r=0.0155, h=0.003)
         orienter(ir, regard)
         pu = prim("cyl", f"seb2_pupille_{cote}", M["pupille"], c + regard * 0.019, coll=coll, v=8, r=0.0075, h=0.002)
         orienter(pu, regard)
         prim("ico", f"seb2_reflet_{cote}", M["reflet"], c + regard * 0.0205 + V(0.006, 0, 0.007), coll=coll, r=0.0035, sub=1)
         # paupière supérieure (sourire = yeux légèrement plissés) + trait de cils
-        pl = prim("uv", f"seb2_paupiere_{cote}", M["peau"], c + V(0, -0.002, 0.017), (0.033, 0.02, 0.012),
+        pl = prim("uv", f"seb2_paupiere_{cote}", M["peau"], c + V(0, 0.0, 0.026), (0.033, 0.02, 0.011),
                   rot=(0.25, 0, 0.12 * s), coll=coll, seg=10, rings=6)
         cil = Volume(f"seb2_cils_{cote}", 0.003)
-        cil.capsule(c + V(-0.03 * s, -0.012, 0.009), c + V(0.003 * s, -0.019, 0.017), 0.0035)
-        cil.capsule(c + V(0.003 * s, -0.019, 0.017), c + V(0.031 * s, -0.012, 0.011), 0.0032)
+        cil.capsule(c + V(-0.03 * s, -0.01, 0.014), c + V(0.003 * s, -0.018, 0.024), 0.0035)
+        cil.capsule(c + V(0.003 * s, -0.018, 0.024), c + V(0.031 * s, -0.01, 0.017), 0.0032)
         cil.construire(M["sourcil"], 0.3, coll)
+        # joue qui remonte et plisse le bas de l'œil (vrai sourire)
+        prim("uv", f"seb2_plisse_{cote}", M["peau"], c + V(0.003 * s, -0.003, -0.025), (0.034, 0.02, 0.012),
+             rot=(-0.35, 0, -0.12 * s), coll=coll, seg=10, rings=6)
         # joue remontée sous l'œil (sourire)
         # sourcils épais, relevés (enthousiasme)
         sv = Volume(f"seb2_sourcil_{cote}", 0.004)
@@ -99,21 +102,24 @@ def construire(coll=None, graine=7):
 
     # ---------------- bouche : grand sourire ouvert
     pb, nb = surface(tete, t + V(0, -0.5, -0.082))
-    cb = pb + nb * 0.004
+    cb = pb + nb * 0.006
     cav = Volume("seb2_bouche", 0.003)
-    for i in range(9):  # croissant : les coins remontent
-        u = (i - 4) / 4
-        cav.boule(cb + V(0.05 * u, 0.008 * abs(u), 0.016 * u * u - 0.006), 0.02 - 0.008 * abs(u))
-    cav.construire(M["bouche"], 0.3, coll)
-    for i in range(7):  # rangée de dents du haut
-        u = (i - 3) / 3
-        prim("cube", f"seb2_dent_{i}", M["dents"], cb + V(0.034 * u, -0.008 + 0.007 * abs(u), 0.001 + 0.012 * u * u),
-             (0.0105, 0.006, 0.01), rot=(0, 0, 0.35 * u), coll=coll)
-    prim("uv", "seb2_langue", M["langue"], cb + V(0, -0.004, -0.009), (0.022, 0.012, 0.006), coll=coll, seg=10, rings=6)
+    for i in range(11):  # « D » : bord haut presque droit, bas arrondi, coins relevés
+        u = (i - 5) / 5
+        cav.boule(cb + V(0.066 * u, 0.016 * u * u, 0.008 + 0.022 * u * u), 0.01)
+        cav.boule(cb + V(0.054 * u, 0.01 * u * u, -0.02 * (1 - u * u) + 0.016 * u * u), 0.013)
+    cav.construire(mat("seb2_bouche_rouge", "#5a1218", 0.5), 0.3, coll)
+    dents = Volume("seb2_dents", 0.003)  # rangée de dents continue, en arc
+    for i in range(13):
+        u = (i - 6) / 6
+        dents.boule(cb + V(0.05 * u, -0.006 + 0.016 * u * u, 0.003 + 0.02 * u * u), 0.007)
+    dents.construire(M["dents"], 0.3, coll)
+    prim("uv", "seb2_langue", mat("seb2_langue_m", "#d8424e", 0.4), cb + V(0, -0.012, -0.014), (0.032, 0.014, 0.008),
+         coll=coll, seg=10, rings=6)
 
     # ---------------- barbe : couronne de volumes le long de la mâchoire, trou pour la bouche
     b = Volume("seb2_barbe", 0.007)
-    for a_deg in range(-96, 97, 12):
+    for a_deg in range(-84, 85, 12):
         a = math.radians(a_deg)
         dirh = V(math.sin(a), -math.cos(a), 0)
         zmax = -0.065 if abs(a_deg) < 40 else (-0.045 if abs(a_deg) < 70 else 0.0)
@@ -125,17 +131,19 @@ def construire(coll=None, graine=7):
             z -= 0.03
     b.ellipsoide(t + V(0, -0.07, -0.15), (0.065, 0.045, 0.035))     # barbe fournie sous le menton
     for s in (1, -1):                                                 # moustache
-        b.capsule(cb + V(0.004 * s, -0.006, 0.036), cb + V(0.058 * s, 0.002, 0.02), 0.011)
-    b.ellipsoide(cb + V(0, -0.02, -0.004), (0.062, 0.05, 0.03), negatif=True)  # ouverture de la bouche
+        b.capsule(cb + V(0.004 * s, -0.008, 0.04), cb + V(0.07 * s, 0.004, 0.036), 0.011)
+    b.ellipsoide(cb + V(0, -0.03, 0.002), (0.082, 0.06, 0.04), negatif=True)  # ouverture de la bouche
     b.ellipsoide(t + V(0, -0.135, -0.035), (0.045, 0.05, 0.035), negatif=True)      # dégage le nez
-    O["barbe"] = b.construire(mat("seb2_barbe_m", C["barbe"], 0.95, sheen=0.15), 0.09, coll, jitter=0.004, graine=3)
+    O["barbe"] = b.construire(mat("seb2_barbe_m", C["barbe"], 0.95, sheen=0.15), 0.09, coll, jitter=0.0025, graine=3,
+                              teintes=[mat("seb2_barbe_c", "#6e4630", 0.95), mat("seb2_barbe_f", "#2e1a10", 0.95)], proba=0.4)
 
     # ---------------- cheveux : calotte + épis + mèche claire
     cv = Volume("seb2_calotte", 0.008)
-    cv.ellipsoide(t + V(0, 0.03, 0.05), (0.124, 0.13, 0.115))
+    cv.ellipsoide(t + V(0, 0.02, 0.07), (0.128, 0.135, 0.125))
     cv.ellipsoide(t + V(0, 0.06, 0.0), (0.118, 0.1, 0.11))
     cv.ellipsoide(t + V(0, -0.11, 0.0), (0.2, 0.06, 0.07), negatif=True)  # dégage le front
-    calotte = cv.construire(mat("seb2_cheveux_m", C["cheveux"], 0.85, sheen=0.1), 0.1, coll, jitter=0.003)
+    tons = [mat("seb2_cheveux_c", "#6e4a32", 0.85), mat("seb2_cheveux_f", "#33200f", 0.85)]
+    calotte = cv.construire(mat("seb2_cheveux_m", C["cheveux"], 0.85, sheen=0.1), 0.1, coll, jitter=0.007, teintes=tons, proba=0.45)
     m_ch, m_me = mat("seb2_cheveux_m", C["cheveux"]), mat("seb2_meche_m", C["meche"], 0.7, sheen=0.3)
     epis = Volume("seb2_epis_tmp", 0.01)  # (non utilisé : les épis sont des pyramides nettes)
     bpy.data.metaballs.remove(epis.mb)
@@ -145,15 +153,17 @@ def construire(coll=None, graine=7):
         el = rnd.uniform(0.55, 1.5)
         d = V(math.cos(el) * math.sin(az), -math.cos(el) * math.cos(az), math.sin(el))
         q, nn = surface(calotte, t + V(0, 0.03, 0.05) + d * 0.5, -d)
-        if q is None or q.z < t.z + 0.03 or (q.y < t.y - 0.07 and q.z < t.z + 0.1) or n_epis >= 85:
+        if q is None or q.z < t.z + 0.03 or (q.y < t.y - 0.07 and q.z < t.z + 0.1) or n_epis >= 70:
             continue
         devant = q.y < t.y - 0.02
         axe = (nn * 0.45 + (V(0, -0.05, 1) if devant else V(0, 0.7, 0.6)) + V(rnd.uniform(-0.2, 0.2), 0, 0)).normalized()
-        long = rnd.uniform(0.06, 0.1) if devant else rnd.uniform(0.04, 0.07)
-        meche = devant and -0.07 < q.x - t.x < 0.0 and q.z > t.z + 0.07
-        o = prim("cone", f"seb2_epi_{i}", m_me if meche else m_ch, q + axe * (long / 2 - 0.012), coll=coll,
-                 v=rnd.choice((4, 5)), r1=rnd.uniform(0.032, 0.048), h=long)
+        long = rnd.uniform(0.045, 0.07) if devant else rnd.uniform(0.03, 0.05)
+        meche = False
+        o = prim("cone", f"seb2_epi_{i}", m_me if meche else rnd.choice([m_ch] * 2 + tons), q + axe * (long / 2 - 0.014), coll=coll,
+                 v=3, r1=rnd.uniform(0.05, 0.07), h=long)
+        o.scale = (1, 0.45, 1)  # mèche aplatie
         orienter(o, axe)
+        o.rotation_quaternion = o.rotation_quaternion @ Euler((0, 0, rnd.uniform(0, 3.14))).to_quaternion()
         o.rotation_mode = "XYZ"
         n_epis += 1
 
@@ -169,6 +179,15 @@ def construire(coll=None, graine=7):
     pivot_tete.scale = (ECHELLE_TETE,) * 3
     pivot_tete.rotation_euler = (-0.08, 0.05, 0.06)  # tête légèrement inclinée, enjouée
     O["pivot_tete"] = pivot_tete
+
+    # la mèche claire : grande vague qui part du front et balaie vers l'arrière
+    mv = Volume("seb2_meche_vague", 0.005)
+    p0, _ = surface(calotte, t + V(-0.035, -0.5, 0.15))
+    if p0 is not None:
+        for i in range(16):
+            f = i / 15
+            mv.ellipsoide(p0 + V(0.09 * f - 0.015, 0.13 * f, 0.05 * math.sin(f * 2.6) + 0.025), (0.034 * (1 - 0.45 * f), 0.026, 0.018), rot=(0.3, 0, -0.5))
+        mv.construire(m_me, 0.12, coll, jitter=0.002)
 
     # ---------------- pull indigo
     pu = Volume("seb2_pull", 0.012)

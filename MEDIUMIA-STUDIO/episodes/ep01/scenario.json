@@ -1,0 +1,141 @@
+{
+  "titre": "Épisode 1 — Frérot, j'ai eu une idée…",
+  "fps": 24,
+  "format": [1080, 1920],
+  "placement": {
+    "sebastien": {
+      "pos": [-0.35, -0.55, 0],
+      "rz": 0.3
+    },
+    "claude": {
+      "pos": [-1.25, 0.25, 0],
+      "rz": 0.75
+    },
+    "lumy": {
+      "pos": [1.2, -0.25, 0],
+      "rz": -0.55
+    },
+    "codex": {
+      "pos": [0.25, 1.62, 0],
+      "rz": 0.0,
+      "absorbe": true
+    },
+    "clea": {
+      "pos": [2.05, 0.75, 0],
+      "rz": -0.45
+    }
+  },
+  "cameras": {
+    "plan_large": {
+      "position": [0.0, -4.3, 1.55],
+      "cible": [0.0, 0.5, 0.9],
+      "focale": 22,
+      "travelling": 0.06
+    },
+    "plan_sebastien": {
+      "sur": "sebastien",
+      "decalage": [0.45, -1.75, -0.12],
+      "focale": 35,
+      "travelling": 0.07,
+      "cible_dz": -0.14
+    },
+    "plan_claude": {
+      "sur": "claude",
+      "decalage": [0.85, -1.6, -0.1],
+      "focale": 36,
+      "travelling": 0.08,
+      "cible_dz": -0.14
+    },
+    "plan_lumy": {
+      "sur": "lumy",
+      "decalage": [-0.5, -1.6, -0.4],
+      "focale": 28,
+      "travelling": 0.05,
+      "cible_dz": -0.15
+    },
+    "plan_codex": {
+      "sur": "codex",
+      "decalage": [0.3, -1.65, 0.05],
+      "focale": 33,
+      "travelling": 0.12,
+      "cible_dz": -0.02
+    },
+    "insert_jauge": {
+      "sur": "codex.jauge",
+      "decalage": [-0.1, -0.75, -0.02],
+      "focale": 45,
+      "travelling": 0.06
+    },
+    "plan_large_fin": {
+      "position": [0.15, -3.6, 1.35],
+      "cible": [0.25, 0.6, 0.85],
+      "focale": 24,
+      "travelling": -0.08
+    }
+  },
+  "sequence": [
+    {
+      "id": "l1",
+      "perso": "sebastien",
+      "texte": "Les gars, j'ai vu une vidéo sur TikTok…",
+      "dit": "Les gars... j'ai vu une vidéo, sur Tik Tok.",
+      "geste": "montre_telephone",
+      "pause_avant": 0.5,
+      "cameras": [["plan_large", 0.0], ["plan_sebastien", 0.35]]
+    },
+    {
+      "id": "l2",
+      "perso": "claude",
+      "texte": "Avant toute chose, définissons le périmètre du projet.",
+      "geste": "carnet_methodique",
+      "pause_avant": 0.3,
+      "cameras": [["plan_claude", 0.0]],
+      "reactions": [
+        {
+          "perso": "clea",
+          "geste": "acquiesce",
+          "a": 0.5
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "perso": "lumy",
+      "texte": "FRÉROT ! On pourrait créer un univers entier !",
+      "dit": "Frérot ! On pourrait créer un univers entier !",
+      "geste": "euphorie",
+      "pause_avant": 0.15,
+      "cameras": [["plan_lumy", 0.0]],
+      "reactions": [
+        {
+          "perso": "codex",
+          "geste": "leve_yeux",
+          "a": 0.25
+        }
+      ]
+    },
+    {
+      "id": "a1",
+      "perso": "codex",
+      "action": "Codex baisse lentement la tête vers son ordinateur. Sa jauge affiche 12 %.",
+      "geste": "baisse_tete_lente",
+      "duree": 4.2,
+      "pause_avant": 0.25,
+      "cameras": [["plan_codex", 0.0], ["insert_jauge", 0.5], ["plan_large_fin", 0.74]],
+      "quota": [[0.08, 38], [0.62, 12]],
+      "son": "panne",
+      "reactions": [
+        {
+          "perso": "clea",
+          "geste": "sourire_calme",
+          "a": 0.74
+        },
+        {
+          "perso": "sebastien",
+          "geste": "gorgee_cafe",
+          "a": 0.8
+        }
+      ]
+    }
+  ]
+}

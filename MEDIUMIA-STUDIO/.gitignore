@@ -1,0 +1,7 @@
+episodes/*/images/
+episodes/*/tests/
+episodes/*/mix.wav
+voix/demo/
+voix/piper/*.onnx*
+__pycache__/
+*.blend1

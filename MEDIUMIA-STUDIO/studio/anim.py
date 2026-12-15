@@ -150,8 +150,8 @@ def euphorie(r, f0, f1, fps):
         o = r["oeil_" + cote]
         for i in range(3):
             kv(o, "scale", i, f0 - 2, o.scale[i])
-            kv(o, "scale", i, f0 + 4, o.scale[i] * (1.45 if i != 1 else 1))
-            kv(o, "scale", i, f1 + 8, o.scale[i] * (1.45 if i != 1 else 1))
+            kv(o, "scale", i, f0 + 4, o.scale[i] * (1.25 if i != 1 else 1))
+            kv(o, "scale", i, f1 + 8, o.scale[i] * (1.25 if i != 1 else 1))
             kv(o, "scale", i, f1 + 16, o.scale[i])
 
 
@@ -262,6 +262,15 @@ def quota(r, cles, fps):
         textes[p].hide_render = False
         textes[p].keyframe_insert("hide_render", frame=f)
         courant = p
+    if "zzz" in r:  # petits "zzz" quand la batterie est vide
+        z = r["zzz"]
+        z.hide_render = True
+        z.keyframe_insert("hide_render", frame=0)
+        fz = cles[-1][0] + fps // 2
+        z.hide_render = False
+        z.keyframe_insert("hide_render", frame=fz)
+        kv(z, "location", 2, fz, z.location.z)
+        kv(z, "location", 2, fz + 3 * fps, z.location.z + 0.15)
     # bascule ambre -> rouge et clignotement
     seuil = next((f for f, p in affich if p <= 20), None)
     a, rg = r["barre_ambre"], r["barre_rouge"]

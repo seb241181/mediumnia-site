@@ -21,7 +21,7 @@
       "absorbe": true
     },
     "clea": {
-      "pos": [2.05, 0.75, 0],
+      "pos": [1.85, 1.05, 0],
       "rz": -0.45
     }
   },
@@ -67,8 +67,8 @@
       "travelling": 0.06
     },
     "plan_large_fin": {
-      "position": [0.15, -3.6, 1.35],
-      "cible": [0.25, 0.6, 0.85],
+      "position": [0.3, -3.6, 1.35],
+      "cible": [0.4, 0.6, 0.85],
       "focale": 24,
       "travelling": -0.08
     }

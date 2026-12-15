@@ -26,7 +26,7 @@ def monde_nuit():
     w = bpy.data.worlds.new("Nuit")
     w.use_nodes = True
     bg = w.node_tree.nodes["Background"]
-    bg.inputs["Color"].default_value = hex_rgb("#0d1430")
+    bg.inputs["Color"].default_value = hex_rgb("#1a1440")
     bg.inputs["Strength"].default_value = 0.35
     bpy.context.scene.world = w
 
@@ -36,7 +36,7 @@ def salon():
     random.seed(42)
     bois = mat("bois", BOIS, 0.6)
     bois_clair = mat("bois_clair", "#a8754c", 0.55)
-    mur = mat("mur", "#5b4a5e", 0.9)
+    mur = mat("mur", "#33285a", 0.9)
     # sol + murs
     forme("cube", "sol", mat("parquet", "#6e4a33", 0.5), (0, 0, -0.05), (9, 9, 0.1), coll=c)
     for i in range(-8, 9):
@@ -47,11 +47,11 @@ def salon():
     forme("cube", "plafond", mat("plafond", "#3a2c35", 0.9), (0, 0, 3.2), (9, 9, 0.1), coll=c)
     forme("cube", "plinthe", bois, (0, 2.44, 0.06), (9, 0.03, 0.12), coll=c)
     # tapis
-    forme("cyl", "tapis", mat("tapis", "#8c3b2e", 0.95), (0.1, 0.35, 0.005), (1.6, 1.0, 1), coll=c, r=1.0, h=0.01, v=10)
-    forme("cyl", "tapis_bord", mat("tapis2", "#d9a55b", 0.95), (0.1, 0.35, 0.003), (1.7, 1.08, 1), coll=c, r=1.0, h=0.01, v=10)
+    forme("cyl", "tapis", mat("tapis", "#3a2a5e", 0.95), (0.1, 0.35, 0.005), (1.6, 1.0, 1), coll=c, r=1.0, h=0.01, v=10)
+    forme("cyl", "tapis_bord", mat("tapis2", "#6b4fa0", 0.95), (0.1, 0.35, 0.003), (1.7, 1.08, 1), coll=c, r=1.0, h=0.01, v=10)
 
     # grandes fenêtres (fond droit) : ciel nocturne émissif + lune + étoiles
-    ciel = mat("ciel", "#0b1230", 1, emission="#1b2a66", force=1.2)
+    ciel = mat("ciel", "#0b1230", 1, emission="#2a2f8a", force=1.4)
     cadre = mat("cadre", "#2a2230", 0.5)
     for i, x in enumerate((0.25, 1.25)):
         forme("cube", f"fenetre_{i}", ciel, (x, 2.44, 1.55), (0.9, 0.02, 2.1), coll=c)
@@ -74,7 +74,7 @@ def salon():
                   (-0.1 + i * 0.38 + 0.05, 2.425, 0.55 + h * 0.6), (0.04, 0.005, 0.05), coll=c)
     # rideaux
     for x in (-0.3, 1.8):
-        forme("cube", f"rideau_{x}", mat("rideau", "#7a3550", 0.95), (x, 2.38, 1.6), (0.25, 0.06, 2.6), coll=c)
+        forme("cube", f"rideau_{x}", mat("rideau", "#2a2050", 0.95), (x, 2.38, 1.6), (0.25, 0.06, 2.6), coll=c)
 
     # bibliothèque (fond gauche)
     bx = -1.75
@@ -106,7 +106,7 @@ def salon():
         forme("ico", f"guirlande_{i}", ampoule, (x, 2.38, z), coll=c, r=0.018, sub=1)
 
     # canapé
-    velours = mat("velours", "#2f5a4f", 0.95)
+    velours = mat("velours", "#6e3230", 0.95)
     sx, sy = -0.35, 1.85
     forme("cube", "canape_assise", velours, (sx, sy, 0.3), (2.1, 0.8, 0.3), coll=c)
     forme("cube", "canape_dossier", velours, (sx, sy + 0.33, 0.62), (2.1, 0.22, 0.65), coll=c)
@@ -127,6 +127,22 @@ def salon():
     forme("cube", "livres_table", mat("livre_t", "#4b3b6b", 0.8), (tx - 0.25, ty + 0.12, 0.445), (0.24, 0.17, 0.04), rot=(0, 0, 0.2), coll=c)
     forme("cyl", "bougie", mat("bougie", "#f3ead7", 0.8), (tx - 0.42, ty + 0.17, 0.46), coll=c, r=0.03, h=0.07, v=8)
     forme("ico", "flamme", mat("flamme", "#ffb040", 1, emission="#ffb040", force=20), (tx - 0.42, ty + 0.17, 0.515), (0.6, 0.6, 1.4), coll=c, r=0.015, sub=1)
+
+    # assiette de cookies + lanterne
+    forme("cyl", "assiette", mat("assiette", "#3a2f5a", 0.4), (tx + 0.42, ty - 0.12, 0.43), coll=c, r=0.11, h=0.012, v=10)
+    for i, (dx, dy) in enumerate(((-0.03, 0.0), (0.04, 0.02), (0.0, -0.04))):
+        cookie = forme("cyl", f"cookie_{i}", mat("cookie", "#c98a4a", 0.8), (tx + 0.42 + dx, ty - 0.12 + dy, 0.445 + i * 0.01), coll=c, r=0.045, h=0.015, v=8)
+        for j in range(3):
+            forme("ico", f"pepite_{i}_{j}", mat("chocolat", "#3a2014", 0.6), (random.uniform(-0.025, 0.025), random.uniform(-0.025, 0.025), 0.008), parent=cookie, coll=c, r=0.008, sub=1)
+    forme("cyl", "lanterne", mat("lanterne", "#1e1a26", 0.5), (tx + 0.1, ty + 0.15, 0.48), coll=c, r=0.06, h=0.13, v=8)
+    forme("cyl", "lanterne_lumiere", mat("lanterne_l", "#000000", 1, emission="#ffb040", force=10), (tx + 0.1, ty + 0.15, 0.48), coll=c, r=0.05, h=0.1, v=8)
+    # lierre suspendu (haut gauche)
+    lierre = mat("lierre", "#7a9a3a", 0.7)
+    for b_ in range(3):
+        x0 = -1.2 + b_ * 0.3
+        for i in range(10):
+            forme("ico", f"lierre_{b_}_{i}", lierre, (x0 + 0.05 * math.sin(i * 1.3), 2.3, 3.1 - i * 0.12),
+                  (1, 0.4, 1), coll=c, r=0.05, sub=1)
 
     # lampadaire (coin gauche) + lampe de chevet (droite du canapé)
     forme("cyl", "lampadaire_pied", mat("laiton", "#b08a4a", 0.3, metal=1), (-2.3, 1.2, 0.8), coll=c, r=0.015, h=1.6, v=6)
@@ -152,6 +168,6 @@ def salon():
     _lumiere("chevet", "POINT", (1.1, 1.95, 0.85), 60, "#ffb066", 0.15, coll=L)
     _lumiere("bougie_l", "POINT", (tx - 0.42, ty + 0.17, 0.56), 4, "#ff9a3a", 0.02, coll=L)
     _lumiere("cle_chaude", "AREA", (-1.6, -3.0, 3.0), 380, "#ffd2a1", 3.0, rot=(math.radians(55), 0, math.radians(-25)), coll=L)
-    _lumiere("remplissage", "AREA", (2.2, -2.5, 1.8), 120, "#ffe1c2", 2.5, rot=(math.radians(70), 0, math.radians(40)), coll=L)
-    _lumiere("contre_lune", "AREA", (0.8, 2.2, 2.4), 160, "#7f9cff", 2.0, rot=(math.radians(-60), 0, 0), coll=L)
+    _lumiere("remplissage", "AREA", (2.2, -2.5, 1.8), 140, "#b9a0ff", 2.5, rot=(math.radians(70), 0, math.radians(40)), coll=L)
+    _lumiere("contre_lune", "AREA", (0.8, 2.2, 2.4), 200, "#8a6bff", 2.0, rot=(math.radians(-60), 0, 0), coll=L)
     return c

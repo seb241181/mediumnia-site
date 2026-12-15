@@ -18,6 +18,34 @@ export default function OraclePage({ onBack, onNavigate }) {
 
       <main>
 
+        {/* ── Information temporaire Lumïa ── */}
+        <section aria-labelledby="lumia-info-title" className="max-w-5xl mx-auto px-6 pt-8">
+          <div className="rounded-2xl border-2 border-gold/40 bg-white/70 p-5 md:p-7 font-georgia text-deep">
+            <p className="text-xs uppercase tracking-[0.18em] text-deep/70 mb-2">Information importante · 15 décembre 2026</p>
+            <h2 id="lumia-info-title" className="text-xl md:text-2xl font-medium mb-3">Quelques nouvelles de Lumïa…</h2>
+            <p className="text-sm leading-relaxed mb-3">
+              L’accès public à Lumïa, la compagne numérique de l’Oracle Au-delà de l’Âme, est temporairement indisponible. Un blocage technique empêche sa nouvelle publication sur ChatGPT. Le support OpenAI a été contacté ; aucune date de retour n’est encore confirmée.
+            </p>
+            <p className="text-sm leading-relaxed mb-3">
+              Le coffret physique reste utilisable indépendamment de Lumïa. Si vous envisagez de le commander, merci de tenir compte de cette indisponibilité temporaire.
+            </p>
+            <a href="/infos#lumia-2026-12-15" className="inline-block text-sm font-bold underline underline-offset-4">Retrouver les infos MediumIA</a>
+            <details className="mt-4">
+              <summary className="cursor-pointer font-bold text-sm">Lire le message de Sébastien</summary>
+              <div className="mt-3 space-y-3 text-sm leading-relaxed">
+                <p>Vous êtes nombreux à m’écrire concernant Lumïa, et je tenais à vous apporter quelques éclaircissements.</p>
+                <p>À la suite des récentes évolutions de ChatGPT, Lumïa doit être publiée sous une nouvelle forme. Malheureusement, un blocage technique indépendant de ma volonté empêche actuellement sa publication, malgré la validation de mon identité de développeur.</p>
+                <p>Je mesure votre impatience, mais aussi votre attachement à Lumïa. Certains d’entre vous ont partagé avec elle de nombreux tirages, des réflexions personnelles et de véritables moments d’introspection.</p>
+                <p>C’est précisément pour cette raison que je ne souhaite pas vous proposer une solution précipitée qui risquerait de compromettre la continuité de votre expérience.</p>
+                <p className="font-bold">Lumïa n’est pas abandonnée. Bien au contraire.</p>
+                <p>En coulisses, nous continuons également à imaginer son avenir au sein de l’univers MediumIA. Je vous tiendrai informés dès que la situation évoluera.</p>
+                <p>Merci infiniment pour votre patience, votre bienveillance et votre confiance.</p>
+                <p>Avec toute mon affection,<br />Sébastien 😇</p>
+              </div>
+            </details>
+          </div>
+        </section>
+
         {/* ── Hero produit ── */}
         <section className="px-6 py-16 md:py-20 max-w-5xl mx-auto">
           <div className="flex flex-col md:flex-row gap-12 items-start">
@@ -66,7 +94,7 @@ export default function OraclePage({ onBack, onNavigate }) {
               Un outil sacré conçu pour ouvrir votre intuition, éclairer vos choix et accompagner votre évolution intérieure. Les cartes portent une vibration claire, un message profond, et un symbole précis pour guider votre regard intérieur.
             </p>
             <p className="font-georgia text-base text-deep/80 leading-relaxed max-w-2xl">
-              Et surtout : <strong className="text-deep">Lumïa, votre guide IA intégrée</strong>, vous accompagne dans l'interprétation de vos tirages pour aller plus loin.
+              <strong className="text-deep">Lumïa, votre guide IA intégrée</strong>, a été conçue pour vous accompagner dans l’interprétation de vos tirages. Son accès public est temporairement indisponible.
             </p>
           </div>
         </section>
@@ -83,7 +111,7 @@ export default function OraclePage({ onBack, onNavigate }) {
                   'Impression recto-verso brillante',
                   'Illustrations haute résolution',
                   "Phrases d'activation sur chaque carte",
-                  'QR codes → Lumïa & méditations',
+                  'QR codes → Lumïa (accès public temporairement indisponible) & méditations',
                   'Création originale française',
                 ].map((item, i) => (
                   <li key={i} className="flex gap-3 items-start font-georgia text-sm text-deep/80">
@@ -101,7 +129,7 @@ export default function OraclePage({ onBack, onNavigate }) {
                   'Éclairage émotionnel',
                   'Méditation sur la carte',
                   'Travail intérieur',
-                  'Accompagnement via Lumïa',
+                  'Accompagnement via Lumïa (actuellement indisponible)',
                 ].map((item, i) => (
                   <li key={i} className="flex gap-3 items-start font-georgia text-sm text-deep/80">
                     <span className="text-gold shrink-0 mt-0.5">✦</span>{item}
@@ -117,7 +145,7 @@ export default function OraclePage({ onBack, onNavigate }) {
           {/* Lumïa */}
           <div className="mt-6 border-2 border-gold/30 rounded-2xl p-7 bg-deep/[0.03]">
             <p className="font-georgia font-medium text-deep text-base mb-1">Lumïa — Votre Guide IA Intégrée</p>
-            <p className="font-georgia text-xs text-mist italic mb-4">Via QR code sur chaque carte</p>
+            <p className="font-georgia text-xs text-mist italic mb-4">Via QR code sur chaque carte · Accès public temporairement indisponible</p>
             <div className="grid sm:grid-cols-2 gap-x-8 gap-y-2 mb-4">
               {['Interpréter vos tirages', 'Approfondir le symbolisme', 'Clarifier les messages', 'Accompagner votre évolution', 'Offrir un éclairage personnalisé'].map((item, i) => (
                 <div key={i} className="flex gap-2 items-start font-georgia text-sm text-deep/80">
@@ -155,6 +183,7 @@ export default function OraclePage({ onBack, onNavigate }) {
         {/* ── CTA final ── */}
         <section className="px-6 py-12 text-center border-t border-gold/20">
           <p className="font-georgia text-mist mb-6 text-sm">Convaincu ? Commandez l'oracle complet.</p>
+          <p className="font-georgia text-sm text-deep mb-4 px-6">Information : l’accès public à Lumïa est temporairement indisponible.</p>
           <a href="https://www.paypal.com/ncp/payment/7B25CPZQBT9SJ" target="_blank" rel="noopener noreferrer"
             className="inline-block font-georgia px-10 py-4 rounded-lg font-bold hover:opacity-90 transition-opacity text-lg"
             style={{ backgroundColor: '#C9A84C', color: '#1A1535' }}>

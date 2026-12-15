@@ -137,6 +137,11 @@ export default function SiteNav({ current = 'home', onOpenFormation, onOpenConfe
                 </a>
               </li>
             ))}
+            <li className="border-t border-gold/15">
+              <a href="/infos" onClick={() => setOpen(false)} aria-current={current === 'infos' ? 'page' : undefined} className="flex items-center justify-between py-4 font-georgia text-lg text-deep">
+                Infos MediumIA <span aria-hidden="true" className="text-gold">→</span>
+              </a>
+            </li>
           </ul>
         </div>
       )}

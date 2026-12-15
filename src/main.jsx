@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import InfosPage from './components/InfosPage.jsx'
 import ConferenceLivePage from './components/ConferenceLivePage.jsx'
 import ConferenceCockpitPage from './components/ConferenceCockpitPage.jsx'
 import ConferenceRehearsalTokenPage from './components/ConferenceRehearsalTokenPage.jsx'
@@ -25,6 +26,7 @@ installProOnboardingRedirect(supabase)
 countSiteVisitOnce()
 
 let page = <App />
+if (pathname === '/infos' || pathname === '/infos/') page = <InfosPage />
 if (isConferenceLiveRoute) page = <ConferenceLivePage />
 if (isConferenceCockpitRoute) page = <ConferenceCockpitPage />
 if (isConferenceRehearsalRoute) page = <ConferenceRehearsalTokenPage />

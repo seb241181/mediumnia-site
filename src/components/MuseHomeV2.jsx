@@ -112,6 +112,7 @@ export function MuseCreations({ onOpenOracle, onOpenChronosphere }) {
         <p className="muse-kicker">Oracles & ouvrages</p>
         <h2 id="muse-creations-title">Les créations de Sébastien.</h2>
         <p className="muse-lead">Deux oracles nés de ma pratique et des ouvrages pour prolonger l’exploration chez vous, avec discernement.</p>
+        <p className="mb-5 font-georgia text-sm"><a className="underline underline-offset-4 font-medium" href="/infos">Infos MediumIA — les dernières nouvelles →</a></p>
         <div className="muse-creations__grid">
           <article>
             <img src="/images/oracle/cover.jpg" alt="Oracle Au-delà de l’Âme" loading="lazy" decoding="async" />

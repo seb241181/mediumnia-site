@@ -82,6 +82,7 @@ export function withMeta(html, { title, description, url, image = DEFAULT_IMAGE,
 // l'URL canonique de l'accueil (Google les voyait comme des copies de l'accueil).
 // Les pages privées (compte, agenda) sont en noindex dès le HTML statique.
 export const STATIC_PAGES = [
+  { path: '/infos', title: 'Infos MediumIA — Actualités et annonces', description: 'Les informations et annonces de Sébastien Seguin sur MediumIA, ses créations et Lumïa.' },
   { path: '/mentions', title: 'Mentions légales — MediumIA', description: 'Mentions légales du site MediumIA : éditeur, hébergement, propriété intellectuelle et contact.' },
   { path: '/confidentialite', title: 'Politique de confidentialité — MediumIA', description: 'Comment MediumIA collecte, utilise et protège vos données personnelles, et comment exercer vos droits.' },
   { path: '/cgv-oracle', title: 'Conditions générales de vente — Oracle | MediumIA', description: 'Conditions générales de vente de l’Oracle Au-delà de l’Âme et des tirages MediumIA.' },

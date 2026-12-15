@@ -29,6 +29,7 @@ export default function OraclePage({ onBack, onNavigate }) {
             <p className="text-sm leading-relaxed mb-3">
               Le coffret physique reste utilisable indépendamment de Lumïa. Si vous envisagez de le commander, merci de tenir compte de cette indisponibilité temporaire.
             </p>
+            <a href="/infos#lumia-2026-12-15" className="inline-block text-sm font-bold underline underline-offset-4">Retrouver les infos MediumIA</a>
             <details className="mt-4">
               <summary className="cursor-pointer font-bold text-sm">Lire le message de Sébastien</summary>
               <div className="mt-3 space-y-3 text-sm leading-relaxed">

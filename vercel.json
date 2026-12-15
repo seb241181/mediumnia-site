@@ -62,6 +62,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/infos",
+      "destination": "/index.html"
+    },
+    {
       "source": "/chronosphere/exemple",
       "destination": "/index.html"
     },

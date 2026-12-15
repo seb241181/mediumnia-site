@@ -1,0 +1,11 @@
+1
+00:00:00,450 --> 00:00:03,376
+Sébastien : Les gars, j'ai vu une vidéo sur TikTok…
+
+2
+00:00:03,476 --> 00:00:07,071
+Claude : Avant toute chose, définissons le périmètre du projet.
+
+3
+00:00:07,021 --> 00:00:09,577
+Lumy : FRÉROT ! On pourrait créer un univers entier !

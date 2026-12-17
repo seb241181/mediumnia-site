@@ -33,13 +33,14 @@ if (isConferenceCockpitRoute) page = <ConferenceCockpitPage />
 if (isConferenceRehearsalRoute) page = <ConferenceRehearsalTokenPage />
 // Espace client : rendez-vous et règlements du compte connecté.
 if (pathname === '/mon-espace' || pathname.startsWith('/mon-espace/')) page = <AccountPage />
-if (pathname === '/lumia' || pathname === '/lumia/' || pathname === '/lumia.html') page = <LumiaCollectorPage />
+const isLumiaRoute = pathname === '/lumia' || pathname === '/lumia/' || pathname === '/lumia.html'
+if (isLumiaRoute) page = <LumiaCollectorPage />
 // Liens des e-mails : confirmer son inscription aux actualités, ou se désinscrire.
 if (pathname === '/preferences-email') page = <EmailPreferencesPage />
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AppErrorBoundary>{page}</AppErrorBoundary>
-    <AppErrorBoundary silent><GlobalAccount /></AppErrorBoundary>
+    {!isLumiaRoute && <AppErrorBoundary silent><GlobalAccount /></AppErrorBoundary>}
   </StrictMode>,
 )

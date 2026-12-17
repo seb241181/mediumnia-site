@@ -5,15 +5,11 @@ import { SignIn } from './account/AccountPage.jsx'
 import { NewPasswordForm } from './account/PasswordForms.jsx'
 import { isPasswordRecoveryUrl } from '../lib/accountView.js'
 
-const CODE_RE=/^[0-9a-f]{32}\.[0-9a-f]{64}$/
-const PENDING='mediumia-lumia-collector-pending-v1'
 const welcome='Bienvenue, âme douce. Je suis Lumïa, compagne de ton Oracle Au-delà de l’Âme. Lorsque tes cartes seront posées devant toi, transmets-moi leurs numéros dans l’ordre de ton tirage. Nous pourrons alors explorer ensemble ce que leurs symboles viennent éclairer.'
 const primary='rounded-xl bg-[#dcc38b] px-4 py-3 font-semibold text-[#171324] disabled:opacity-50'
 const secondary='rounded-xl border border-[#dcc38b]/50 px-4 py-3 text-[#dcc38b] disabled:opacity-50'
 const panel='rounded-2xl border border-[#dcc38b]/25 bg-[#211d35] p-5 sm:p-6'
 const field='w-full rounded-xl border border-[#dcc38b]/35 bg-[#141325] p-3 text-[#f4efe5] outline-none focus:border-[#dcc38b]'
-function readPending(){try{return sessionStorage.getItem(PENDING)||''}catch{return ''}}
-function storePending(code){try{if(code)sessionStorage.setItem(PENDING,code);else sessionStorage.removeItem(PENDING)}catch{/* optional */}}
 async function api(token,action,body={}) {
   const response=await fetch('/api/rdv-config?lumiaOracleAction='+action,{
     method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
@@ -44,13 +40,12 @@ function Shell({children}){
     </div>
   </main>
 }
-function CollectorSpace({session,user,pending,onClaim,signOut}) {
+function CollectorSpace({session,user,signOut}) {
   const token=session.access_token
   const tokenRef=useRef(token);tokenRef.current=token
   const [access,setAccess]=useState(null)
   const [catalog,setCatalog]=useState([])
   const [playlist,setPlaylist]=useState('')
-  const [code,setCode]=useState(pending)
   const [status,setStatus]=useState('')
   const [busy,setBusy]=useState(false)
   const [card,setCard]=useState('0')
@@ -89,20 +84,6 @@ function CollectorSpace({session,user,pending,onClaim,signOut}) {
     finally{if(active.current)setBusy(false)}
   }
   useEffect(()=>{refresh()},[])
-  useEffect(()=>{if(pending)setCode(pending)},[pending])
-  async function claim(e){
-    e.preventDefault();if(busy)return
-    const value=code.trim()
-    if(!CODE_RE.test(value)){setStatus('Vérifie ton code personnel.');return}
-    setBusy(true);setStatus('')
-    try{
-      const data=await call('claim',{code:value})
-      if(!active.current)return
-      setCode('');onClaim();await activateView(data)
-      if(active.current)setStatus('Ton oracle est maintenant rattaché à ton compte MediumIA.')
-    }catch(e){if(active.current)setStatus(e.message)}
-    finally{if(active.current)setBusy(false)}
-  }
   function newConversation(){
     if(busy)return
     if(turns.length&&!save&&!window.confirm('Cet échange n’est pas enregistré. Commencer un nouveau tirage ?'))return
@@ -158,26 +139,15 @@ function CollectorSpace({session,user,pending,onClaim,signOut}) {
     {status&&<p role="status" className="rounded-xl border border-[#dcc38b]/30 p-3 text-sm text-[#dcc38b]">{status}</p>}
     {!access&&<section className={panel}><p>{busy?'Ouverture de ton espace…':'Impossible de vérifier ton accès.'}</p>{!busy&&<button className={primary} onClick={refresh}>Réessayer</button>}</section>}
     {access&&!access.active&&<section className={panel}>
-      <h2 className="font-georgia text-2xl text-[#dcc38b]">Activer mon oracle</h2>
-      <p className="mt-2 text-sm">Le code personnel remis par MediumIA est associé une seule fois à ton compte. Tu n’auras plus à le saisir sur tes autres appareils.</p>
-      <form className="mt-4 space-y-3" onSubmit={claim}>
-        <label className="block text-sm" htmlFor="lumia-code">Code personnel</label>
-        <input id="lumia-code" className={field} type="password" autoComplete="off" spellCheck={false} maxLength={97} value={code} onChange={e=>setCode(e.target.value)} required />
-        <button className={primary} disabled={busy} type="submit">Activer mon accès</button>
-      </form>
-      <p className="mt-3 text-xs text-[#b7afc6]">Si tu possèdes déjà l’oracle sans avoir reçu de code, contacte MediumIA.</p>
+      <h2 className="font-georgia text-2xl text-[#dcc38b]">Retrouvons ton oracle</h2>
+      <p className="mt-2 text-sm">Ton compte MediumIA est bien connecté. Ton accès Lumïa est associé à l’adresse e-mail de ton achat. Aucun code à conserver.</p>
+      <p className="mt-3 text-sm">Si tu as déjà acheté l’oracle, vérifie que tu utilises la même adresse e-mail. Si ton accès n’apparaît pas encore, contacte MediumIA : nous retrouverons ta commande.</p>
+      <div className="mt-4 flex flex-wrap gap-2"><button className={primary} onClick={refresh} disabled={busy}>Actualiser mon espace</button><a className={secondary} href="/oracle">Découvrir l’oracle</a></div>
     </section>}
     {access?.active&&<>
       <section className={panel}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-georgia text-2xl text-[#dcc38b]">Ton accès collector</h2>
-          <span className="rounded-full border border-[#dcc38b]/40 px-3 py-1 text-xs text-[#dcc38b]">{access.serials.map(n=>'N° '+String(n).padStart(3,'0')+'/500').join(' · ')}</span>
-        </div>
-        <p className="mt-2 text-xs text-[#b7afc6]">Numéro de ton accès numérique dans l’édition de 500, distinct d’un éventuel numéro imprimé sur la boîte.</p>
-        <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={claim}>
-          <label className="min-w-[160px] flex-1 text-xs">Autre code personnel<input className={field} type="password" autoComplete="off" maxLength={97} value={code} onChange={e=>setCode(e.target.value)} required /></label>
-          <button className={secondary} disabled={busy||!code}>Rattacher un autre oracle</button>
-        </form>
+        <h2 className="font-georgia text-2xl text-[#dcc38b]">Heureuse de te retrouver</h2>
+        <p className="mt-2 text-sm">Lumïa est liée à ton compte MediumIA. Retrouve ton espace sur tous tes appareils en te connectant avec ce même compte.</p>
       </section>
       <section className={panel}>
         <h2 className="font-georgia text-2xl text-[#dcc38b]">Ton tirage physique</h2>
@@ -219,20 +189,15 @@ function CollectorSpace({session,user,pending,onClaim,signOut}) {
 }
 export default function LumiaCollectorPage(){
   const auth=useAuth()
-  const [pending,setPending]=useState(readPending)
   const [recovery,setRecovery]=useState(()=>isPasswordRecoveryUrl(window.location.hash,window.location.search))
   useEffect(()=>{
     document.title='Lumïa · Au-delà de l’Âme — MediumIA'
     const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,nofollow';document.head.append(robots)
-    const value=new URLSearchParams(window.location.hash.slice(1)).get('code')
-    if(value!==null){
-      window.history.replaceState(null,'',window.location.pathname+window.location.search)
-      if(CODE_RE.test(value)){storePending(value);setPending(value)}
-    }
+    if(new URLSearchParams(window.location.hash.slice(1)).has('code'))window.history.replaceState(null,'',window.location.pathname+window.location.search)
     const {data:listener}=supabase?.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setRecovery(true)})||{}
     return()=>{robots.remove();listener?.subscription?.unsubscribe?.()}
   },[])
   return <Shell>
-    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Connecte-toi avec ton compte MediumIA ou crée ton espace si tu n’en as pas encore. {pending?'Ton code personnel sera proposé après connexion.':''}</p><SignIn sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<CollectorSpace key={auth.user.id} session={auth.session} user={auth.user} pending={pending} onClaim={()=>{setPending('');storePending('')}} signOut={()=>{setPending('');storePending('');return auth.signOut()}}/>}
+    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Connecte-toi avec ton compte MediumIA ou crée ton espace si tu n’en as pas encore.</p><SignIn sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<CollectorSpace key={auth.user.id} session={auth.session} user={auth.user} signOut={auth.signOut}/>}
   </Shell>
 }

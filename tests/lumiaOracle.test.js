@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { lumiaHistoryFromTurns } from '../lib/lumiaConversation.js'
 import { issueLumiaCode, verifyLumiaCode, parseLumiaReference, parseLumiaTurn, buildLumiaRequest } from '../lib/lumiaOracle.js'
 
 const secret='test-secret-not-a-real-credential-'.repeat(2)
@@ -36,4 +37,23 @@ test('Lumïa : requête API plafonnée, sans outils ni stockage Responses',()=>{
   assert.equal(request.tools,undefined)
   assert.equal(request.input.at(-1).role,'user')
   assert.match(request.instructions,/CARTES CONFIRMÉES, dans l’ordre : \[\[17,/)
+})
+
+test('Lumïa : deuxième question conserve les cartes et le contexte précédent',()=>{
+  const history=lumiaHistoryFromTurns([{cards:[17,22,9],message:'Ma maison',answer:'Lecture de la maison.'}])
+  assert.deepEqual(history.map(x=>x.role),['user','assistant'])
+  assert.match(history[0].content,/17, 22, 9/)
+  const turn=parseLumiaTurn({cards:[17,22,9],message:'Mon déménagement',history})
+  assert.ok(turn)
+  const request=buildLumiaRequest(fixture,turn)
+  assert.deepEqual(request.input.map(x=>x.role),['user','assistant','user'])
+  assert.equal(request.input.at(-1).content,'Mon déménagement')
+  assert.match(request.instructions,/propose directement une lecture symbolique/)
+})
+test('Lumïa : troncature de contexte ne sépare jamais les paires',()=>{
+  const history=lumiaHistoryFromTurns(Array.from({length:8},(_,i)=>({cards:[i],message:'x'.repeat(1800),answer:'y'.repeat(5000)})))
+  assert.ok(history.length>0&&history.length<=8&&history.length%2===0)
+  assert.ok(history.reduce((s,m)=>s+m.content.length,0)<=10000)
+  assert.deepEqual(history.map(x=>x.role),Array.from({length:history.length},(_,i)=>i%2?'assistant':'user'))
+  assert.match(history.at(-2).content,/Cartes du tirage : 7/)
 })

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { lumiaHistoryFromTurns } from '../../lib/lumiaConversation.js'
 import { useAuth } from '../lib/useAuth.js'
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
 import { SignIn } from './account/AccountPage.jsx'
@@ -110,10 +111,9 @@ function CollectorSpace({session,user,signOut}) {
     sendLock.current=true
     const cards=[...selected]
     setBusy(true);setStatus('');setPending({message:value,cards});setMessage('');setPickerOpen(false)
-    const pairs=turns.slice(-4).map(t=>[{role:'user',content:(t.cards?.length?'Cartes du tirage : '+t.cards.join(', ')+'.\n':'')+t.message},{role:'assistant',content:t.answer.slice(0,4000)}])
-    while(pairs.length&&pairs.flat().reduce((sum,m)=>sum+m.content.length,0)>10000)pairs.shift()
+    const history=lumiaHistoryFromTurns(turns)
     try{
-      const data=await call('chat',{cards,message:value,history:pairs.flat(),conversationId,save})
+      const data=await call('chat',{cards,message:value,history,conversationId,save})
       if(!active.current)return
       const turn=data.turn||{conversationId,cards,message:value,answer:data.answer}
       setTurns(prev=>[...prev,turn])
@@ -209,10 +209,10 @@ function CollectorSpace({session,user,signOut}) {
       </div>
       <footer className="shrink-0 border-t border-[#dcc38b]/20 bg-[#19162b] px-3 pt-2" style={{paddingBottom:'max(12px, env(safe-area-inset-bottom))'}}>
         <form className="mx-auto max-w-3xl space-y-2" onSubmit={send}>
-          {!turns.length&&!pending&&<details className="text-xs text-[#b7afc6]"><summary className="cursor-pointer text-[#dcc38b]">{save?'Historique activé':'Conserver mes échanges (facultatif)'}</summary><label className="mt-2 flex items-start gap-2"><input type="checkbox" className="mt-1 accent-[#dcc38b]" checked={save} disabled={busy} onChange={e=>setSave(e.target.checked)}/><span>Enregistrer ce dialogue dans mon compte MediumIA pour le retrouver sur mes appareils.</span></label><p className="mt-2">Tes messages et le contexte nécessaire sont transmis à OpenAI. Évite les informations sensibles ou concernant des tiers. Sans enregistrement, l’échange reste dans cet onglet. <a className="underline" href="/confidentialite">Confidentialité</a>.</p></details>}
+          {!turns.length&&!pending&&<label className="flex items-start gap-2 text-xs text-[#b7afc6]"><input type="checkbox" className="mt-0.5 accent-[#dcc38b]" checked={save} disabled={busy} onChange={e=>setSave(e.target.checked)}/><span>Conserver cette conversation dans mon compte (facultatif).</span></label>}
           {status&&<p role="status" className="text-xs text-[#dcc38b]">{status}</p>}
           <div className="flex items-end gap-2"><textarea id="lumia-message" aria-label="Message à Lumïa" className={field+' min-h-[48px] max-h-28 resize-y flex-1 text-base'} rows={2} maxLength={1800} placeholder="Écris à Lumïa…" value={message} onChange={e=>setMessage(e.target.value)} required disabled={busy}/><button type="submit" className={primary+' min-h-[48px] shrink-0'} disabled={busy||!message.trim()} aria-label="Envoyer à Lumïa">{busy?'…':'Envoyer ↑'}</button></div>
-          <p className="text-center text-[10px] text-[#b7afc6]">{save?'Historique activé · ':''}Accompagnement symbolique par IA · <a className="underline" href="/confidentialite">Confidentialité</a></p>
+          <p className="text-center text-[10px] text-[#b7afc6]">{save?'Historique activé · ':''}Accompagnement symbolique par IA · Messages traités par OpenAI · <a className="underline" href="/confidentialite">Confidentialité</a></p>
         </form>
       </footer>
     </div>}

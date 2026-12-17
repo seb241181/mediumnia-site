@@ -61,17 +61,30 @@ function CollectorSpace({session,user,signOut}) {
   const [pickerOpen,setPickerOpen]=useState(false)
   const [menuOpen,setMenuOpen]=useState(false)
   const [pending,setPending]=useState(null)
+  const [viewportHeight,setViewportHeight]=useState(null)
   const chatRef=useRef(null)
   const sendLock=useRef(false)
   useEffect(()=>{
     const el=chatRef.current
     if(el)el.scrollTop=turns.length||pending?el.scrollHeight:0
-  },[turns,pending,conversationId,access?.active])
+  },[turns,pending,conversationId,access?.active,menuOpen])
   useEffect(()=>{
     if(!access?.active)return
-    const previous=document.body.style.overflow
-    document.body.style.overflow='hidden'
-    return()=>{document.body.style.overflow=previous}
+    const html=document.documentElement
+    const root=document.getElementById('root')
+    html.classList.add('lumia-chat-active')
+    root?.classList.add('lumia-chat-root')
+    const viewport=window.visualViewport
+    const sync=()=>setViewportHeight(Math.round(viewport?.height||window.innerHeight))
+    sync()
+    viewport?.addEventListener('resize',sync)
+    window.addEventListener('resize',sync)
+    return()=>{
+      html.classList.remove('lumia-chat-active')
+      root?.classList.remove('lumia-chat-root')
+      viewport?.removeEventListener('resize',sync)
+      window.removeEventListener('resize',sync)
+    }
   },[access?.active])
   const active=useRef(true)
   useEffect(()=>{active.current=true;return()=>{active.current=false}},[])
@@ -153,7 +166,7 @@ function CollectorSpace({session,user,signOut}) {
     finally{if(active.current)setBusy(false)}
   }
   const conversations=[...new Map(archive.map(t=>[t.conversationId,t])).values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))
-  return <>
+  if(!access?.active)return <Shell>
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#b7afc6]"><span className="break-all">Compte MediumIA : {user.email}</span><button className={secondary} disabled={busy} onClick={()=>signOut()}>Déconnexion</button></div>
     {status&&<p role="status" className="rounded-xl border border-[#dcc38b]/30 p-3 text-sm text-[#dcc38b]">{status}</p>}
     {!access&&<section className={panel}><p>{busy?'Ouverture de ton espace…':'Impossible de vérifier ton accès.'}</p>{!busy&&<button className={primary} onClick={refresh}>Réessayer</button>}</section>}
@@ -163,14 +176,15 @@ function CollectorSpace({session,user,signOut}) {
       <p className="mt-3 text-sm">Si tu as déjà acheté l’oracle, vérifie que tu utilises la même adresse e-mail. Si ton accès n’apparaît pas encore, contacte MediumIA : nous retrouverons ta commande.</p>
       <div className="mt-4 flex flex-wrap gap-2"><button className={primary} onClick={refresh} disabled={busy}>Actualiser mon espace</button><a className={secondary} href="/oracle">Découvrir l’oracle</a></div>
     </section>}
-    {access?.active&&<div className="fixed inset-0 z-[100] flex h-[100dvh] flex-col overflow-hidden bg-[#141325] text-[#f4efe5]">
-      <header className="shrink-0 border-b border-[#dcc38b]/20 bg-[#19162b] px-4 py-3" style={{paddingTop:'max(12px, env(safe-area-inset-top))'}}>
+  </Shell>
+  return <main className="lumia-chat-view relative flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden bg-[#141325] text-[#f4efe5]" style={viewportHeight?{height:viewportHeight+'px'}:undefined}>
+      <header className="shrink-0 border-b border-[#dcc38b]/20 bg-[#19162b] px-3 py-2" style={{paddingTop:'max(12px, env(safe-area-inset-top))'}}>
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
           <div className="min-w-0"><h1 className="font-georgia text-2xl tracking-[.12em] text-[#dcc38b]">LUMÏA</h1><p className="truncate text-xs text-[#b7afc6]">Au-delà de l’Âme · MediumIA</p></div>
-          <div className="flex items-center gap-2"><button type="button" className="rounded-lg border border-[#dcc38b]/30 px-3 py-2 text-sm text-[#dcc38b] disabled:opacity-50" onClick={newConversation} disabled={busy}>+ Nouveau</button><button type="button" aria-expanded={menuOpen} className="rounded-lg border border-[#dcc38b]/30 px-3 py-2 text-sm text-[#dcc38b]" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?'Fermer':'Historique'}</button></div>
+          <div className="flex shrink-0 items-center gap-2 font-sans"><button type="button" className="min-h-[44px] rounded-lg border border-[#dcc38b]/45 px-2 py-2 text-sm text-[#dcc38b] disabled:opacity-50" onClick={newConversation} disabled={busy}>+ Nouveau</button><button type="button" aria-expanded={menuOpen} className="min-h-[44px] rounded-lg border border-[#dcc38b]/45 px-2 py-2 text-sm text-[#dcc38b]" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?'Fermer':'Historique'}</button></div>
         </div>
       </header>
-      {menuOpen&&<aside className="absolute inset-x-0 top-[76px] bottom-0 z-10 overflow-y-auto bg-[#19162b] px-4 pb-8 pt-4">
+      {menuOpen&&<aside className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#19162b] px-4 pb-8 pt-4">
         <div className="mx-auto max-w-3xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-georgia text-xl text-[#dcc38b]">Mes conversations</h2><button className={secondary} disabled={busy} onClick={()=>setMenuOpen(false)}>Retour au chat</button></div>
           <p className="break-all text-xs text-[#b7afc6]">Compte MediumIA : {user.email}</p>
@@ -185,11 +199,15 @@ function CollectorSpace({session,user,signOut}) {
           <button className={secondary} disabled={busy} onClick={signOut}>Déconnexion</button>
         </div>
       </aside>}
-      <div className="shrink-0 border-b border-[#dcc38b]/15 bg-[#211d35] px-3 py-2">
+      {!menuOpen&&<>
+      <div className="shrink-0 border-b border-[#dcc38b]/30 bg-[#211d35] px-3 py-2">
         <div className="mx-auto max-w-3xl">
-          <button type="button" className="flex w-full items-center justify-between gap-2 text-left text-sm text-[#dcc38b]" aria-expanded={pickerOpen} onClick={()=>setPickerOpen(v=>!v)} disabled={busy}>
-            <span className="min-w-0 truncate">{selected.length?'Mon tirage : '+selected.join(' · '):'Choisir mes cartes'} ({selected.length}/7)</span><span className="shrink-0">{pickerOpen?'Fermer ▲':'Modifier ▼'}</span>
-          </button>
+          <div className="flex flex-wrap items-stretch gap-2 font-sans">
+            <button type="button" className="flex min-h-[44px] min-w-[145px] flex-1 items-center justify-between gap-2 rounded-lg border border-[#dcc38b]/45 px-3 py-2 text-left text-sm font-medium text-[#f4efe5]" aria-expanded={pickerOpen} onClick={()=>setPickerOpen(v=>!v)} disabled={busy}>
+              <span>{selected.length?'Cartes : '+selected.join(' · '):'Choisir mes cartes'} <span className="text-[#dcc38b]">({selected.length}/7)</span></span><span aria-hidden="true" className="shrink-0 text-[#dcc38b]">{pickerOpen?'▲':'▼'}</span>
+            </button>
+            {playlist&&<a href={playlist} className="flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-lg border border-[#dcc38b]/50 px-3 py-2 text-sm font-medium text-[#dcc38b]" target="_blank" rel="noopener noreferrer">Méditations <span aria-hidden="true">↗</span></a>}
+          </div>
           {pickerOpen&&<div className="mt-2 max-h-[34dvh] overflow-y-auto overscroll-contain">
             <p className="mb-2 text-xs text-[#b7afc6]">Sélectionne les numéros dans l’ordre de ton tirage physique.</p>
             <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-9" role="group" aria-label="Numéros des cartes">
@@ -202,7 +220,7 @@ function CollectorSpace({session,user,signOut}) {
       </div>
       <div ref={chatRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4" role="log" aria-live="polite">
         <div className="mx-auto max-w-3xl space-y-4">
-          <div className="rounded-2xl bg-[#302943] p-4 font-georgia leading-relaxed"><p className="mb-1 text-xs text-[#dcc38b]">Lumïa</p>{welcome}</div>
+          <div className="rounded-2xl bg-[#302943] p-4 font-georgia text-base leading-relaxed"><p className="mb-1 text-xs text-[#dcc38b]">Lumïa</p>{welcome}</div>
           {turns.map((t,i)=><div className="space-y-3" key={t.id||i}><div className="ml-8 whitespace-pre-wrap break-words rounded-2xl border border-[#dcc38b]/15 bg-[#211d35] p-3 text-sm"><p className="mb-1 text-xs text-[#dcc38b]">Toi</p>{t.cards?.length>0&&<p className="mb-1 text-xs text-[#b7afc6]">Cartes : {t.cards.join(' · ')}</p>}{t.message}</div><div className="whitespace-pre-wrap break-words rounded-2xl bg-[#302943] p-4 font-georgia leading-relaxed"><p className="mb-1 text-xs text-[#dcc38b]">Lumïa</p>{t.answer}</div></div>)}
           {pending&&<div className="space-y-3"><div className="ml-8 whitespace-pre-wrap break-words rounded-2xl bg-[#211d35] p-3 text-sm"><p className="mb-1 text-xs text-[#dcc38b]">Toi</p>{pending.message}</div><p role="status" className="rounded-2xl bg-[#302943] p-4 text-sm text-[#dcc38b]">Lumïa prépare sa réponse…</p></div>}
         </div>
@@ -212,11 +230,11 @@ function CollectorSpace({session,user,signOut}) {
           {!turns.length&&!pending&&<label className="flex items-start gap-2 text-xs text-[#b7afc6]"><input type="checkbox" className="mt-0.5 accent-[#dcc38b]" checked={save} disabled={busy} onChange={e=>setSave(e.target.checked)}/><span>Conserver cette conversation dans mon compte (facultatif).</span></label>}
           {status&&<p role="status" className="text-xs text-[#dcc38b]">{status}</p>}
           <div className="flex items-end gap-2"><textarea id="lumia-message" aria-label="Message à Lumïa" className={field+' min-h-[48px] max-h-28 resize-y flex-1 text-base'} rows={2} maxLength={1800} placeholder="Écris à Lumïa…" value={message} onChange={e=>setMessage(e.target.value)} required disabled={busy}/><button type="submit" className={primary+' min-h-[48px] shrink-0'} disabled={busy||!message.trim()} aria-label="Envoyer à Lumïa">{busy?'…':'Envoyer ↑'}</button></div>
-          <p className="text-center text-[10px] text-[#b7afc6]">{save?'Historique activé · ':''}Accompagnement symbolique par IA · Messages traités par OpenAI · <a className="underline" href="/confidentialite">Confidentialité</a></p>
+          <p className="text-center text-xs leading-snug text-[#d0c8db]">{save?'Historique activé · ':''}Accompagnement symbolique par IA · Messages traités par OpenAI · <a className="underline" href="/confidentialite">Confidentialité</a></p>
         </form>
       </footer>
-    </div>}
-  </>
+      </>}
+    </main>
 }
 export default function LumiaCollectorPage(){
   const auth=useAuth()
@@ -228,7 +246,9 @@ export default function LumiaCollectorPage(){
     const {data:listener}=supabase?.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setRecovery(true)})||{}
     return()=>{robots.remove();listener?.subscription?.unsubscribe?.()}
   },[])
+  if(isSupabaseConfigured()&&!auth.loading&&auth.user&&auth.session&&!recovery)
+    return <CollectorSpace key={auth.user.id} session={auth.session} user={auth.user} signOut={auth.signOut}/>
   return <Shell>
-    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Connecte-toi une première fois avec ton compte MediumIA. Laisse « Rester connecté sur cet appareil » coché sur ton téléphone personnel pour retrouver Lumïa sans ressaisir tes identifiants.</p><SignIn sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<CollectorSpace key={auth.user.id} session={auth.session} user={auth.user} signOut={auth.signOut}/>}
+    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Connecte-toi une première fois avec ton compte MediumIA. Laisse « Rester connecté sur cet appareil » coché sur ton téléphone personnel pour retrouver Lumïa sans ressaisir tes identifiants.</p><SignIn sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>}
   </Shell>
 }

@@ -137,3 +137,11 @@ input[type='radio']:not(.sr-only) {
 :is(.text-gold, .text-gold\/80, .text-gold\/90):is(.text-\[9px\], .text-\[10px\], .text-\[11px\], .text-xs, .text-sm):not(:is(.bg-deep, .bg-deep\/90, .bg-deep\/65, .bg-deep\/60, .bg-deep\/55, .bg-deep\/50, .bg-\[\#1a1535\], .bg-\[\#101938\]\/75, .from-deep, .on-dark) *):not(:is(.bg-deep, .bg-deep\/90, .bg-\[\#1a1535\], .on-dark)) {
   color: #9b640b;
 }
+
+/* Lumïa is an independent chat, not a floating layer above a scrolling page. */
+html.lumia-chat-active, html.lumia-chat-active body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #141325; scroll-behavior: auto; }
+#root.lumia-chat-root { height: 100%; overflow: hidden; background: #141325; }
+#root.lumia-chat-root:not(:empty)::after { display: none; content: none; height: 0; }
+.lumia-chat-view { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+.lumia-chat-view textarea { font-size: 16px; }
+.lumia-chat-view button:focus-visible, .lumia-chat-view a:focus-visible { outline: 2px solid #dcc38b; outline-offset: -2px; }

@@ -7,7 +7,11 @@
   "rewrites": [
     {
       "source": "/lumia",
-      "destination": "/lumia.html"
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lumia.html",
+      "destination": "/index.html"
     },
     {
       "source": "/commencer",

@@ -9,6 +9,7 @@ import ConferenceRehearsalTokenPage from './components/ConferenceRehearsalTokenP
 import GlobalAccount from './components/GlobalAccount.jsx'
 import EmailPreferencesPage from './components/account/EmailPreferencesPage.jsx'
 import AccountPage from './components/account/AccountPage.jsx'
+import LumiaCollectorPage from './components/LumiaCollectorPage.jsx'
 import AppErrorBoundary from './components/AppErrorBoundary.jsx'
 import { supabase } from './lib/supabase.js'
 import { installProOnboardingRedirect } from './lib/proOnboarding.js'
@@ -32,6 +33,7 @@ if (isConferenceCockpitRoute) page = <ConferenceCockpitPage />
 if (isConferenceRehearsalRoute) page = <ConferenceRehearsalTokenPage />
 // Espace client : rendez-vous et règlements du compte connecté.
 if (pathname === '/mon-espace' || pathname.startsWith('/mon-espace/')) page = <AccountPage />
+if (pathname === '/lumia' || pathname === '/lumia/' || pathname === '/lumia.html') page = <LumiaCollectorPage />
 // Liens des e-mails : confirmer son inscription aux actualités, ou se désinscrire.
 if (pathname === '/preferences-email') page = <EmailPreferencesPage />
 

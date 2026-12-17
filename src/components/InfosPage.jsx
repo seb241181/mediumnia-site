@@ -2,6 +2,7 @@
 // Ne jamais y intégrer de données personnelles, de tirages privés ou de secrets.
 import PublicPageNav from './PublicPageNav'
 import LegalFooter from './LegalFooter'
+import CabinetAddress from './rdv/CabinetAddress.jsx'
 
 const NEWS = [
   {
@@ -32,7 +33,8 @@ export default function InfosPage() {
       <main className="mx-auto max-w-3xl px-6 py-10 md:py-16">
         <p className="font-georgia text-xs uppercase tracking-[0.2em] text-deep/70 mb-3">Actualités & annonces</p>
         <h1 className="font-georgia text-4xl md:text-5xl font-medium mb-4">Infos MediumIA</h1>
-        <p className="font-georgia text-base leading-relaxed mb-9">Les nouvelles de MediumIA, de nos créations et des services qui vous accompagnent.</p>
+        <p className="font-georgia text-base leading-relaxed mb-6">Les nouvelles de MediumIA, de nos créations et des services qui vous accompagnent.</p>
+        <CabinetAddress className="mb-9" />
         <div className="space-y-6">
           {[...NEWS].sort((a, b) => b.date.localeCompare(a.date)).map((item) => (
             <article id={item.id} key={item.id} className="scroll-mt-28 border border-gold/40 rounded-2xl p-5 md:p-8 bg-white/70 font-georgia">

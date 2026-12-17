@@ -11,6 +11,7 @@ import { getRdvEmailConfirmation } from '../../../lib/rdvEmailConfirmation.js'
 import { useAuth } from '../../lib/useAuth.js'
 import AccountInvite from '../account/AccountInvite.jsx'
 import { AccountChoice, MarketingConsentField, SignedInNotice, VideoChannelField } from './RdvContactChoices.jsx'
+import { CabinetAddressIfPresent } from './CabinetAddress.jsx'
 import { validPhone } from '../../lib/rdvContact.js'
 import { bookingPrefill, fetchAccountProfile } from '../../lib/accountProfile.js'
 
@@ -1309,6 +1310,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
               )}
               {bookingResult.balanceCents != null && <p className="font-georgia text-sm"><span className="text-mist">Solde restant :</span> <strong>{(bookingResult.balanceCents / 100).toFixed(2).replace('.', ',')} €</strong></p>}
             </div>
+            <CabinetAddressIfPresent practitionerSlug={slug} modality={selectedModality} className="mb-8" />
             {(() => {
               const links = calendarLinks({
                 title: `Rendez-vous MediumIA — ${service.displayTitle || service.title}`,

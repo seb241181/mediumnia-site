@@ -1,6 +1,14 @@
 {
-  "git": { "deploymentEnabled": { "codex/rdv-inacheves": false } },
+  "git": {
+    "deploymentEnabled": {
+      "codex/rdv-inacheves": false
+    }
+  },
   "rewrites": [
+    {
+      "source": "/lumia",
+      "destination": "/lumia.html"
+    },
     {
       "source": "/commencer",
       "destination": "/commencer/index.html"

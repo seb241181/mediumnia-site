@@ -48,7 +48,6 @@ function CollectorSpace({session,user,signOut}) {
   const [playlist,setPlaylist]=useState('')
   const [status,setStatus]=useState('')
   const [busy,setBusy]=useState(false)
-  const [card,setCard]=useState('0')
   const [selected,setSelected]=useState([])
   const [message,setMessage]=useState('')
   const [turns,setTurns]=useState([])
@@ -152,11 +151,12 @@ function CollectorSpace({session,user,signOut}) {
       <section className={panel}>
         <h2 className="font-georgia text-2xl text-[#dcc38b]">Ton tirage physique</h2>
         <p className="mt-2 text-sm">Choisis les cartes de ton propre jeu, dans l’ordre où elles sont venues.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <select className={field+' min-w-[180px] flex-1'} aria-label="Choisir une carte" value={card} onChange={e=>setCard(e.target.value)} disabled={busy}>{catalog.map(c=><option key={c.number} value={c.number}>{c.number} — {c.title}</option>)}</select>
-          <button className={primary} disabled={busy||selected.length>=7||selected.includes(Number(card))||!catalog.length} onClick={()=>setSelected(v=>[...v,Number(card)])}>Ajouter</button>
+        <p className="mt-3 text-sm text-[#dcc38b]" role="status">{selected.length} carte{selected.length===1?'':'s'} sélectionnée{selected.length===1?'':'s'} sur 7</p>
+        <p className="mt-1 text-xs text-[#b7afc6]">Appuie directement sur chaque numéro, dans l’ordre du tirage. Tu peux en sélectionner plusieurs avant d’envoyer ton message.</p>
+        <div className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-9" role="group" aria-label="Numéros des cartes">
+          {catalog.map(c=>{const picked=selected.includes(c.number);return <button key={c.number} type="button" aria-label={c.number+' — '+c.title+(picked?', sélectionnée':'')} aria-pressed={picked} disabled={busy||(!picked&&selected.length>=7)} className={'min-h-[44px] rounded-lg border px-1 py-2 text-base font-semibold transition-colors disabled:opacity-40 '+(picked?'border-[#dcc38b] bg-[#dcc38b] text-[#171324]':'border-[#dcc38b]/40 bg-[#141325] text-[#f4efe5]')} onClick={()=>setSelected(v=>v.includes(c.number)?v.filter(n=>n!==c.number):v.length<7?[...v,c.number]:v)}>{c.number}{picked&&<span className="ml-1 text-xs" aria-hidden="true">✓</span>}</button>})}
         </div>
-        <div className="mt-4 flex gap-3 overflow-x-auto pb-2">{selected.map((n,i)=>{const c=catalog.find(c=>c.number===n);return c&&<div className="w-24 shrink-0 text-center" key={n}><img src={c.image} alt={c.title} className="aspect-[7/12] w-full rounded-lg object-contain" onError={e=>{e.currentTarget.hidden=true}}/><p className="mt-2 text-xs">{n} — {c.title}</p><button className="mt-1 text-xs text-[#dcc38b] underline" disabled={busy} onClick={()=>setSelected(v=>v.filter((_,k)=>k!==i))}>Retirer</button></div>})}</div>
+        <div className="mt-4 flex gap-3 overflow-x-auto pb-2">{selected.map(n=>{const c=catalog.find(c=>c.number===n);return c&&<div className="w-24 shrink-0 text-center" key={n}><img src={c.image} alt={c.title} className="aspect-[7/12] w-full rounded-lg object-contain" onError={e=>{e.currentTarget.hidden=true}}/><p className="mt-2 text-xs">{n} — {c.title}</p><button className="mt-1 text-xs text-[#dcc38b] underline" disabled={busy} type="button" onClick={()=>setSelected(v=>v.filter(n=>n!==c.number))}>Retirer</button></div>})}</div>
         <p className="mt-2 text-xs text-[#b7afc6]">Cartes documentées : 0 à 44, sept cartes maximum par tirage.</p>
         <button className={secondary+' mt-3'} onClick={newConversation} disabled={busy}>Nouveau tirage</button>
       </section>

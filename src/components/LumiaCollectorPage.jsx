@@ -6,7 +6,7 @@ import { SignIn } from './account/AccountPage.jsx'
 import { NewPasswordForm } from './account/PasswordForms.jsx'
 import { isPasswordRecoveryUrl } from '../lib/accountView.js'
 
-const welcome='Bienvenue, âme douce. Je suis Lumïa, compagne de ton Oracle Au-delà de l’Âme. Lorsque tes cartes seront posées devant toi, transmets-moi leurs numéros dans l’ordre de ton tirage. Nous pourrons alors explorer ensemble ce que leurs symboles viennent éclairer.'
+const welcome='Bienvenue, âme douce. Je suis Lumïa. Choisis les cartes de ton tirage ou écris-moi directement. Que souhaites-tu explorer aujourd’hui ?'
 const primary='rounded-xl bg-[#dcc38b] px-4 py-3 font-semibold text-[#171324] disabled:opacity-50'
 const secondary='rounded-xl border border-[#dcc38b]/50 px-4 py-3 text-[#dcc38b] disabled:opacity-50'
 const panel='rounded-2xl border border-[#dcc38b]/25 bg-[#211d35] p-5 sm:p-6'
@@ -58,14 +58,14 @@ function CollectorSpace({session,user,signOut}) {
   const [conversationId,setConversationId]=useState(()=>crypto.randomUUID())
   const [save,setSave]=useState(false)
   const [archiveError,setArchiveError]=useState('')
-  const [pickerOpen,setPickerOpen]=useState(true)
+  const [pickerOpen,setPickerOpen]=useState(false)
   const [menuOpen,setMenuOpen]=useState(false)
   const [pending,setPending]=useState(null)
   const chatRef=useRef(null)
   const sendLock=useRef(false)
   useEffect(()=>{
     const el=chatRef.current
-    if(el)el.scrollTop=el.scrollHeight
+    if(el)el.scrollTop=turns.length||pending?el.scrollHeight:0
   },[turns,pending,conversationId,access?.active])
   useEffect(()=>{
     if(!access?.active)return
@@ -102,7 +102,7 @@ function CollectorSpace({session,user,signOut}) {
   function newConversation(){
     if(busy)return
     if(turns.length&&!save&&!window.confirm('Cet échange n’est pas enregistré. Commencer un nouveau tirage ?'))return
-    setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setMessage('');setSave(false);setStatus('');setPickerOpen(true);setMenuOpen(false);setPending(null)
+    setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setMessage('');setSave(false);setStatus('');setPickerOpen(false);setMenuOpen(false);setPending(null)
   }
   async function send(e){
     e.preventDefault()
@@ -146,7 +146,7 @@ function CollectorSpace({session,user,signOut}) {
     try{
       await call('delete',all?{all:true}:{conversationId:id})
       if(!active.current)return
-      if(all||id===conversationId){setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setSave(false);setMessage('');setPickerOpen(true)}
+      if(all||id===conversationId){setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setSave(false);setMessage('');setPickerOpen(false)}
       await loadArchive()
       if(active.current)setStatus('Historique supprimé.')
     }catch(e){if(active.current)setStatus(e.message)}
@@ -188,7 +188,7 @@ function CollectorSpace({session,user,signOut}) {
       <div className="shrink-0 border-b border-[#dcc38b]/15 bg-[#211d35] px-3 py-2">
         <div className="mx-auto max-w-3xl">
           <button type="button" className="flex w-full items-center justify-between gap-2 text-left text-sm text-[#dcc38b]" aria-expanded={pickerOpen} onClick={()=>setPickerOpen(v=>!v)} disabled={busy}>
-            <span className="min-w-0 truncate">{selected.length?'Mon tirage : '+selected.join(' · '):'Choisir les cartes de mon tirage'} ({selected.length}/7)</span><span className="shrink-0">{pickerOpen?'Fermer ▲':'Modifier ▼'}</span>
+            <span className="min-w-0 truncate">{selected.length?'Mon tirage : '+selected.join(' · '):'Choisir mes cartes'} ({selected.length}/7)</span><span className="shrink-0">{pickerOpen?'Fermer ▲':'Modifier ▼'}</span>
           </button>
           {pickerOpen&&<div className="mt-2 max-h-[34dvh] overflow-y-auto overscroll-contain">
             <p className="mb-2 text-xs text-[#b7afc6]">Sélectionne les numéros dans l’ordre de ton tirage physique.</p>
@@ -229,6 +229,6 @@ export default function LumiaCollectorPage(){
     return()=>{robots.remove();listener?.subscription?.unsubscribe?.()}
   },[])
   return <Shell>
-    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Connecte-toi avec ton compte MediumIA ou crée ton espace si tu n’en as pas encore.</p><SignIn sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<CollectorSpace key={auth.user.id} session={auth.session} user={auth.user} signOut={auth.signOut}/>}
+    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Connecte-toi une première fois avec ton compte MediumIA. Laisse « Rester connecté sur cet appareil » coché sur ton téléphone personnel pour retrouver Lumïa sans ressaisir tes identifiants.</p><SignIn sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<CollectorSpace key={auth.user.id} session={auth.session} user={auth.user} signOut={auth.signOut}/>}
   </Shell>
 }

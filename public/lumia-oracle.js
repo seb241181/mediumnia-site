@@ -16,3 +16,16 @@ $('reset').addEventListener('click',()=>{if(!busy&&(!transcript.length||confirm(
 $('chatForm').addEventListener('submit',async e=>{e.preventDefault();const message=$('message').value.trim();if(busy||!message)return;busy=true;$('send').disabled=true;$('logout').disabled=true;render();$('status').textContent='Lumïa prépare sa réponse…';try{let context=history.slice(-8);while(context.reduce((s,m)=>s+m.content.length,0)>10000)context.shift();const data=await api('chat',{cards:selected,message,history:context});bubble('user',message);bubble('assistant',data.answer);history.push({role:'user',content:message},{role:'assistant',content:data.answer.slice(0,4000)});transcript.push({cards:[...selected],message,answer:data.answer});$('message').value='';$('status').textContent=data.incomplete?'La réponse a atteint sa limite de longueur. Tu peux demander de poursuivre.':''}catch(e){$('status').textContent=e.message}finally{busy=false;$('send').disabled=false;$('logout').disabled=false;render();$('message').focus()}})
 $('export').addEventListener('click',()=>{const content='Lumïa — Au-delà de l’Âme\n'+new Date().toLocaleDateString('fr-FR')+'\n\n'+transcript.map(t=>'Cartes : '+t.cards.map(n=>{const c=catalog.find(c=>c.number===n);return n+' — '+c?.title}).join(', ')+'\n\nToi : '+t.message+'\n\nLumïa : '+t.answer).join('\n\n--------------------\n\n');const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='mon-echange-lumia.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})
 $('logout').addEventListener('click',()=>{if(busy)return;if(transcript.length&&!confirm('Effacer cet échange de cet onglet ?'))return;code='';catalog=[];selected=[];history=[];transcript=[];$('chat').replaceChildren();$('cards').replaceChildren();$('cardSelect').replaceChildren();$('message').value='';$('status').textContent='';$('loginStatus').textContent='';$('space').hidden=true;$('login').hidden=false;$('code').focus()})
+
+// Les liens individuels portent le code dans le fragment : jamais envoyé au serveur dans l'URL.
+// Retirer le fragment avant toute requête réseau liée à la session.
+const personalCode=new URLSearchParams(window.location.hash.slice(1)).get('code')
+if(personalCode!==null){
+  window.history.replaceState(null,'',window.location.pathname+window.location.search)
+  if(/^[0-9a-f]{32}\.[0-9a-f]{64}$/.test(personalCode)){
+    $('code').value=personalCode
+    $('loginForm').requestSubmit()
+  } else {
+    $('loginStatus').textContent='Ce lien personnel semble incomplet. Vérifie le lien reçu ou ton code.'
+  }
+}

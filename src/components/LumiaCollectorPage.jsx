@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { lumiaHistoryFromTurns } from '../../lib/lumiaConversation.js'
 import { useAuth } from '../lib/useAuth.js'
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
@@ -7,10 +7,18 @@ import { NewPasswordForm } from './account/PasswordForms.jsx'
 import { isPasswordRecoveryUrl } from '../lib/accountView.js'
 
 const welcome='Bienvenue, âme douce. Je suis Lumïa. Choisis les cartes de ton tirage ou écris-moi directement. Que souhaites-tu explorer aujourd’hui ?'
+const MAX_CARDS=7
 const primary='rounded-xl bg-[#dcc38b] px-4 py-3 font-semibold text-[#171324] disabled:opacity-50'
 const secondary='rounded-xl border border-[#dcc38b]/50 px-4 py-3 text-[#dcc38b] disabled:opacity-50'
 const panel='rounded-2xl border border-[#dcc38b]/25 bg-[#211d35] p-5 sm:p-6'
-const field='w-full rounded-xl border border-[#dcc38b]/35 bg-[#141325] p-3 text-[#f4efe5] outline-none focus:border-[#dcc38b]'
+const iconButton='flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#dcc38b] transition-colors hover:bg-[#dcc38b]/10 disabled:opacity-40'
+const menuItem='flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] text-[#f4efe5] hover:bg-[#dcc38b]/10 disabled:opacity-40'
+const userBubble='max-w-[85%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-[#2c2642] px-4 py-2.5 text-[15px] leading-relaxed'
+// Vignettes légères (≈5 Ko) générées depuis les illustrations originales, qui restent le repli.
+const thumb=n=>'/images/oracle/thumbs/'+n+'.webp'
+const fullImage=(catalog,n)=>catalog.find(c=>c.number===n)?.image||'/images/oracle/'+n+'.png'
+const sameCards=(a=[],b=[])=>a.length===b.length&&a.every((n,i)=>n===b[i])
+
 async function api(token,action,body={}) {
   const response=await fetch('/api/rdv-config?lumiaOracleAction='+action,{
     method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
@@ -26,14 +34,25 @@ function download(turns){
   const a=document.createElement('a');a.href=url;a.download='mon-echange-lumia.txt';a.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
+
+const Icon={
+  play:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9.2"/><path d="M10 8.6v6.8l5.6-3.4z" fill="currentColor" stroke="none"/></svg>,
+  compose:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12"/><path d="M17.6 3.6a2 2 0 0 1 2.8 2.8L12 14.8l-3.6.8.8-3.6z"/></svg>,
+  menu:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>,
+  close:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>,
+  cards:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><rect x="8.5" y="3.5" width="11" height="16" rx="2" transform="rotate(8 14 11.5)"/><rect x="4" y="4.5" width="11" height="16" rx="2" fill="#211d35"/><path d="M9.5 10.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke="none"/></svg>,
+  send:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>,
+  down:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>,
+}
+
 function Shell({children}){
-  return <main className="min-h-screen bg-[#141325] px-4 pb-20 pt-6 text-[#f4efe5] sm:px-7">
+  return <main className="min-h-screen bg-[#141325] px-4 pb-20 text-[#f4efe5] sm:px-7" style={{paddingTop:'max(24px, env(safe-area-inset-top))'}}>
     <div className="mx-auto max-w-3xl space-y-5">
       <nav className="flex items-center justify-between gap-3 text-sm text-[#dcc38b]"><a href="/">✦ MEDIUMIA</a><a href="/mon-espace">Mon espace client</a></nav>
-      <header className="py-7 text-center">
-        <p className="text-[11px] uppercase tracking-[.25em] text-[#dcc38b]">Oracle physique · Édition originale</p>
-        <h1 className="font-georgia text-5xl font-normal tracking-[.14em] text-[#dcc38b] sm:text-6xl">LUMÏA</h1>
-        <p className="mt-2 font-georgia text-xl">Au-delà de l’Âme</p>
+      <header className="py-6 text-center">
+        <p className="text-[11px] uppercase tracking-[.2em] text-[#dcc38b]">Oracle physique · Édition originale</p>
+        <h1 className="mt-2 font-georgia text-[2.6rem] font-normal leading-none tracking-[.12em] text-[#dcc38b] sm:text-6xl">LUMÏA</h1>
+        <p className="mt-3 font-georgia text-xl">Au-delà de l’Âme</p>
         <p className="mt-2 text-sm text-[#b7afc6]">Un espace de rencontre entre tes cartes et ton chemin intérieur.</p>
       </header>
       {children}
@@ -41,14 +60,94 @@ function Shell({children}){
     </div>
   </main>
 }
+
+/*
+ * Le chat occupe exactement la zone visible du navigateur.
+ * iOS Safari ne réduit pas la page quand le clavier s’ouvre : il fait glisser
+ * la zone visible (visualViewport) vers le bas. La vue fixe est donc calée sur
+ * cette zone (hauteur + décalage) : en-tête, messages et champ de saisie
+ * restent visibles au-dessus du clavier, sans saut ni page qui défile derrière.
+ */
+function useLumiaViewport(viewRef,onChange){
+  const changeRef=useRef(onChange)
+  useEffect(()=>{changeRef.current=onChange},[onChange])
+  useLayoutEffect(()=>{
+    const view=viewRef.current
+    if(!view)return
+    const html=document.documentElement
+    const root=document.getElementById('root')
+    html.classList.add('lumia-chat-active')
+    root?.classList.add('lumia-chat-root')
+    const meta=document.querySelector('meta[name="viewport"]')
+    const previousViewport=meta?.getAttribute('content')
+    // viewport-fit=cover active env(safe-area-inset-*) sur iPhone (encoche, barre d’accueil) ;
+    // interactive-widget : Chrome Android réduit la page à l’ouverture du clavier.
+    meta?.setAttribute('content','width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content')
+    let theme=document.querySelector('meta[name="theme-color"]')
+    const previousTheme=theme?.getAttribute('content')
+    const createdTheme=!theme
+    if(!theme){theme=document.createElement('meta');theme.name='theme-color';document.head.append(theme)}
+    theme.setAttribute('content','#19162b')
+    const vv=window.visualViewport
+    let frame=0
+    const apply=()=>{
+      frame=0
+      const height=Math.round(vv?.height||window.innerHeight)
+      const top=Math.max(0,Math.round(vv?.offsetTop||0))
+      view.style.height=height+'px'
+      view.style.transform=top?'translateY('+top+'px)':''
+      view.dataset.keyboard=window.innerHeight-height>120?'open':'closed'
+      changeRef.current?.()
+    }
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(apply)}
+    apply()
+    vv?.addEventListener('resize',schedule)
+    vv?.addEventListener('scroll',schedule)
+    window.addEventListener('resize',schedule)
+    window.addEventListener('orientationchange',schedule)
+    return()=>{
+      cancelAnimationFrame(frame)
+      vv?.removeEventListener('resize',schedule)
+      vv?.removeEventListener('scroll',schedule)
+      window.removeEventListener('resize',schedule)
+      window.removeEventListener('orientationchange',schedule)
+      html.classList.remove('lumia-chat-active')
+      root?.classList.remove('lumia-chat-root')
+      if(meta&&previousViewport!=null)meta.setAttribute('content',previousViewport)
+      if(createdTheme)theme.remove();else theme.setAttribute('content',previousTheme)
+    }
+  },[viewRef])
+}
+
+function ChatView({viewRef,onViewport,children}){
+  useLumiaViewport(viewRef,onViewport)
+  return <main ref={viewRef} className="lumia-chat-view fixed inset-x-0 top-0 flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden bg-[#141325] text-[#f4efe5]">{children}</main>
+}
+
+function CardStrip({cards,catalog}){
+  return <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Cartes du tirage">
+    {cards.map((n,i)=>{const c=catalog.find(c=>c.number===n);return <figure key={n} className="w-[68px] shrink-0">
+      <img src={thumb(n)} alt={c?.title||'Carte '+n} loading="lazy" decoding="async" width="68" height="109" className="aspect-[588/946] h-auto w-full rounded-md bg-[#0f0e1c] object-cover shadow-[0_2px_10px_rgba(0,0,0,.35)] ring-1 ring-[#dcc38b]/30" onError={e=>{const img=e.currentTarget;if(!img.dataset.fallback){img.dataset.fallback='1';img.src=fullImage(catalog,n)}else img.hidden=true}}/>
+      <figcaption className="mt-1 line-clamp-2 text-center text-[10px] leading-tight text-[#b7afc6]">{cards.length>1&&<span className="text-[#dcc38b]">{i+1}. </span>}{c?.title||'Carte '+n}</figcaption>
+    </figure>})}
+  </div>
+}
+
+function UserTurn({message,cards,previousCards,catalog}){
+  return <div className="flex flex-col items-end gap-2">
+    {cards?.length>0&&!sameCards(cards,previousCards)&&<div className="max-w-full"><CardStrip cards={cards} catalog={catalog}/></div>}
+    <div className={userBubble}><span className="sr-only">Toi : </span>{message}</div>
+  </div>
+}
+
 function CollectorSpace({session,user,signOut}) {
-  const token=session.access_token
-  const tokenRef=useRef(token);tokenRef.current=token
+  const tokenRef=useRef(session.access_token)
+  useEffect(()=>{tokenRef.current=session.access_token},[session.access_token])
   const [access,setAccess]=useState(null)
   const [catalog,setCatalog]=useState([])
   const [playlist,setPlaylist]=useState('')
   const [status,setStatus]=useState('')
-  const [busy,setBusy]=useState(false)
+  const [busy,setBusy]=useState(true)
   const [selected,setSelected]=useState([])
   const [message,setMessage]=useState('')
   const [turns,setTurns]=useState([])
@@ -61,31 +160,38 @@ function CollectorSpace({session,user,signOut}) {
   const [pickerOpen,setPickerOpen]=useState(false)
   const [menuOpen,setMenuOpen]=useState(false)
   const [pending,setPending]=useState(null)
-  const [viewportHeight,setViewportHeight]=useState(null)
+  const [atBottom,setAtBottom]=useState(true)
+  const [copied,setCopied]=useState(null)
+  const viewRef=useRef(null)
   const chatRef=useRef(null)
+  const inputRef=useRef(null)
+  const menuButtonRef=useRef(null)
+  const drawerRef=useRef(null)
   const sendLock=useRef(false)
-  useEffect(()=>{
+  const stickRef=useRef(true)
+  const scrollIntent=useRef('bottom')
+
+  const scrollToBottom=useCallback((smooth=false)=>{
     const el=chatRef.current
-    if(el)el.scrollTop=turns.length||pending?el.scrollHeight:0
-  },[turns,pending,conversationId,access?.active,menuOpen])
-  useEffect(()=>{
-    if(!access?.active)return
-    const html=document.documentElement
-    const root=document.getElementById('root')
-    html.classList.add('lumia-chat-active')
-    root?.classList.add('lumia-chat-root')
-    const viewport=window.visualViewport
-    const sync=()=>setViewportHeight(Math.round(viewport?.height||window.innerHeight))
-    sync()
-    viewport?.addEventListener('resize',sync)
-    window.addEventListener('resize',sync)
-    return()=>{
-      html.classList.remove('lumia-chat-active')
-      root?.classList.remove('lumia-chat-root')
-      viewport?.removeEventListener('resize',sync)
-      window.removeEventListener('resize',sync)
+    if(el)el.scrollTo({top:el.scrollHeight,behavior:smooth?'smooth':'auto'})
+  },[])
+  // Clavier ouvert/fermé, rotation : si l’on suivait le bas du fil, on le garde visible.
+  const onViewport=useCallback(()=>{if(stickRef.current)scrollToBottom()},[scrollToBottom])
+
+  // Une nouvelle réponse s’affiche depuis son début (comme ChatGPT) ;
+  // sinon le fil suit le dernier message.
+  useLayoutEffect(()=>{
+    const el=chatRef.current
+    if(!el)return
+    const intent=scrollIntent.current
+    scrollIntent.current='bottom'
+    if(intent==='answer'){
+      const last=[...el.querySelectorAll('[data-turn]')].at(-1)
+      if(last){el.scrollTop=last.getBoundingClientRect().top-el.getBoundingClientRect().top+el.scrollTop-12;return}
     }
-  },[access?.active])
+    el.scrollTop=intent==='top'?0:el.scrollHeight
+  },[turns,pending,conversationId,access?.active])
+
   const active=useRef(true)
   useEffect(()=>{active.current=true;return()=>{active.current=false}},[])
   const call=(action,body)=>api(tokenRef.current,action,body)
@@ -101,8 +207,7 @@ function CollectorSpace({session,user,signOut}) {
     setCatalog(c.cards);setPlaylist(c.playlist);setAccess(data)
     await loadArchive()
   }
-  async function refresh(){
-    setBusy(true);setStatus('')
+  async function checkAccess(){
     try{
       const data=await call('status')
       if(!active.current)return
@@ -111,24 +216,52 @@ function CollectorSpace({session,user,signOut}) {
     }catch(e){if(active.current)setStatus(e.message)}
     finally{if(active.current)setBusy(false)}
   }
-  useEffect(()=>{refresh()},[])
+  function refresh(){setBusy(true);setStatus('');checkAccess()}
+  // Vérification unique à l’ouverture ; les mises à jour d’état ont lieu après la réponse du serveur.
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  useEffect(()=>{checkAccess()},[])
+
+  // Tiroir et choix des cartes : Échap ferme.
+  useEffect(()=>{
+    if(!menuOpen&&!pickerOpen)return
+    const onKey=e=>{if(e.key==='Escape'){setMenuOpen(false);setPickerOpen(false)}}
+    window.addEventListener('keydown',onKey)
+    return()=>window.removeEventListener('keydown',onKey)
+  },[menuOpen,pickerOpen])
+  useEffect(()=>{if(menuOpen)drawerRef.current?.focus()},[menuOpen])
+
+  function closeMenu(){setMenuOpen(false);menuButtonRef.current?.focus()}
+  function openPicker(){
+    inputRef.current?.blur()
+    setMenuOpen(false);setPickerOpen(true)
+  }
+  function closePicker(focusInput=false){
+    setPickerOpen(false)
+    if(focusInput)inputRef.current?.focus()
+  }
+  function toggleCard(n){
+    setSelected(v=>v.includes(n)?v.filter(x=>x!==n):v.length<MAX_CARDS?[...v,n]:v)
+  }
   function newConversation(){
     if(busy)return
     if(turns.length&&!save&&!window.confirm('Cet échange n’est pas enregistré. Commencer un nouveau tirage ?'))return
+    scrollIntent.current='top'
     setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setMessage('');setSave(false);setStatus('');setPickerOpen(false);setMenuOpen(false);setPending(null)
   }
   async function send(e){
-    e.preventDefault()
+    e?.preventDefault()
     const value=message.trim()
     if(busy||sendLock.current||!value)return
     sendLock.current=true
     const cards=[...selected]
+    stickRef.current=true
     setBusy(true);setStatus('');setPending({message:value,cards});setMessage('');setPickerOpen(false)
     const history=lumiaHistoryFromTurns(turns)
     try{
       const data=await call('chat',{cards,message:value,history,conversationId,save})
       if(!active.current)return
       const turn=data.turn||{conversationId,cards,message:value,answer:data.answer}
+      scrollIntent.current='answer'
       setTurns(prev=>[...prev,turn])
       setStatus(save&&!data.saved?'La réponse est affichée, mais son enregistrement a échoué. Exporte-la si tu souhaites la garder.':data.incomplete?'La réponse a atteint sa limite de longueur. Tu peux demander de poursuivre.':'')
       if(data.saved){
@@ -151,6 +284,7 @@ function CollectorSpace({session,user,signOut}) {
     if(busy)return
     if(turns.length&&!save&&!window.confirm('Cet échange n’est pas enregistré. Ouvrir un autre tirage ?'))return
     const previous=archive.filter(t=>t.conversationId===id).reverse()
+    scrollIntent.current='bottom';stickRef.current=true
     setConversationId(id);setTurns(previous);setSelected(previous.at(-1)?.cards||[]);setMessage('');setSave(true);setStatus('');setPickerOpen(false);setMenuOpen(false)
   }
   async function remove(all=false,id=conversationId){
@@ -159,17 +293,46 @@ function CollectorSpace({session,user,signOut}) {
     try{
       await call('delete',all?{all:true}:{conversationId:id})
       if(!active.current)return
-      if(all||id===conversationId){setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setSave(false);setMessage('');setPickerOpen(false)}
+      if(all||id===conversationId){scrollIntent.current='top';setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setSave(false);setMessage('');setPickerOpen(false)}
       await loadArchive()
       if(active.current)setStatus('Historique supprimé.')
     }catch(e){if(active.current)setStatus(e.message)}
     finally{if(active.current)setBusy(false)}
   }
+  function onChatScroll(){
+    const el=chatRef.current
+    if(!el)return
+    const near=el.scrollHeight-el.scrollTop-el.clientHeight<80
+    stickRef.current=near
+    setAtBottom(near)
+  }
+  function onKeyDown(e){
+    // Ordinateur : Entrée envoie, Maj+Entrée va à la ligne. Écran tactile : Entrée va à la ligne.
+    if(e.key!=='Enter'||e.shiftKey||e.nativeEvent.isComposing)return
+    if(window.matchMedia?.('(pointer: coarse)').matches)return
+    e.preventDefault();send()
+  }
+  // Le champ grandit avec le texte, jusqu’à environ cinq lignes.
+  useLayoutEffect(()=>{
+    const el=inputRef.current
+    if(!el)return
+    el.style.height='auto'
+    el.style.height=Math.min(el.scrollHeight,140)+'px'
+  },[message,access?.active])
+  async function copy(text,key){
+    try{
+      await navigator.clipboard.writeText(text)
+      setCopied(key)
+      setTimeout(()=>{if(active.current)setCopied(c=>c===key?null:c)},1600)
+    }catch{/* presse-papiers indisponible */}
+  }
+
   const conversations=[...new Map(archive.map(t=>[t.conversationId,t])).values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))
+
   if(!access?.active)return <Shell>
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#b7afc6]"><span className="break-all">Compte MediumIA : {user.email}</span><button className={secondary} disabled={busy} onClick={()=>signOut()}>Déconnexion</button></div>
     {status&&<p role="status" className="rounded-xl border border-[#dcc38b]/30 p-3 text-sm text-[#dcc38b]">{status}</p>}
-    {!access&&<section className={panel}><p>{busy?'Ouverture de ton espace…':'Impossible de vérifier ton accès.'}</p>{!busy&&<button className={primary} onClick={refresh}>Réessayer</button>}</section>}
+    {!access&&<section className={panel}><p>{busy?'Ouverture de ton espace…':'Impossible de vérifier ton accès.'}</p>{!busy&&<button className={primary+' mt-3'} onClick={refresh}>Réessayer</button>}</section>}
     {access&&!access.active&&<section className={panel}>
       <h2 className="font-georgia text-2xl text-[#dcc38b]">Retrouvons ton oracle</h2>
       <p className="mt-2 text-sm">Ton compte MediumIA est bien connecté. Ton accès Lumïa est associé à l’adresse e-mail de ton achat. Aucun code à conserver.</p>
@@ -177,65 +340,136 @@ function CollectorSpace({session,user,signOut}) {
       <div className="mt-4 flex flex-wrap gap-2"><button className={primary} onClick={refresh} disabled={busy}>Actualiser mon espace</button><a className={secondary} href="/oracle">Découvrir l’oracle</a></div>
     </section>}
   </Shell>
-  return <main className="lumia-chat-view relative flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden bg-[#141325] text-[#f4efe5]" style={viewportHeight?{height:viewportHeight+'px'}:undefined}>
-      <header className="shrink-0 border-b border-[#dcc38b]/20 bg-[#19162b] px-3 py-2" style={{paddingTop:'max(12px, env(safe-area-inset-top))'}}>
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
-          <div className="min-w-0"><h1 className="font-georgia text-2xl tracking-[.12em] text-[#dcc38b]">LUMÏA</h1><p className="truncate text-xs text-[#b7afc6]">Au-delà de l’Âme · MediumIA</p></div>
-          <div className="flex shrink-0 items-center gap-2 font-sans"><button type="button" className="min-h-[44px] rounded-lg border border-[#dcc38b]/45 px-2 py-2 text-sm text-[#dcc38b] disabled:opacity-50" onClick={newConversation} disabled={busy}>+ Nouveau</button><button type="button" aria-expanded={menuOpen} className="min-h-[44px] rounded-lg border border-[#dcc38b]/45 px-2 py-2 text-sm text-[#dcc38b]" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?'Fermer':'Historique'}</button></div>
+
+  return <ChatView viewRef={viewRef} onViewport={onViewport}>
+    <header className="lumia-header relative z-20 shrink-0 border-b border-[#dcc38b]/15 bg-[#19162b]">
+      <div className="mx-auto flex h-14 max-w-3xl items-center gap-0.5 pl-3.5 pr-1 min-[360px]:gap-1 min-[360px]:pl-4 min-[360px]:pr-1.5">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-georgia text-[19px] leading-none tracking-[.1em] text-[#dcc38b] min-[380px]:text-[21px] min-[380px]:tracking-[.14em]">LUMÏA</h1>
+          <p className="mt-1 hidden truncate text-[11px] leading-none text-[#b7afc6] min-[400px]:block">Au-delà de l’Âme</p>
         </div>
-      </header>
-      {menuOpen&&<aside className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#19162b] px-4 pb-8 pt-4">
-        <div className="mx-auto max-w-3xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-georgia text-xl text-[#dcc38b]">Mes conversations</h2><button className={secondary} disabled={busy} onClick={()=>setMenuOpen(false)}>Retour au chat</button></div>
-          <p className="break-all text-xs text-[#b7afc6]">Compte MediumIA : {user.email}</p>
-          {archiveError&&<p role="alert" className="text-sm">{archiveError} <button className="underline" disabled={busy} onClick={loadArchive}>Réessayer</button></p>}
-          {!conversations.length&&!archiveError&&<p className="text-sm text-[#b7afc6]">Aucun échange enregistré pour le moment.</p>}
-          {conversations.map(t=><div key={t.conversationId} className="rounded-xl border border-[#dcc38b]/25 p-3"><p className="text-xs text-[#b7afc6]">{new Date(t.createdAt).toLocaleDateString('fr-FR')}</p><p className="my-1 break-words text-sm">{t.message.slice(0,140)}</p><div className="flex gap-4 text-sm text-[#dcc38b]"><button disabled={busy} onClick={()=>resume(t.conversationId)}>Reprendre</button><button disabled={busy} onClick={()=>remove(false,t.conversationId)}>Supprimer</button></div></div>)}
-          {more&&<button className={secondary} disabled={busy} onClick={loadMore}>Charger les échanges plus anciens</button>}
-          {archive.length>0&&<button className="block text-sm text-[#dcc38b] underline" disabled={busy} onClick={()=>remove(true)}>Supprimer tout mon historique Lumïa</button>}
-          <button type="button" className={secondary} disabled={!turns.length||busy} onClick={()=>download(turns)}>Exporter la conversation affichée</button>
-          {playlist&&<a href={playlist} className="block text-sm text-[#dcc38b] underline" target="_blank" rel="noopener noreferrer">Méditations officielles</a>}
-          <a href="/mon-espace" className="block text-sm text-[#dcc38b] underline">Mon espace MediumIA</a>
-          <button className={secondary} disabled={busy} onClick={signOut}>Déconnexion</button>
-        </div>
-      </aside>}
-      {!menuOpen&&<>
-      <div className="shrink-0 border-b border-[#dcc38b]/30 bg-[#211d35] px-3 py-2">
-        <div className="mx-auto max-w-3xl">
-          <div className="flex flex-wrap items-stretch gap-2 font-sans">
-            <button type="button" className="flex min-h-[44px] min-w-[145px] flex-1 items-center justify-between gap-2 rounded-lg border border-[#dcc38b]/45 px-3 py-2 text-left text-sm font-medium text-[#f4efe5]" aria-expanded={pickerOpen} onClick={()=>setPickerOpen(v=>!v)} disabled={busy}>
-              <span>{selected.length?'Cartes : '+selected.join(' · '):'Choisir mes cartes'} <span className="text-[#dcc38b]">({selected.length}/7)</span></span><span aria-hidden="true" className="shrink-0 text-[#dcc38b]">{pickerOpen?'▲':'▼'}</span>
-            </button>
-            {playlist&&<a href={playlist} className="flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-lg border border-[#dcc38b]/50 px-3 py-2 text-sm font-medium text-[#dcc38b]" target="_blank" rel="noopener noreferrer">Méditations <span aria-hidden="true">↗</span></a>}
-          </div>
-          {pickerOpen&&<div className="mt-2 max-h-[34dvh] overflow-y-auto overscroll-contain">
-            <p className="mb-2 text-xs text-[#b7afc6]">Sélectionne les numéros dans l’ordre de ton tirage physique.</p>
-            <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-9" role="group" aria-label="Numéros des cartes">
-              {catalog.map(c=>{const picked=selected.includes(c.number);return <button key={c.number} type="button" aria-label={c.number+' — '+c.title} aria-pressed={picked} disabled={busy||(!picked&&selected.length>=7)} className={'min-h-[44px] rounded-lg border px-1 text-sm font-semibold disabled:opacity-40 '+(picked?'border-[#dcc38b] bg-[#dcc38b] text-[#171324]':'border-[#dcc38b]/40 bg-[#141325] text-[#f4efe5]')} onClick={()=>setSelected(v=>v.includes(c.number)?v.filter(n=>n!==c.number):v.length<7?[...v,c.number]:v)}>{c.number}{picked?' ✓':''}</button>})}
+        {playlist&&<a href={playlist} target="_blank" rel="noopener noreferrer" className="mr-0.5 flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#dcc38b]/55 bg-[#dcc38b]/10 px-2.5 text-[13px] font-medium text-[#f1dfb2] min-[360px]:mr-1 min-[360px]:px-3 min-[380px]:text-sm" aria-label="Méditations guidées (nouvel onglet)"><span className="hidden min-[360px]:inline-flex">{Icon.play}</span><span>Méditations</span></a>}
+        <button type="button" className={iconButton} onClick={newConversation} disabled={busy} aria-label="Nouvelle conversation" title="Nouvelle conversation">{Icon.compose}</button>
+        <button ref={menuButtonRef} type="button" className={iconButton} onClick={()=>{setPickerOpen(false);setMenuOpen(true)}} aria-label="Menu : historique et compte" aria-expanded={menuOpen} aria-controls="lumia-drawer" title="Historique et compte">{Icon.menu}</button>
+      </div>
+    </header>
+
+    <div className="relative min-h-0 flex-1">
+      <div ref={chatRef} onScroll={onChatScroll} className="lumia-log absolute inset-0 overflow-y-auto overscroll-contain px-4" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation avec Lumïa">
+        <div className="mx-auto max-w-3xl space-y-6 pb-6 pt-5">
+          <div className="flex gap-3">
+            <span aria-hidden="true" className="lumia-avatar">✦</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-georgia text-[17px] leading-relaxed">{welcome}</p>
+              {!turns.length&&!pending&&<>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#dcc38b]/55 px-4 text-sm text-[#f1dfb2]" onClick={openPicker}>{Icon.cards}<span>Choisir mes cartes</span></button>
+                  {playlist&&<a href={playlist} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#dcc38b]/30 px-4 text-sm text-[#f1dfb2]">{Icon.play}<span>Écouter une méditation</span></a>}
+                </div>
+                <label className="mt-5 flex items-start gap-3 text-[13px] leading-snug text-[#cfc7da]"><input type="checkbox" className="mt-0.5 accent-[#dcc38b]" checked={save} disabled={busy} onChange={e=>setSave(e.target.checked)}/><span>Conserver cette conversation dans mon compte <span className="text-[#9f97b0]">(facultatif)</span></span></label>
+                <p className="mt-3 text-xs leading-snug text-[#9f97b0]">Accompagnement symbolique par IA · Messages traités par OpenAI · <a className="underline" href="/confidentialite">Confidentialité</a></p>
+              </>}
             </div>
-            <div className="mt-2 flex gap-2 overflow-x-auto">{selected.map(n=>{const c=catalog.find(c=>c.number===n);return c&&<div className="w-16 shrink-0 text-center" key={n}><img src={c.image} alt={c.title} className="aspect-[7/12] w-full rounded-md object-contain" onError={e=>{e.currentTarget.hidden=true}}/><p className="text-[10px]">{n} — {c.title}</p></div>})}</div>
-            <button type="button" className="mt-2 w-full rounded-lg bg-[#dcc38b] py-2 text-sm font-semibold text-[#171324]" onClick={()=>setPickerOpen(false)}>Revenir à la conversation</button>
+          </div>
+          {turns.map((t,i)=>{const key=t.id||i;return <div className="space-y-4" key={key} data-turn>
+            <UserTurn message={t.message} cards={t.cards} previousCards={turns[i-1]?.cards} catalog={catalog}/>
+            <div className="flex gap-3">
+              <span aria-hidden="true" className="lumia-avatar">✦</span>
+              <div className="min-w-0 flex-1">
+                <div className="whitespace-pre-wrap break-words font-georgia text-[17px] leading-relaxed"><span className="sr-only">Lumïa : </span>{t.answer}</div>
+                <button type="button" className="-ml-2 mt-1 min-h-[36px] rounded-lg px-2 text-xs text-[#9f97b0] hover:text-[#dcc38b]" onClick={()=>copy(t.answer,key)}>{copied===key?'Copié ✓':'Copier'}</button>
+              </div>
+            </div>
+          </div>})}
+          {pending&&<div className="space-y-4">
+            <UserTurn message={pending.message} cards={pending.cards} previousCards={turns.at(-1)?.cards} catalog={catalog}/>
+            <div className="flex items-center gap-3" role="status"><span aria-hidden="true" className="lumia-avatar">✦</span><span className="lumia-typing" aria-hidden="true"><i/><i/><i/></span><span className="sr-only">Lumïa prépare sa réponse…</span></div>
           </div>}
         </div>
       </div>
-      <div ref={chatRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4" role="log" aria-live="polite">
-        <div className="mx-auto max-w-3xl space-y-4">
-          <div className="rounded-2xl bg-[#302943] p-4 font-georgia text-base leading-relaxed"><p className="mb-1 text-xs text-[#dcc38b]">Lumïa</p>{welcome}</div>
-          {turns.map((t,i)=><div className="space-y-3" key={t.id||i}><div className="ml-8 whitespace-pre-wrap break-words rounded-2xl border border-[#dcc38b]/15 bg-[#211d35] p-3 text-sm"><p className="mb-1 text-xs text-[#dcc38b]">Toi</p>{t.cards?.length>0&&<p className="mb-1 text-xs text-[#b7afc6]">Cartes : {t.cards.join(' · ')}</p>}{t.message}</div><div className="whitespace-pre-wrap break-words rounded-2xl bg-[#302943] p-4 font-georgia leading-relaxed"><p className="mb-1 text-xs text-[#dcc38b]">Lumïa</p>{t.answer}</div></div>)}
-          {pending&&<div className="space-y-3"><div className="ml-8 whitespace-pre-wrap break-words rounded-2xl bg-[#211d35] p-3 text-sm"><p className="mb-1 text-xs text-[#dcc38b]">Toi</p>{pending.message}</div><p role="status" className="rounded-2xl bg-[#302943] p-4 text-sm text-[#dcc38b]">Lumïa prépare sa réponse…</p></div>}
-        </div>
-      </div>
-      <footer className="shrink-0 border-t border-[#dcc38b]/20 bg-[#19162b] px-3 pt-2" style={{paddingBottom:'max(12px, env(safe-area-inset-bottom))'}}>
-        <form className="mx-auto max-w-3xl space-y-2" onSubmit={send}>
-          {!turns.length&&!pending&&<label className="flex items-start gap-2 text-xs text-[#b7afc6]"><input type="checkbox" className="mt-0.5 accent-[#dcc38b]" checked={save} disabled={busy} onChange={e=>setSave(e.target.checked)}/><span>Conserver cette conversation dans mon compte (facultatif).</span></label>}
-          {status&&<p role="status" className="text-xs text-[#dcc38b]">{status}</p>}
-          <div className="flex items-end gap-2"><textarea id="lumia-message" aria-label="Message à Lumïa" className={field+' min-h-[48px] max-h-28 resize-y flex-1 text-base'} rows={2} maxLength={1800} placeholder="Écris à Lumïa…" value={message} onChange={e=>setMessage(e.target.value)} required disabled={busy}/><button type="submit" className={primary+' min-h-[48px] shrink-0'} disabled={busy||!message.trim()} aria-label="Envoyer à Lumïa">{busy?'…':'Envoyer ↑'}</button></div>
-          <p className="text-center text-xs leading-snug text-[#d0c8db]">{save?'Historique activé · ':''}Accompagnement symbolique par IA · Messages traités par OpenAI · <a className="underline" href="/confidentialite">Confidentialité</a></p>
-        </form>
-      </footer>
+      {!atBottom&&!pickerOpen&&<button type="button" className="absolute bottom-3 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#dcc38b]/40 bg-[#211d35] text-[#dcc38b] shadow-lg" onClick={()=>{stickRef.current=true;scrollToBottom(true)}} aria-label="Aller au dernier message">{Icon.down}</button>}
+
+      {pickerOpen&&<>
+        <div aria-hidden="true" className="absolute inset-0 z-20 bg-[#0b0a14]/60" onClick={()=>closePicker()}/>
+        <section className="absolute inset-x-0 bottom-0 z-30 flex max-h-[88%] flex-col rounded-t-3xl border-t border-[#dcc38b]/30 bg-[#211d35] shadow-[0_-12px_40px_rgba(0,0,0,.45)]" role="dialog" aria-modal="true" aria-labelledby="lumia-picker-title">
+          <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[#dcc38b]/35" aria-hidden="true"/>
+          <div className="mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between gap-2 pb-2 pl-4 pr-1.5 pt-1">
+            <div className="min-w-0"><h2 id="lumia-picker-title" className="font-georgia text-lg text-[#dcc38b]">Mon tirage <span className="font-sans text-sm text-[#b7afc6]">{selected.length}/{MAX_CARDS}</span></h2><p className="text-xs text-[#b7afc6]">Touche les numéros dans l’ordre de tes cartes.</p></div>
+            <button type="button" className={iconButton} onClick={()=>closePicker()} aria-label="Fermer le choix des cartes">{Icon.close}</button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+            <div className="mx-auto max-w-3xl">
+              <div className="grid grid-cols-6 gap-2 pb-3 min-[420px]:grid-cols-8 sm:grid-cols-9" role="group" aria-label="Numéros des cartes">
+                {catalog.map(c=>{const order=selected.indexOf(c.number);const picked=order>=0;return <button key={c.number} type="button" aria-label={c.number+' — '+c.title+(picked?', position '+(order+1)+' du tirage':'')} aria-pressed={picked} disabled={!picked&&selected.length>=MAX_CARDS} className={'relative min-h-[46px] rounded-xl border text-[15px] font-semibold disabled:opacity-35 '+(picked?'border-[#dcc38b] bg-[#dcc38b] text-[#171324]':'border-[#dcc38b]/30 bg-[#141325] text-[#f4efe5]')} onClick={()=>toggleCard(c.number)}>{c.number}{picked&&<span aria-hidden="true" className="absolute right-1 top-0.5 text-[10px] font-bold leading-none">{order+1}</span>}</button>})}
+              </div>
+            </div>
+          </div>
+          <div className="mx-auto flex w-full max-w-3xl shrink-0 gap-2 border-t border-[#dcc38b]/15 px-4 pt-3" style={{paddingBottom:'max(12px, env(safe-area-inset-bottom))'}}>
+            <button type="button" className="min-h-[48px] rounded-xl border border-[#dcc38b]/40 px-4 text-sm text-[#dcc38b] disabled:opacity-40" disabled={!selected.length} onClick={()=>setSelected([])}>Effacer</button>
+            <button type="button" className="min-h-[48px] flex-1 rounded-xl bg-[#dcc38b] text-[15px] font-semibold text-[#171324]" onClick={()=>closePicker(true)}>{selected.length?'Valider '+selected.length+' carte'+(selected.length>1?'s':''):'Continuer sans carte'}</button>
+          </div>
+        </section>
       </>}
-    </main>
+    </div>
+
+    <footer className="lumia-composer relative z-10 shrink-0 bg-[#141325] px-3 pt-1">
+      <form className="mx-auto max-w-3xl" onSubmit={send}>
+        {status&&<p role="status" className="mb-2 flex items-start justify-between gap-2 rounded-xl border border-[#dcc38b]/25 bg-[#211d35] px-3 py-2 text-xs leading-snug text-[#dcc38b]"><span>{status}</span><button type="button" className="-my-1 shrink-0 px-1 text-[#b7afc6]" onClick={()=>setStatus('')} aria-label="Masquer ce message">✕</button></p>}
+        <div className="rounded-[26px] border border-[#dcc38b]/30 bg-[#211d35] p-1.5 focus-within:border-[#dcc38b]/70">
+          {selected.length>0&&<div className="lumia-chips flex items-center gap-1.5 overflow-x-auto px-1 pb-1.5 pt-0.5">
+            {selected.map((n,i)=>{const c=catalog.find(c=>c.number===n);return <span key={n} className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#dcc38b]/35 bg-[#141325] py-0.5 pl-1 text-xs text-[#f4efe5]">
+              <img src={thumb(n)} alt="" aria-hidden="true" className="h-7 w-[18px] rounded-sm object-cover" onError={e=>{e.currentTarget.hidden=true}}/>
+              <span className="max-w-[9rem] truncate">{selected.length>1&&<span className="text-[#dcc38b]">{i+1}. </span>}{c?.title||n}</span>
+              <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-[#b7afc6] hover:text-[#dcc38b]" onClick={()=>toggleCard(n)} disabled={busy} aria-label={'Retirer la carte '+n+(c?' — '+c.title:'')}>✕</button>
+            </span>})}
+          </div>}
+          <div className="flex items-end gap-1">
+            <button type="button" className={'relative '+iconButton} onClick={openPicker} aria-label={selected.length?'Modifier mes cartes ('+selected.length+' choisies)':'Choisir mes cartes'} aria-haspopup="dialog" aria-expanded={pickerOpen} title="Choisir mes cartes">
+              {Icon.cards}{selected.length>0&&<span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#dcc38b] px-1 text-[11px] font-bold text-[#171324]">{selected.length}</span>}
+            </button>
+            <textarea ref={inputRef} id="lumia-message" aria-label="Message à Lumïa" className="max-h-[140px] min-h-[44px] flex-1 resize-none bg-transparent px-1 py-[11px] text-base leading-[22px] text-[#f4efe5] outline-none placeholder:text-[#8f88a3]" rows={1} maxLength={1800} placeholder={selected.length?'Ta question…':'Écris à Lumïa…'} value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={onKeyDown} enterKeyHint="send" autoComplete="off"/>
+            <button type="submit" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#dcc38b] text-[#171324] transition-opacity disabled:opacity-30" disabled={busy||!message.trim()} aria-label="Envoyer à Lumïa">{busy?<span className="lumia-spinner" aria-hidden="true"/>:Icon.send}</button>
+          </div>
+        </div>
+        <p className="lumia-footnote mt-1 truncate text-center text-[11px] text-[#8f88a3]">{save?'Conversation conservée · ':''}Lecture symbolique, pas une prédiction.</p>
+      </form>
+    </footer>
+
+    {menuOpen&&<>
+      <div aria-hidden="true" className="absolute inset-0 z-40 bg-[#0b0a14]/60" onClick={closeMenu}/>
+      <aside id="lumia-drawer" ref={drawerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Historique et compte" className="lumia-drawer absolute inset-y-0 right-0 z-50 flex w-[min(88%,380px)] flex-col bg-[#19162b] shadow-[-12px_0_40px_rgba(0,0,0,.45)] outline-none">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#dcc38b]/15 pl-4 pr-1.5"><h2 className="font-georgia text-lg text-[#dcc38b]">Mes conversations</h2><button type="button" className={iconButton} onClick={closeMenu} aria-label="Fermer le menu">{Icon.close}</button></div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+          <button type="button" className={menuItem+' text-[#dcc38b]'} onClick={newConversation} disabled={busy}>{Icon.compose}<span>Nouvelle conversation</span></button>
+          {archiveError&&<p role="alert" className="px-3 py-2 text-sm">{archiveError} <button className="underline" disabled={busy} onClick={loadArchive}>Réessayer</button></p>}
+          {!conversations.length&&!archiveError&&<p className="px-3 py-3 text-sm leading-snug text-[#b7afc6]">Aucune conversation conservée. Coche « Conserver » au début d’un échange pour la retrouver ici.</p>}
+          <ul className="mt-1 space-y-1">
+            {conversations.map(t=><li key={t.conversationId} className={'rounded-xl '+(t.conversationId===conversationId?'bg-[#dcc38b]/10':'')}>
+              <button type="button" className="block w-full rounded-xl px-3 pb-1 pt-2.5 text-left disabled:opacity-40" disabled={busy} onClick={()=>resume(t.conversationId)}>
+                <span className="line-clamp-2 break-words text-[15px] leading-snug">{t.message}</span>
+                <span className="mt-0.5 block text-xs text-[#9f97b0]">{new Date(t.createdAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}{t.cards?.length?' · cartes '+t.cards.join(' · '):''}</span>
+              </button>
+              <div className="flex justify-end px-1 pb-1"><button type="button" className="min-h-[36px] rounded-lg px-2 text-xs text-[#9f97b0] hover:text-[#dcc38b]" disabled={busy} onClick={()=>remove(false,t.conversationId)}>Supprimer</button></div>
+            </li>)}
+          </ul>
+          {more&&<button type="button" className="mt-2 w-full rounded-xl border border-[#dcc38b]/30 px-3 py-3 text-sm text-[#dcc38b]" disabled={busy} onClick={loadMore}>Afficher les plus anciennes</button>}
+          <div className="mt-4 space-y-0.5 border-t border-[#dcc38b]/15 pt-3">
+            {playlist&&<a href={playlist} target="_blank" rel="noopener noreferrer" className={menuItem}><span className="flex w-[22px] justify-center">{Icon.play}</span><span>Méditations guidées <span aria-hidden="true">↗</span></span></a>}
+            <button type="button" className={menuItem} disabled={!turns.length||busy} onClick={()=>download(turns)}><span aria-hidden="true" className="w-[22px] text-center">⤓</span><span>Exporter cette conversation</span></button>
+            <a href="/mon-espace" className={menuItem}><span aria-hidden="true" className="w-[22px] text-center">◎</span><span>Mon espace MediumIA</span></a>
+            <a href="/confidentialite" className={menuItem}><span aria-hidden="true" className="w-[22px] text-center">§</span><span>Confidentialité</span></a>
+            {archive.length>0&&<button type="button" className={menuItem+' text-[#e7a9a0]'} disabled={busy} onClick={()=>remove(true)}><span aria-hidden="true" className="w-[22px] text-center">✕</span><span>Supprimer tout mon historique</span></button>}
+          </div>
+        </div>
+        <div className="shrink-0 border-t border-[#dcc38b]/15 px-4 pt-3" style={{paddingBottom:'max(14px, env(safe-area-inset-bottom))'}}>
+          <p className="truncate text-xs text-[#9f97b0]">{user.email}</p>
+          <button type="button" className="mt-2 min-h-[44px] w-full rounded-xl border border-[#dcc38b]/40 text-sm text-[#dcc38b]" disabled={busy} onClick={signOut}>Se déconnecter</button>
+        </div>
+      </aside>
+    </>}
+  </ChatView>
 }
+
 export default function LumiaCollectorPage(){
   const auth=useAuth()
   const [recovery,setRecovery]=useState(()=>isPasswordRecoveryUrl(window.location.hash,window.location.search))

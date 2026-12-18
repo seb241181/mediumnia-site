@@ -49,6 +49,19 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
     }catch{setError('Opération impossible. Vérifiez le statut et contactez l’assistance technique si nécessaire.')}
     finally{setBusy(null)}
   }
+  async function resendRib(row){
+    if(!window.confirm('Renvoyer le RIB et la référence '+row.reference+' à '+row.customer_email+' ?'))return
+    setBusy(row.id);setError('');setNotice('')
+    try{
+      const response=await fetch('/api/rdv-admin?action=bank-bookings',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({practitioner_id:practitionerId,request_id:row.id,op:'resend_rib'})})
+      const data=await response.json().catch(()=>({}))
+      if(response.status===429||data.error==='rib_recently_sent')setError('RIB déjà renvoyé il y a moins de 10 minutes.')
+      else if(!response.ok)setError('Renvoi impossible : la demande n’est plus en attente.')
+      else setNotice(data.email_status==='sent'?'RIB renvoyé par e-mail.':'Renvoi enregistré, mais l’e-mail n’a pas pu partir : communiquez le RIB par téléphone.')
+      await load()
+    }catch{setError('Renvoi impossible pour le moment.')}finally{setBusy(null)}
+  }
   const pending=rows.filter(r=>r.status==='pending'||r.status==='expired').sort((a,b)=>Number(a.status==='expired')-Number(b.status==='expired')||Date.parse(a.starts_at)-Date.parse(b.starts_at))
   const googleAlerts=rows.filter(r=>r.google_alert&&!pending.includes(r))
   return (
@@ -138,7 +151,10 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
               className="rounded-lg bg-deep px-3 py-2 text-sm text-cream disabled:opacity-50">Virement reçu : confirmer</button>
             <button onClick={()=>act(row,'cancel')} disabled={busy===row.id}
               className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 disabled:opacity-50">Libérer le créneau</button>
+            <button onClick={()=>resendRib(row)} disabled={busy===row.id}
+              className="rounded-lg border border-gold/40 px-3 py-2 text-sm disabled:opacity-50">Renvoyer le RIB</button>
           </div>}
+          {row.rib_resend_count>0&&<p className="mt-1 text-xs text-mist">RIB renvoyé {row.rib_resend_count} fois{row.rib_resent_at?' (dernier : '+new Date(row.rib_resent_at).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})+')':''}.</p>}
           {row.status==='pending'&&<BankRequestSecretariatTools row={row} token={token} practitionerId={practitionerId}
             onDone={()=>{void load();onChanged?.();window.dispatchEvent(new Event('mediumia:finance-saved'))}}/>}
         </article>)}

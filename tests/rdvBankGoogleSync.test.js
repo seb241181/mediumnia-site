@@ -9,6 +9,7 @@ import {
   promoteProvisionalGoogleEventToBooking,
   retryBankHoldGoogleSync,
 } from '../lib/rdvBankGoogleSync.js'
+import { bankRequestContextMatches } from '../lib/rdvBankBooking.js'
 
 const PID = '11111111-1111-4111-8111-111111111111'
 const HID = '22222222-2222-4222-8222-222222222222'
@@ -347,14 +348,98 @@ test('promotion : la note du client est reportée en visibilité privée dans Go
   assert.equal(sent.visibility, 'private', 'visibilité privée imposée quand il y a une note')
 })
 
-test('retry client : même client_checkout_id → renvoie la demande existante sans refaire la vérif', () => {
+// ─── Retry client_checkout_id : vrais tests comportementaux ───────────────
+// Vérifient qu'on ne renvoie JAMAIS les coordonnées d'une ancienne demande
+// si la cliente a modifié sa réservation (praticien, prestation, créneau, email).
+
+// Hold de référence : Anne, créneau 8/1/2027 15:00 Europe/Paris (=14:00 UTC
+// en hiver), service S1, praticien P1. Les tests reproduisent une relance avec
+// ces mêmes paramètres, puis font varier UN SEUL champ à la fois.
+const RETRY_HOLD = {
+  practitioner_id: PID, service_id: SID,
+  starts_at: '2027-01-08T14:00:00Z', // 15:00 Europe/Paris en janvier
+  customer_email: 'anne@example.fr',
+}
+const RETRY_CTX = {
+  practitionerId: PID, serviceId: SID,
+  date: '2027-01-08', time: '15:00', email: 'anne@example.fr',
+}
+
+test('retry client : même contexte → short-circuit idempotent autorisé', () => {
+  assert.equal(bankRequestContextMatches(RETRY_HOLD, RETRY_CTX), true)
+  // Casse d'email tolérée (le RPC fait lower(trim(email))).
+  assert.equal(bankRequestContextMatches(RETRY_HOLD, { ...RETRY_CTX, email: '  Anne@Example.FR  ' }), true)
+})
+
+test('retry client : email différent → PAS de short-circuit (jamais les infos d\'une ancienne demande)', () => {
+  assert.equal(
+    bankRequestContextMatches(RETRY_HOLD, { ...RETRY_CTX, email: 'quelqun.autre@example.fr' }),
+    false,
+    'un retry avec un email différent ne doit pas renvoyer les coordonnées de l\'ancienne demande',
+  )
+})
+
+test('retry client : prestation différente → PAS de short-circuit', () => {
+  const OTHER_SERVICE = '55555555-5555-4555-8555-555555555555'
+  assert.equal(
+    bankRequestContextMatches(RETRY_HOLD, { ...RETRY_CTX, serviceId: OTHER_SERVICE }),
+    false,
+    'la cliente a changé de prestation : l\'ancien montant/référence ne doit pas lui être servi',
+  )
+})
+
+test('retry client : praticien différent → PAS de short-circuit', () => {
+  const OTHER_PRACT = '66666666-6666-4666-8666-666666666666'
+  assert.equal(
+    bankRequestContextMatches(RETRY_HOLD, { ...RETRY_CTX, practitionerId: OTHER_PRACT }),
+    false,
+  )
+})
+
+test('retry client : créneau différent (date) → PAS de short-circuit', () => {
+  assert.equal(
+    bankRequestContextMatches(RETRY_HOLD, { ...RETRY_CTX, date: '2027-01-09' }),
+    false,
+  )
+})
+
+test('retry client : créneau différent (heure) → PAS de short-circuit', () => {
+  // L'ancienne demande était à 15:00, la cliente retente à 15:30.
+  assert.equal(
+    bankRequestContextMatches(RETRY_HOLD, { ...RETRY_CTX, time: '15:30' }),
+    false,
+    'un décalage d\'heure doit forcer une nouvelle demande, jamais recycler l\'ancienne',
+  )
+})
+
+test('retry client : conversion de fuseau respectée (été/hiver)', () => {
+  // 2027-07-15 à 15:00 Europe/Paris = 13:00 UTC (CEST).
+  const summerHold = { ...RETRY_HOLD, starts_at: '2027-07-15T13:00:00Z' }
+  assert.equal(
+    bankRequestContextMatches(summerHold, { ...RETRY_CTX, date: '2027-07-15', time: '15:00' }),
+    true,
+    'le match doit se faire après conversion vers Europe/Paris',
+  )
+  // Même instant UTC mais la cliente lit 13:00 → doit être rejeté.
+  assert.equal(
+    bankRequestContextMatches(summerHold, { ...RETRY_CTX, date: '2027-07-15', time: '13:00' }),
+    false,
+  )
+})
+
+test('retry client : hold absent ou starts_at corrompu → refus défensif', () => {
+  assert.equal(bankRequestContextMatches(null, RETRY_CTX), false)
+  assert.equal(bankRequestContextMatches({ ...RETRY_HOLD, starts_at: 'not-a-date' }, RETRY_CTX), false)
+})
+
+test('retry client : handleBankBookingPublic matche via bankRequestContextMatches avant validateServerAvailability', () => {
+  // On vérifie uniquement l'ordre d'appel et la présence des 4 champs à matcher
+  // dans le SELECT : les scénarios comportementaux sont déjà couverts ci-dessus.
   const src = readFileSync(new URL('../lib/rdvBankBooking.js', import.meta.url), 'utf8')
-  // Dans handleBankBookingPublic, la lecture par client_checkout_id apparaît
-  // AVANT l'appel try{slot=await validateServerAvailability(...)}.
   const callIdx = src.indexOf('try { slot=await validateServerAvailability')
   const before = src.slice(0, callIdx)
-  assert.match(before, /\.eq\('hold\.client_checkout_id', client_checkout_id\)/, 'lecture préalable par hold.client_checkout_id')
-  assert.match(before, /rdv_bank_booking_requests/, 'via la table bancaire')
-  assert.match(before, /idempotent: true/, 'réponse marquée idempotente')
-  assert.match(src, /pending_email_sent_at \? 'already_sent' : 'pending'/)
+  assert.match(before, /\.eq\('hold\.client_checkout_id', client_checkout_id\)/)
+  assert.match(before, /practitioner_id,service_id,starts_at,customer_email/, 'les 4 champs du contexte sont lus')
+  assert.match(before, /bankRequestContextMatches\(/, 'le match contextuel est appelé avant validateServerAvailability')
+  assert.match(before, /idempotent: true/)
 })

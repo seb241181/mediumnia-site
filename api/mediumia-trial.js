@@ -142,24 +142,32 @@ async function handleGuardian(req, res) {
     return res.status(503).json({ error: 'Le Gardien est temporairement indisponible.' })
   }
 
-  const model = process.env.OPENAI_GUARDIAN_MODEL || process.env.OPENAI_AGENT_MODEL || 'gpt-5-mini'
+  const DEFAULT_GUARDIAN_MODEL = 'gpt-5-mini'
+  const model = process.env.OPENAI_GUARDIAN_MODEL || process.env.OPENAI_AGENT_MODEL || DEFAULT_GUARDIAN_MODEL
+
+  const callGuardian = (modelName) => fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${openaiKey}`,
+    },
+    body: JSON.stringify({
+      model: modelName,
+      instructions: GUARDIAN_SYSTEM,
+      input: validatedHistory,
+      max_output_tokens: 1200,
+      store: false,
+      reasoning: { effort: 'low' },
+    }),
+  })
 
   try {
-    const response = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${openaiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        instructions: GUARDIAN_SYSTEM,
-        input: validatedHistory,
-        max_output_tokens: 1200,
-        store: false,
-        reasoning: { effort: 'low' },
-      }),
-    })
+    let response = await callGuardian(model)
+    // 404 = modèle configuré inconnu chez OpenAI : on retente une fois avec le modèle par défaut.
+    if (response.status === 404 && model !== DEFAULT_GUARDIAN_MODEL) {
+      console.error('[guardian] configured model not found, falling back to default')
+      response = await callGuardian(DEFAULT_GUARDIAN_MODEL)
+    }
 
     if (!response.ok) {
       console.error('[guardian] OpenAI error', 'status=' + response.status)

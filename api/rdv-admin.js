@@ -2,6 +2,7 @@ import { getIncompleteReservations, setIncompleteFollowup } from '../lib/rdvInco
 import { getBookingBalances, getDayPayments } from '../lib/rdvDayPayments.js'
 import { getManualPaymentBookings } from '../lib/rdvManualPaymentsAdmin.js'
 import { handleBankBookingAdmin } from '../lib/rdvBankBooking.js'
+import { attachGoogleEvent, listAttachableGoogleEvents } from '../lib/rdvGoogleEventAttach.js'
 import { markAgendaNoShow } from '../lib/rdvNoShow.js'
 import { setAgendaSessionOutcome } from '../lib/rdvSessionOutcomes.js'
 import { getReviewRequestStats } from '../lib/rdvReviewRequestStats.js'
@@ -939,6 +940,8 @@ export default async function handler(req, res) {
       let result
       if (req.method === 'GET') result = await getUnifiedAgenda({ supabase, userId, query: req.query })
       else if (req.method === 'POST' && req.body?.op === 'reschedule') result = await rescheduleAgendaBooking({ supabase, userId, input: req.body })
+      else if (req.method === 'POST' && req.body?.op === 'google_candidates') result = await listAttachableGoogleEvents({ supabase, userId, input: req.body })
+      else if (req.method === 'POST' && req.body?.op === 'attach_google') result = await attachGoogleEvent({ supabase, userId, input: req.body })
       else if (req.method === 'POST' && req.body?.op === 'change_service') result = await changeAgendaBookingService({ supabase, userId, input: req.body })
       else if (req.method === 'POST' && req.body?.op === 'no_show') result = await markAgendaNoShow({ supabase, userId, input: req.body })
        else if (req.method === 'POST' && req.body?.op === 'session_outcome') result = await setAgendaSessionOutcome({ supabase, userId, input: req.body })

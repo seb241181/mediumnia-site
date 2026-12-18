@@ -50,6 +50,13 @@ test('Lumïa : deuxième question conserve les cartes et le contexte précédent
   assert.equal(request.input.at(-1).content,'Mon déménagement')
   assert.match(request.instructions,/propose directement une lecture symbolique/)
 })
+test('Lumïa : le tirage physique raconté dans le message est lu sans détour par une sélection',()=>{
+  const {instructions}=buildLumiaRequest(fixture,{cards:[17,40],message:'J’ai tiré la 17 et la 40 sur mon déménagement',history:[]})
+  assert.match(instructions,/TIRAGE PHYSIQUE DÉJÀ RÉALISÉ/)
+  assert.match(instructions,/ne parle jamais de sélection/)
+  assert.match(instructions,/sans sujet, propose directement leur lecture générale/)
+  assert.doesNotMatch(instructions,/demande de la sélectionner dans la page/)
+})
 test('Lumïa : troncature de contexte ne sépare jamais les paires',()=>{
   const history=lumiaHistoryFromTurns(Array.from({length:8},(_,i)=>({cards:[i],message:'x'.repeat(1800),answer:'y'.repeat(5000)})))
   assert.ok(history.length>0&&history.length<=8&&history.length%2===0)

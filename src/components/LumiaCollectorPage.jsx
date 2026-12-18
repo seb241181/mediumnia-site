@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { lumiaHistoryFromTurns } from '../../lib/lumiaConversation.js'
+import { extractLumiaCards, lumiaDraftCards, LUMIA_MAX_CARDS } from '../../lib/lumiaCards.js'
 import { useAuth } from '../lib/useAuth.js'
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
 import { SignIn } from './account/AccountPage.jsx'
 import { NewPasswordForm } from './account/PasswordForms.jsx'
 import { isPasswordRecoveryUrl } from '../lib/accountView.js'
 
-const welcome='Bienvenue, âme douce. Je suis Lumïa. Choisis les cartes de ton tirage ou écris-moi directement. Que souhaites-tu explorer aujourd’hui ?'
-const MAX_CARDS=7
+const welcome='Bienvenue, âme douce. Je suis Lumïa. Raconte-moi ton tirage : les cartes que tu as tirées et ce qui t’occupe. Tu peux aussi simplement m’écrire.'
+const example='« J’ai tiré la 17 et la 40 sur mon déménagement. »'
+const MAX_CARDS=LUMIA_MAX_CARDS
 const primary='rounded-xl bg-[#dcc38b] px-4 py-3 font-semibold text-[#171324] disabled:opacity-50'
 const secondary='rounded-xl border border-[#dcc38b]/50 px-4 py-3 text-[#dcc38b] disabled:opacity-50'
 const panel='rounded-2xl border border-[#dcc38b]/25 bg-[#211d35] p-5 sm:p-6'
@@ -148,7 +150,10 @@ function CollectorSpace({session,user,signOut}) {
   const [playlist,setPlaylist]=useState('')
   const [status,setStatus]=useState('')
   const [busy,setBusy]=useState(true)
+  // selected : le tirage en cours (déjà raconté ou retrouvé dans la liste).
+  // Les cartes écrites dans le message s’y ajoutent ; ignored : celles que la personne a retirées.
   const [selected,setSelected]=useState([])
+  const [ignored,setIgnored]=useState([])
   const [message,setMessage]=useState('')
   const [turns,setTurns]=useState([])
   const [archive,setArchive]=useState([])
@@ -170,6 +175,8 @@ function CollectorSpace({session,user,signOut}) {
   const sendLock=useRef(false)
   const stickRef=useRef(true)
   const scrollIntent=useRef('bottom')
+  const written=useMemo(()=>extractLumiaCards(message,catalog).filter(n=>!ignored.includes(n)),[message,catalog,ignored])
+  const draft=useMemo(()=>lumiaDraftCards(selected,written,message),[selected,written,message])
 
   const scrollToBottom=useCallback((smooth=false)=>{
     const el=chatRef.current
@@ -233,6 +240,7 @@ function CollectorSpace({session,user,signOut}) {
   function closeMenu(){setMenuOpen(false);menuButtonRef.current?.focus()}
   function openPicker(){
     inputRef.current?.blur()
+    setSelected(draft)
     setMenuOpen(false);setPickerOpen(true)
   }
   function closePicker(focusInput=false){
@@ -241,19 +249,24 @@ function CollectorSpace({session,user,signOut}) {
   }
   function toggleCard(n){
     setSelected(v=>v.includes(n)?v.filter(x=>x!==n):v.length<MAX_CARDS?[...v,n]:v)
+    setIgnored(v=>v.filter(x=>x!==n))
+  }
+  function removeCard(n){
+    setSelected(v=>v.filter(x=>x!==n))
+    setIgnored(v=>v.includes(n)?v:[...v,n])
   }
   function newConversation(){
     if(busy)return
     if(turns.length&&!save&&!window.confirm('Cet échange n’est pas enregistré. Commencer un nouveau tirage ?'))return
     scrollIntent.current='top'
-    setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setMessage('');setSave(false);setStatus('');setPickerOpen(false);setMenuOpen(false);setPending(null)
+    setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setIgnored([]);setMessage('');setSave(false);setStatus('');setPickerOpen(false);setMenuOpen(false);setPending(null)
   }
   async function send(e){
     e?.preventDefault()
     const value=message.trim()
     if(busy||sendLock.current||!value)return
     sendLock.current=true
-    const cards=[...selected]
+    const cards=[...draft]
     stickRef.current=true
     setBusy(true);setStatus('');setPending({message:value,cards});setMessage('');setPickerOpen(false)
     const history=lumiaHistoryFromTurns(turns)
@@ -263,6 +276,7 @@ function CollectorSpace({session,user,signOut}) {
       const turn=data.turn||{conversationId,cards,message:value,answer:data.answer}
       scrollIntent.current='answer'
       setTurns(prev=>[...prev,turn])
+      setSelected(cards);setIgnored([])
       setStatus(save&&!data.saved?'La réponse est affichée, mais son enregistrement a échoué. Exporte-la si tu souhaites la garder.':data.incomplete?'La réponse a atteint sa limite de longueur. Tu peux demander de poursuivre.':'')
       if(data.saved){
         setArchive(prev=>[data.turn,...prev.filter(t=>t.id!==data.turn.id)])
@@ -285,7 +299,7 @@ function CollectorSpace({session,user,signOut}) {
     if(turns.length&&!save&&!window.confirm('Cet échange n’est pas enregistré. Ouvrir un autre tirage ?'))return
     const previous=archive.filter(t=>t.conversationId===id).reverse()
     scrollIntent.current='bottom';stickRef.current=true
-    setConversationId(id);setTurns(previous);setSelected(previous.at(-1)?.cards||[]);setMessage('');setSave(true);setStatus('');setPickerOpen(false);setMenuOpen(false)
+    setConversationId(id);setTurns(previous);setSelected(previous.at(-1)?.cards||[]);setIgnored([]);setMessage('');setSave(true);setStatus('');setPickerOpen(false);setMenuOpen(false)
   }
   async function remove(all=false,id=conversationId){
     if(busy||!window.confirm(all?'Supprimer définitivement tous tes échanges Lumïa enregistrés ?':'Supprimer définitivement cet échange enregistré ?'))return
@@ -362,8 +376,8 @@ function CollectorSpace({session,user,signOut}) {
             <div className="min-w-0 flex-1">
               <p className="font-georgia text-[17px] leading-relaxed">{welcome}</p>
               {!turns.length&&!pending&&<>
+                <p className="mt-3 font-georgia text-[15px] italic leading-relaxed text-[#cfc7da]">Par exemple : {example}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#dcc38b]/55 px-4 text-sm text-[#f1dfb2]" onClick={openPicker}>{Icon.cards}<span>Choisir mes cartes</span></button>
                   {playlist&&<a href={playlist} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#dcc38b]/30 px-4 text-sm text-[#f1dfb2]">{Icon.play}<span>Écouter une méditation</span></a>}
                 </div>
                 <label className="mt-5 flex items-start gap-3 text-[13px] leading-snug text-[#cfc7da]"><input type="checkbox" className="mt-0.5 accent-[#dcc38b]" checked={save} disabled={busy} onChange={e=>setSave(e.target.checked)}/><span>Conserver cette conversation dans mon compte <span className="text-[#9f97b0]">(facultatif)</span></span></label>
@@ -394,7 +408,7 @@ function CollectorSpace({session,user,signOut}) {
         <section className="absolute inset-x-0 bottom-0 z-30 flex max-h-[88%] flex-col rounded-t-3xl border-t border-[#dcc38b]/30 bg-[#211d35] shadow-[0_-12px_40px_rgba(0,0,0,.45)]" role="dialog" aria-modal="true" aria-labelledby="lumia-picker-title">
           <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[#dcc38b]/35" aria-hidden="true"/>
           <div className="mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between gap-2 pb-2 pl-4 pr-1.5 pt-1">
-            <div className="min-w-0"><h2 id="lumia-picker-title" className="font-georgia text-lg text-[#dcc38b]">Mon tirage <span className="font-sans text-sm text-[#b7afc6]">{selected.length}/{MAX_CARDS}</span></h2><p className="text-xs text-[#b7afc6]">Touche les numéros dans l’ordre de tes cartes.</p></div>
+            <div className="min-w-0"><h2 id="lumia-picker-title" className="font-georgia text-lg text-[#dcc38b]">Retrouver mes cartes <span className="font-sans text-sm text-[#b7afc6]">{selected.length}/{MAX_CARDS}</span></h2><p className="text-xs leading-snug text-[#b7afc6]">Touche les numéros imprimés sur tes cartes, dans l’ordre de ton tirage. Tu peux aussi les écrire dans ton message.</p></div>
             <button type="button" className={iconButton} onClick={()=>closePicker()} aria-label="Fermer le choix des cartes">{Icon.close}</button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
@@ -405,8 +419,8 @@ function CollectorSpace({session,user,signOut}) {
             </div>
           </div>
           <div className="mx-auto flex w-full max-w-3xl shrink-0 gap-2 border-t border-[#dcc38b]/15 px-4 pt-3" style={{paddingBottom:'max(12px, env(safe-area-inset-bottom))'}}>
-            <button type="button" className="min-h-[48px] rounded-xl border border-[#dcc38b]/40 px-4 text-sm text-[#dcc38b] disabled:opacity-40" disabled={!selected.length} onClick={()=>setSelected([])}>Effacer</button>
-            <button type="button" className="min-h-[48px] flex-1 rounded-xl bg-[#dcc38b] text-[15px] font-semibold text-[#171324]" onClick={()=>closePicker(true)}>{selected.length?'Valider '+selected.length+' carte'+(selected.length>1?'s':''):'Continuer sans carte'}</button>
+            <button type="button" className="min-h-[48px] rounded-xl border border-[#dcc38b]/40 px-4 text-sm text-[#dcc38b] disabled:opacity-40" disabled={!selected.length} onClick={()=>{setIgnored(v=>[...new Set([...v,...selected])]);setSelected([])}}>Effacer</button>
+            <button type="button" className="min-h-[48px] flex-1 rounded-xl bg-[#dcc38b] text-[15px] font-semibold text-[#171324]" onClick={()=>closePicker(true)}>{selected.length?'Valider '+selected.length+' carte'+(selected.length>1?'s':''):'Fermer'}</button>
           </div>
         </section>
       </>}
@@ -416,18 +430,19 @@ function CollectorSpace({session,user,signOut}) {
       <form className="mx-auto max-w-3xl" onSubmit={send}>
         {status&&<p role="status" className="mb-2 flex items-start justify-between gap-2 rounded-xl border border-[#dcc38b]/25 bg-[#211d35] px-3 py-2 text-xs leading-snug text-[#dcc38b]"><span>{status}</span><button type="button" className="-my-1 shrink-0 px-1 text-[#b7afc6]" onClick={()=>setStatus('')} aria-label="Masquer ce message">✕</button></p>}
         <div className="rounded-[26px] border border-[#dcc38b]/30 bg-[#211d35] p-1.5 focus-within:border-[#dcc38b]/70">
-          {selected.length>0&&<div className="lumia-chips flex items-center gap-1.5 overflow-x-auto px-1 pb-1.5 pt-0.5">
-            {selected.map((n,i)=>{const c=catalog.find(c=>c.number===n);return <span key={n} className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#dcc38b]/35 bg-[#141325] py-0.5 pl-1 text-xs text-[#f4efe5]">
+          {draft.length>0&&<div className="lumia-chips flex items-center gap-1.5 overflow-x-auto px-1 pb-1.5 pt-0.5" role="group" aria-label="Ton tirage">
+            <span className="shrink-0 pl-1.5 pr-0.5 font-georgia text-[12px] italic text-[#dcc38b]">Ton tirage</span>
+            {draft.map(n=>{const c=catalog.find(c=>c.number===n);return <span key={n} className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#dcc38b]/35 bg-[#141325] py-0.5 pl-1 text-xs text-[#f4efe5]">
               <img src={thumb(n)} alt="" aria-hidden="true" className="h-7 w-[18px] rounded-sm object-cover" onError={e=>{e.currentTarget.hidden=true}}/>
-              <span className="max-w-[9rem] truncate">{selected.length>1&&<span className="text-[#dcc38b]">{i+1}. </span>}{c?.title||n}</span>
-              <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-[#b7afc6] hover:text-[#dcc38b]" onClick={()=>toggleCard(n)} disabled={busy} aria-label={'Retirer la carte '+n+(c?' — '+c.title:'')}>✕</button>
+              <span className="max-w-[9rem] truncate"><span className="text-[#dcc38b]">{n} · </span>{c?.title||'Carte '+n}</span>
+              <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-[#b7afc6] hover:text-[#dcc38b]" onClick={()=>removeCard(n)} disabled={busy} aria-label={'Retirer la carte '+n+(c?' — '+c.title:'')}>✕</button>
             </span>})}
           </div>}
           <div className="flex items-end gap-1">
-            <button type="button" className={'relative '+iconButton} onClick={openPicker} aria-label={selected.length?'Modifier mes cartes ('+selected.length+' choisies)':'Choisir mes cartes'} aria-haspopup="dialog" aria-expanded={pickerOpen} title="Choisir mes cartes">
-              {Icon.cards}{selected.length>0&&<span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#dcc38b] px-1 text-[11px] font-bold text-[#171324]">{selected.length}</span>}
+            <button type="button" className={'relative '+iconButton} onClick={openPicker} aria-label={draft.length?'Revoir mes cartes ('+draft.length+')':'Retrouver mes cartes dans la liste'} aria-haspopup="dialog" aria-expanded={pickerOpen} title="Retrouver mes cartes">
+              {Icon.cards}{draft.length>0&&<span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#dcc38b] px-1 text-[11px] font-bold text-[#171324]">{draft.length}</span>}
             </button>
-            <textarea ref={inputRef} id="lumia-message" aria-label="Message à Lumïa" className="max-h-[140px] min-h-[44px] flex-1 resize-none bg-transparent px-1 py-[11px] text-base leading-[22px] text-[#f4efe5] outline-none placeholder:text-[#8f88a3]" rows={1} maxLength={1800} placeholder={selected.length?'Ta question…':'Écris à Lumïa…'} value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={onKeyDown} enterKeyHint="send" autoComplete="off"/>
+            <textarea ref={inputRef} id="lumia-message" aria-label="Message à Lumïa" className="max-h-[140px] min-h-[44px] flex-1 resize-none bg-transparent px-1 py-[11px] text-base leading-[22px] text-[#f4efe5] outline-none placeholder:text-[#8f88a3]" rows={1} maxLength={1800} placeholder={turns.length||draft.length?'Ta question…':'Raconte ton tirage…'} value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={onKeyDown} enterKeyHint="send" autoComplete="off"/>
             <button type="submit" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#dcc38b] text-[#171324] transition-opacity disabled:opacity-30" disabled={busy||!message.trim()} aria-label="Envoyer à Lumïa">{busy?<span className="lumia-spinner" aria-hidden="true"/>:Icon.send}</button>
           </div>
         </div>

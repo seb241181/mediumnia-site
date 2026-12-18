@@ -246,3 +246,16 @@ test('revue Codex : les marges avant/après comptent face aux événements Googl
     input: { request_id: REQ, starts_at_local: '2027-01-08T15:00', idempotency_key: 'bank-move:abc12345' } })
   assert.equal(ok.status, 200, 'pile à la limite de la marge : autorisé')
 })
+
+test('revue Codex : une date de réception future est refusée, jamais remplacée par aujourd\u2019hui', async () => {
+  const now = new Date('2026-12-18T09:00:00Z')
+  assert.equal(receivedDateToIso('2026-12-19', now), null)
+  assert.equal(receivedDateToIso('2027-01-01', now), null)
+  assert.equal(receivedDateToIso('2026-12-18', now), now.toISOString(), 'aujourd\u2019hui avant midi : instant présent')
+  assert.equal(receivedDateToIso('2026-12-17', now), '2026-12-17T11:00:00.000Z')
+  const db = regularizeDb(() => ({ ok: true }))
+  const r = await regularizeBankRequest({ supabase: db, userId: USER,
+    input: { request_id: REQ, received_date: '2099-01-01', idempotency_key: 'bank-regularize:abc123' } })
+  assert.equal(r.status, 400)
+  assert.equal(db.calls.rpc.length, 0, 'aucune écriture comptable')
+})

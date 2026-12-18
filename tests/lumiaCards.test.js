@@ -54,3 +54,9 @@ test('Lumïa : titres d’un seul mot reconnus avec leur majuscule ou après « 
   assert.deepEqual(extractLumiaCards('j’ai tiré la voix', catalog), [14])
   assert.deepEqual(extractLumiaCards('Il a perdu la voix et le seuil de la porte est cassé', catalog), [])
 })
+
+test('Lumïa : la carte 0 est reconnue, en chiffre ou en lettres', () => {
+  assert.deepEqual(extractLumiaCards('J’ai tiré la 0 et la 3', catalog), [0, 3])
+  assert.deepEqual(extractLumiaCards('j’ai tiré la zéro et la 17', catalog), [0, 17])
+  assert.deepEqual(extractLumiaCards('Carte zéro, je suis à zéro d’énergie', catalog), [0])
+})

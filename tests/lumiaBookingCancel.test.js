@@ -133,7 +133,7 @@ test('Activation : API authentifiée n’autorise que mediumia.booking.cancel', 
   assert.match(api, /LUMIA_RDV_AGENT_ID = 'fcd33963-3e5f-4726-abec-b9c5c5ee4fe2'/)
   assert.match(api, /eq\('agent_id', LUMIA_RDV_AGENT_ID\)/)
   assert.match(api, /booking_practitioners\.owner_id', userId/i)
-  assert.match(api, /booking\.booking_source !== 'mediumia'/i)
+  assert.match(api, /!\['mediumia', 'manual'\]\.includes\(booking\.booking_source\)/)
   assert.doesNotMatch(api, /sendEmail|googleCalendar|Messages\.app|chat\.db/)
 })
 

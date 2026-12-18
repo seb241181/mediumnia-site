@@ -8,6 +8,7 @@ import {
   createProvisionalGoogleEventForBankHold,
   promoteProvisionalGoogleEventToBooking,
   retryBankHoldGoogleSync,
+  syncBankBookingWithoutProvisional,
 } from '../lib/rdvBankGoogleSync.js'
 import { bankRequestContextMatches } from '../lib/rdvBankBooking.js'
 
@@ -538,7 +539,7 @@ test('finalizeBankBooking : ne bascule sur la création normale QUE sur no_provi
   const src = readFileSync(new URL('../lib/rdvBankBooking.js', import.meta.url), 'utf8')
   const fin = src.slice(src.indexOf('async function finalizeBankBooking'), src.indexOf('export async function handleBankBookingAdmin'))
   assert.match(fin, /promoted\.status==='skipped' && promoted\.reason==='no_provisional_event'/)
-  assert.equal((fin.match(/syncBookingToGoogleCalendar\(/g) || []).length, 1)
+  assert.match(fin, /syncBankBookingWithoutProvisional\(/, 'même repli partagé que la reprise du cron')
 })
 
 // ─── Revue Codex n°4 : courses annulation / création et RDV annulé ─────────
@@ -647,4 +648,76 @@ test('cron : un hold converti dont le RDV a été annulé est nettoyé par la re
     fetchImpl: async (u, init) => { methods.push(init.method); return { ok: true, status: 204 } } })
   assert.equal(out.results[0].reason, 'booking_cancelled')
   assert.deepEqual(methods, ['DELETE'])
+})
+
+// ─── Revue Codex n°5 : la reprise crée l'événement du RDV si aucun provisoire ─
+
+function retryDb({ hold, booking }) {
+  const base = makeDb({ hold, booking, practitioner: { slug: 'sebastien-seguin', timezone: 'Europe/Paris' } })
+  return { updates: base.updates, from(table) {
+    const q = base.from(table)
+    if (table === 'rdv_booking_holds') { q.in = () => q; q.then = (res, rej) => Promise.resolve({ data: [hold], error: null }).then(res, rej) }
+    return q
+  } }
+}
+
+test('cron : virement confirmé, aucun provisoire chez Google (404) → l\'événement du RDV est créé et le hold passe synced', async () => {
+  const hold = { id: HID, status: 'converted', converted_booking_id: BID, google_event_id: null,
+    google_sync_status: 'retry', google_sync_attempt_count: 2 }
+  const db = retryDb({ hold, booking: confirmedBooking() })
+  const synced = []
+  const syncBooking = async (args) => { synced.push(args); return { status: 'synced', google_event_id: 'ev-booking' } }
+  const out = await retryBankHoldGoogleSync({ supabase: db, getAccess: readyAccess, syncBooking,
+    fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({}) }) })
+  assert.equal(out.results[0].status, 'booking_event_synced')
+  assert.equal(synced.length, 1, 'création de l\'événement du RDV')
+  assert.equal(synced[0].bookingId, BID)
+  assert.equal(synced[0].currentGoogleEventId, null)
+  assert.match(synced[0].event.title, /Libération — En présence — Anne Lemarié/)
+  assert.equal(synced[0].event.location, '1, impasse des Capucines, 59143 Lederzeele')
+  const last = db.updates.filter(([t]) => t === 'rdv_booking_holds').at(-1)[1]
+  assert.equal(last.google_sync_status, 'synced', 'plus jamais resélectionné : pas de boucle')
+})
+
+test('cron : même cas mais Google encore indisponible pour la création → retry conservé, compteur incrémenté', async () => {
+  const hold = { id: HID, status: 'converted', converted_booking_id: BID, google_event_id: null,
+    google_sync_status: 'retry', google_sync_attempt_count: 2 }
+  const db = retryDb({ hold, booking: confirmedBooking() })
+  const out = await retryBankHoldGoogleSync({ supabase: db, getAccess: readyAccess,
+    syncBooking: async () => ({ status: 'failed', reason: 'backendError' }),
+    fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({}) }) })
+  assert.equal(out.results[0].status, 'failed')
+  const last = db.updates.filter(([t]) => t === 'rdv_booking_holds').at(-1)[1]
+  assert.equal(last.google_sync_status, 'retry')
+  assert.equal(last.google_sync_attempt_count, 3)
+})
+
+test('cron : au-delà du nombre maximal d\'essais → review (intervention humaine), plus de boucle infinie', async () => {
+  const hold = { id: HID, status: 'converted', converted_booking_id: BID, google_event_id: null,
+    google_sync_status: 'retry', google_sync_attempt_count: 5 }
+  const db = retryDb({ hold, booking: confirmedBooking() })
+  await retryBankHoldGoogleSync({ supabase: db, getAccess: readyAccess,
+    syncBooking: async () => ({ status: 'failed', reason: 'backendError' }),
+    fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({}) }) })
+  assert.equal(db.updates.filter(([t]) => t === 'rdv_booking_holds').at(-1)[1].google_sync_status, 'review')
+})
+
+test('cron : provisoire retrouvé par réconciliation → promu, jamais d\'événement de RDV en plus', async () => {
+  const hold = { id: HID, status: 'converted', converted_booking_id: BID, google_event_id: null,
+    google_sync_status: 'retry', google_sync_attempt_count: 1 }
+  const db = retryDb({ hold, booking: confirmedBooking() })
+  let created = false
+  const out = await retryBankHoldGoogleSync({ supabase: db, getAccess: readyAccess,
+    syncBooking: async () => { created = true; return { status: 'synced' } },
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({}) }) })
+  assert.equal(out.results[0].status, 'promoted')
+  assert.equal(created, false)
+})
+
+test('repli partagé : n\'agit jamais sur un RDV non confirmé', async () => {
+  const db = makeDb({ hold: null, booking: confirmedBooking({ status: 'cancelled' }) })
+  let called = false
+  const r = await syncBankBookingWithoutProvisional({ supabase: db, bookingId: BID, syncBooking: async () => { called = true } })
+  assert.equal(r.reason, 'booking_not_confirmed')
+  assert.equal(called, false)
 })

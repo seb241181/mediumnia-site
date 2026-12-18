@@ -140,12 +140,7 @@ test('promotion : rien à faire si le booking n\u2019est pas confirmé', async (
   assert.equal(r.reason, 'booking_not_confirmed')
 })
 
-test('annulation : idempotente — ne supprime rien si pas d\u2019event, sinon DELETE sendUpdates=none', async () => {
-  // Pas d'event : rien à faire.
-  const noEvent = makeDb({ hold: makeHold() })
-  const skipped = await cancelProvisionalGoogleEventForBankHold({ supabase: noEvent, holdId: HID, fetchImpl: async () => ({}), getAccess: readyAccess })
-  assert.equal(skipped.status, 'already_cancelled')
-
+test('annulation : DELETE sendUpdates=none, et reconcilie les créations incertaines', async () => {
   // Event présent : DELETE idempotent sur 404.
   const requests = []
   const fetchImpl = async (url, init) => { requests.push({ url, method: init?.method }); return { ok: false, status: 404 } }
@@ -316,4 +311,50 @@ test('cron quotidien : retryBankHoldGoogleSync est bien branché', () => {
 test('aucun rattrapage rétroactif : les anciens holds (google_sync_status NULL) sont ignorés', () => {
   const src = readFileSync(new URL('../lib/rdvBankGoogleSync.js', import.meta.url), 'utf8')
   assert.match(src, /NULL \(anciens holds, pré-déploiement\) → jamais touché/)
+})
+
+// ─── Nouveaux tests Codex (reconciliation, customer_message, retry client) ───
+
+test('cancel : réconcilie les créations incertaines (hold sans event_id persisté)', async () => {
+  // L'hold n'a pas d'event_id (POST timeout), mais Google l'a peut-être accepté.
+  // Le cancel doit quand même tenter la suppression avec l'ID déterministe.
+  const hold = { id: HID, practitioner_id: PID, google_event_id: null, google_sync_status: 'retry' }
+  const db = makeDb({ hold })
+  const calls = []
+  const fetchImpl = async (url, init) => { calls.push({ url, method: init?.method }); return { ok: false, status: 404 } }
+  const r = await cancelProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  // L'URL cible doit contenir l'ID déterministe (bankHoldGoogleEventId du hold)
+  assert.equal(calls.length, 1, 'un appel DELETE tenté')
+  assert.equal(calls[0].method, 'DELETE')
+  assert.match(calls[0].url, /\/events\/mdiabk/, 'ID déterministe utilisé')
+  assert.ok(r.status === 'already_deleted' || r.status === 'deleted')
+})
+
+test('promotion : la note du client est reportée en visibilité privée dans Google', async () => {
+  const hold = { id: HID, google_event_id: 'ev-xyz', google_sync_attempt_count: 0 }
+  const booking = { id: BID, status: 'confirmed', practitioner_id: PID, service_id: SID,
+    starts_at: '2027-01-08T14:00:00Z', ends_at: '2027-01-08T15:00:00Z', timezone: 'Europe/Paris',
+    modality: 'in-person', video_channel: null, customer_first_name: 'Anne', customer_last_name: 'Lemarié',
+    customer_email: 'a@b', customer_phone: null, booked_price_cents: 8000, reservation_payment_cents: 2000,
+    customer_message: 'Allergie aux huiles essentielles, merci de bien vérifier.', google_event_id: null }
+  const db = makeDb({ hold, booking })
+  let sent
+  const fetchImpl = async (url, init) => { sent = JSON.parse(init.body); return { ok: true, status: 200, json: async () => ({ id: 'ev-xyz' }) } }
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'promoted')
+  assert.ok(sent.description.includes('Note de réservation'), 'préfixe de la note')
+  assert.ok(sent.description.includes('Allergie aux huiles essentielles'), 'contenu de la note')
+  assert.equal(sent.visibility, 'private', 'visibilité privée imposée quand il y a une note')
+})
+
+test('retry client : même client_checkout_id → renvoie la demande existante sans refaire la vérif', () => {
+  const src = readFileSync(new URL('../lib/rdvBankBooking.js', import.meta.url), 'utf8')
+  // Dans handleBankBookingPublic, la lecture par client_checkout_id apparaît
+  // AVANT l'appel try{slot=await validateServerAvailability(...)}.
+  const callIdx = src.indexOf('try { slot=await validateServerAvailability')
+  const before = src.slice(0, callIdx)
+  assert.match(before, /\.eq\('hold\.client_checkout_id', client_checkout_id\)/, 'lecture préalable par hold.client_checkout_id')
+  assert.match(before, /rdv_bank_booking_requests/, 'via la table bancaire')
+  assert.match(before, /idempotent: true/, 'réponse marquée idempotente')
+  assert.match(src, /pending_email_sent_at \? 'already_sent' : 'pending'/)
 })

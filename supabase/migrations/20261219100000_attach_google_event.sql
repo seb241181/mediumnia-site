@@ -81,6 +81,12 @@ begin
   if exists (select 1 from public.rdv_booking_holds h where h.google_event_id = v_event) then
     return jsonb_build_object('ok', false, 'error', 'provisional_event_not_attachable');
   end if;
+  -- Virement : la promotion de l'événement jaune est en cours ou à reprendre.
+  if exists (select 1 from public.rdv_booking_holds h
+      where h.converted_booking_id = v_booking.id and h.google_event_id is not null
+        and h.google_sync_status in ('pending', 'retry')) then
+    return jsonb_build_object('ok', false, 'error', 'google_sync_pending');
+  end if;
   if exists (select 1 from public.rdv_calendar_sync_jobs j
       where j.booking_id = v_booking.id and j.status in ('pending', 'running', 'retry', 'review')) then
     return jsonb_build_object('ok', false, 'error', 'google_sync_pending');

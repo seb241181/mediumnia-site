@@ -20,7 +20,7 @@ function makeHold(overrides = {}) {
   return {
     id: HID, practitioner_id: PID, service_id: SID, status: 'payment_pending',
     starts_at: '2027-01-08T14:00:00Z', ends_at: '2027-01-08T15:00:00Z',
-    selected_modality: 'in-person', service_price_cents: 2000,
+    selected_modality: 'in-person', service_price_cents: 8000, reservation_payment_cents: 2000,
     customer_first_name: 'Anne', customer_last_name: 'Lemarié',
     customer_email: 'anne@example.fr', customer_phone: '+33612345678',
     google_event_id: null, google_sync_status: null, google_sync_attempt_count: 0,
@@ -442,4 +442,100 @@ test('retry client : handleBankBookingPublic matche via bankRequestContextMatche
   assert.match(before, /practitioner_id,service_id,starts_at,customer_email/, 'les 4 champs du contexte sont lus')
   assert.match(before, /bankRequestContextMatches\(/, 'le match contextuel est appelé avant validateServerAvailability')
   assert.match(before, /idempotent: true/)
+})
+
+// ─── Revue Codex n°3 : montant affiché et réconciliation à la promotion ────
+
+test('corps provisoire : affiche le virement DEMANDÉ (arrhes 20 €), pas le prix du service (80 €)', () => {
+  const body = __test.buildProvisionalEventBody({
+    hold: makeHold({ service_price_cents: 8000, reservation_payment_cents: 2000 }),
+    service: { title: 'Libération — En présence' }, practitioner: { slug: 'sebastien-seguin' },
+  })
+  assert.match(body.description, /Virement demandé : 20\.00 €/)
+  assert.match(body.description, /Prix total du service : 80\.00 €/)
+  assert.doesNotMatch(body.description, /Virement demandé : 80\.00 €/)
+  assert.doesNotMatch(body.description, /Montant réservation/, 'ancien libellé ambigu supprimé')
+})
+
+test('corps provisoire : paiement intégral → un seul montant, sans doublon de ligne', () => {
+  const body = __test.buildProvisionalEventBody({
+    hold: makeHold({ service_price_cents: 8000, reservation_payment_cents: 8000 }),
+    service: { title: 'Libération — En présence' }, practitioner: { slug: 'sebastien-seguin' },
+  })
+  assert.match(body.description, /Virement demandé : 80\.00 €/)
+  assert.doesNotMatch(body.description, /Prix total du service/)
+})
+
+test('création : le SELECT du hold lit reservation_payment_cents', async () => {
+  const src = readFileSync(new URL('../lib/rdvBankGoogleSync.js', import.meta.url), 'utf8')
+  const create = src.slice(src.indexOf('export async function createProvisionalGoogleEventForBankHold'), src.indexOf('export async function promoteProvisionalGoogleEventToBooking'))
+  assert.match(create, /reservation_payment_cents/)
+})
+
+function confirmedBooking(extra = {}) {
+  return { id: BID, status: 'confirmed', practitioner_id: PID, service_id: SID,
+    starts_at: '2027-01-08T14:00:00Z', ends_at: '2027-01-08T15:00:00Z', timezone: 'Europe/Paris',
+    modality: 'in-person', video_channel: null, customer_first_name: 'Anne', customer_last_name: 'Lemarié',
+    customer_email: 'anne@example.fr', customer_phone: null, customer_message: null,
+    booked_price_cents: 8000, reservation_payment_cents: 2000, google_event_id: null, ...extra }
+}
+
+test('promotion : création incertaine (ID jamais persisté) mais event présent chez Google → MÊME event promu, aucun second event', async () => {
+  // Scénario Codex : POST provisoire accepté par Google, réponse perdue (timeout),
+  // puis virement confirmé AVANT la reprise de création.
+  const hold = { id: HID, google_event_id: null, google_sync_attempt_count: 1 }
+  const db = makeDb({ hold, booking: confirmedBooking() })
+  const calls = []
+  const fetchImpl = async (url, init) => { calls.push({ url, method: init.method }); return { ok: true, status: 200, json: async () => ({ id: 'x' }) } }
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID, fetchImpl, getAccess: readyAccess })
+  const deterministic = 'mdiabk22222222222242228222222222222222'
+  assert.equal(r.status, 'promoted', 'pas de bascule vers la création d\'un second événement')
+  assert.equal(r.google_event_id, deterministic)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].method, 'PATCH', 'jamais de POST (création) ni de DELETE')
+  assert.match(calls[0].url, new RegExp(`/events/${deterministic}\\?`))
+  const bookingUpdate = db.updates.find(([t, v]) => t === 'bookings' && v.google_event_id)
+  assert.equal(bookingUpdate?.[1].google_event_id, deterministic, 'booking rattaché à l\'event provisoire')
+  const holdUpdate = db.updates.find(([t, v]) => t === 'rdv_booking_holds' && v.google_sync_status === 'synced')
+  assert.equal(holdUpdate?.[1].google_event_id, deterministic, 'ID enfin persisté sur le hold')
+})
+
+test('promotion : création incertaine mais AUCUN event chez Google (404) → no_provisional_event, création normale autorisée, hold pas en review', async () => {
+  const hold = { id: HID, google_event_id: null, google_sync_attempt_count: 1 }
+  const db = makeDb({ hold, booking: confirmedBooking() })
+  const fetchImpl = async () => ({ ok: false, status: 404, json: async () => ({}) })
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'skipped')
+  assert.equal(r.reason, 'no_provisional_event', 'finalizeBankBooking peut alors créer l\'event du booking')
+  assert.equal(db.updates.length, 0, 'ni review, ni retry, ni rattachement erroné')
+})
+
+test('promotion : Google indisponible pendant la réconciliation → retry, PAS de création de secours (évite le doublon)', async () => {
+  const hold = { id: HID, google_event_id: null, google_sync_attempt_count: 1 }
+  const db = makeDb({ hold, booking: confirmedBooking() })
+  const r503 = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID,
+    fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) }), getAccess: readyAccess })
+  assert.equal(r503.status, 'failed', 'pas "skipped" : finalizeBankBooking ne crée donc pas de second event')
+  assert.ok(db.updates.some(([t, v]) => t === 'rdv_booking_holds' && v.google_sync_status === 'retry'))
+  const db2 = makeDb({ hold, booking: confirmedBooking() })
+  const rTimeout = await promoteProvisionalGoogleEventToBooking({ supabase: db2, bookingId: BID,
+    fetchImpl: async () => { const e = new Error('aborted'); e.name = 'AbortError'; throw e }, getAccess: readyAccess })
+  assert.equal(rTimeout.status, 'failed')
+  assert.equal(rTimeout.reason, 'timeout')
+})
+
+test('promotion : un 404 sur un ID réellement persisté reste une anomalie (review), pas une réconciliation', async () => {
+  const hold = { id: HID, google_event_id: 'ev-persiste', google_sync_attempt_count: 0 }
+  const db = makeDb({ hold, booking: confirmedBooking() })
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID,
+    fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({}) }), getAccess: readyAccess })
+  assert.equal(r.status, 'failed')
+  assert.ok(db.updates.some(([t, v]) => t === 'rdv_booking_holds' && v.google_sync_status === 'review'))
+})
+
+test('finalizeBankBooking : ne bascule sur la création normale QUE sur no_provisional_event', () => {
+  const src = readFileSync(new URL('../lib/rdvBankBooking.js', import.meta.url), 'utf8')
+  const fin = src.slice(src.indexOf('async function finalizeBankBooking'), src.indexOf('export async function handleBankBookingAdmin'))
+  assert.match(fin, /promoted\.status==='skipped' && promoted\.reason==='no_provisional_event'/)
+  assert.equal((fin.match(/syncBookingToGoogleCalendar\(/g) || []).length, 1)
 })

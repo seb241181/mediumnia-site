@@ -26,6 +26,15 @@ function dbForReview(initial, { changedBeforeClaim = false } = {}) {
   const queries = []
   return {
     row, queries,
+    // Simulation de rdv_claim_review_request : mêmes conditions que la base.
+    async rpc(name, args) {
+      queries.push({ table: 'rpc', phase: 'claim', name, args })
+      if (changedBeforeClaim) row.session_outcome = 'to_reschedule'
+      const ok = row.status === 'confirmed' && row.session_outcome === 'completed' && row.ends_at === args.p_ends_at && !row.review_request_sent_at
+      if (!ok) return { data: 'not_eligible', error: null }
+      row.review_request_sent_at = args.p_now
+      return { data: 'claimed', error: null }
+    },
     from(table) {
       const filters = []
       const q = {
@@ -92,9 +101,9 @@ test('only an explicitly completed consultation can receive a one-time request',
   assert.match(sent[0].subject, /Merci pour votre confiance/)
   assert.equal(sent[0].idempotencyKey, `rdv-review-request/${bookingId}/${Date.parse(endsAt)}`)
   const claim = db.queries.find(record => record.phase === 'claim')
-  assert.ok(claim.filters.some(([key, , value]) => key === 'session_outcome' && value === 'completed'))
-  assert.ok(claim.filters.some(([key, , value]) => key === 'status' && value === 'confirmed'))
-  assert.ok(claim.filters.some(([key, , value]) => key === 'ends_at' && value === endsAt))
+  assert.equal(claim.name, 'rdv_claim_review_request')
+  assert.equal(claim.args.p_booking_id, bookingId)
+  assert.equal(claim.args.p_ends_at, endsAt)
   assert.equal(db.row.review_request_sent_at, now.toISOString())
 })
 

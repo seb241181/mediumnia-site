@@ -43,7 +43,7 @@ function fakeSupabase({ bookings, missingColumn = false }) {
     }
     return api
   }
-  return { from: table, updates }
+  return { from: table, updates, rpc: async (name, args) => { updates.push({ id: args.p_booking_id, rpc: name }); return { data: 'claimed', error: null } } }
 }
 
 test('each finished appointment is claimed once, only for practitioners with a Google profile', async () => {

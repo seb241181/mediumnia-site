@@ -3,6 +3,7 @@ import GiftCardRedeem from './GiftCardRedeem.jsx'
 import PayPalGuestNotice from '../PayPalGuestNotice.jsx'
 import BankTransferOption from './BankTransferOption.jsx'
 import RdvBookingHelp from './RdvBookingHelp.jsx'
+import { CabinetAddressIfPresent } from './CabinetAddress.jsx'
 import { assertCurrentCheckout, createCheckoutOrderGate } from '../../lib/rdvCheckoutRetry.js'
 
 // PayPal « Paiement en 4X » (France) is offered from 30 € of purchase.
@@ -451,6 +452,8 @@ export default function RdvDepositCheckout({
           onUnavailable={onUnavailable}
         />
       </div>
+
+      <CabinetAddressIfPresent practitionerSlug={practitionerSlug} modality={selectedModality} />
 
       <div className="rounded-2xl border border-gold/30 bg-gold/5 p-5">
         <p className="font-georgia text-[11px] tracking-[.18em] uppercase text-gold mb-3">Réservation sécurisée</p>

@@ -18,7 +18,7 @@ function fakeDb({ rows = {}, rpc = {} } = {}) {
     rpc: async (name, args) => { calls.rpc.push([name, args]); return rpc[name] ? rpc[name](args) : { data: null, error: null } },
     from(table) {
       const q = {
-        select() { calls.selects.push(table); return q }, eq() { return q }, is() { return q }, in() { return q },
+        select() { calls.selects.push(table); return q }, eq() { return q }, is() { return q }, in() { return q }, limit() { return q },
         update(v) { calls.updates.push([table, v]); return q },
         async maybeSingle() { return { data: rows[table] ?? null, error: null } },
         async single() { return { data: rows[table] ?? null, error: null } },
@@ -333,4 +333,19 @@ test('revue Codex : virement confirmé pendant le recalage → l\u2019événemen
   assert.equal(calls.length, 2)
   assert.equal(calls[1].method, 'PATCH')
   assert.equal(calls[1].start, '2027-01-09T09:00:00Z', 'heures du RDV confirmé réappliquées')
+})
+
+test('revue Codex : événement rattaché à la main jamais modifié, même après suppression du jaune', async () => {
+  const { promoteProvisionalGoogleEventToBooking } = await import('../lib/rdvBankGoogleSync.js')
+  const db = fakeDb({ rows: {
+    bookings: { id: BOOK, status: 'confirmed', practitioner_id: PRACT, service_id: 's', google_event_id: '467b10e843864671a9d8488c28ca584f',
+      starts_at: '2027-01-08T14:00:00Z', ends_at: '2027-01-08T15:00:00Z', customer_first_name: 'A', customer_last_name: 'L' },
+    rdv_booking_holds: { id: HOLD, practitioner_id: PRACT, google_event_id: null, google_sync_attempt_count: 0 },
+    rdv_bank_request_actions: { id: 'action-1' },
+  } })
+  let called = false
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BOOK, getAccess: ready,
+    fetchImpl: async () => { called = true; return { ok: true, status: 200, json: async () => ({}) } } })
+  assert.equal(r.reason, 'attached_manual_event')
+  assert.equal(called, false, 'aucun appel Google : l\u2019événement manuel reste intact')
 })

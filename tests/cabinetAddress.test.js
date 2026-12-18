@@ -86,7 +86,7 @@ test('composant partagé : branchement dans parcours + validation + espace clien
 })
 
 test('Google Agenda : location du cabinet quand présentiel Sébastien', () => {
-  for (const file of ['api/rdv-book.js','lib/rdvDepositApiHandler.js','lib/rdvBankBooking.js','lib/requestCalendarEvent.js']) {
+  for (const file of ['api/rdv-book.js','lib/rdvDepositApiHandler.js','lib/rdvBankGoogleSync.js','lib/requestCalendarEvent.js']) {
     assert.match(read(file), /CABINET_LOCATION|cabinetAddress/, `${file} doit référencer l\u2019adresse du cabinet`)
     assert.match(read(file), /isCabinetAppointment|resolveCalendarLocation/, `${file} doit utiliser le helper de détection`)
   }

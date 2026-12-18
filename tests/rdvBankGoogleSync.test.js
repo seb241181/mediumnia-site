@@ -294,7 +294,8 @@ test('retry en lot : 4 cas distincts (pending, converted, cancelled, expired) et
   assert.match(src, /status === 'converted' && row\.converted_booking_id/)
   assert.match(src, /\['expired', 'cancelled'\].*row\.google_event_id/)
   // Cas « virement confirmé » appelle promote, jamais cancel.
-  const promoteBlock = src.slice(src.indexOf("status === 'converted'"), src.indexOf("expired', 'cancelled'"))
+  const retrySrc = src.slice(src.indexOf('export async function retryBankHoldGoogleSync'))
+  const promoteBlock = retrySrc.slice(retrySrc.indexOf("status === 'converted'"), retrySrc.indexOf("expired', 'cancelled'"))
   assert.match(promoteBlock, /promoteProvisionalGoogleEventToBooking/)
   assert.doesNotMatch(promoteBlock, /cancelProvisionalGoogleEventForBankHold/)
   void stubs
@@ -538,4 +539,112 @@ test('finalizeBankBooking : ne bascule sur la création normale QUE sur no_provi
   const fin = src.slice(src.indexOf('async function finalizeBankBooking'), src.indexOf('export async function handleBankBookingAdmin'))
   assert.match(fin, /promoted\.status==='skipped' && promoted\.reason==='no_provisional_event'/)
   assert.equal((fin.match(/syncBookingToGoogleCalendar\(/g) || []).length, 1)
+})
+
+// ─── Revue Codex n°4 : courses annulation / création et RDV annulé ─────────
+
+test('création : annulation gagnée pendant le POST → événement supprimé, jamais laissé « synced »', async () => {
+  const hold = makeHold()
+  const db = makeDb({ hold })
+  const calls = []
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, method: init.method })
+    if (init.method === 'POST') { hold.status = 'expired'; return { ok: true, status: 200, json: async () => ({ id: 'mdiabk22222222222242228222222222222222' }) } }
+    return { ok: true, status: 204 }
+  }
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'cancelled_after_race')
+  assert.equal(r.cleanup, 'deleted')
+  assert.deepEqual(calls.map(c => c.method), ['POST', 'DELETE'])
+  assert.match(calls[1].url, /\/events\/mdiabk22222222222242228222222222222222\?/)
+  const last = db.updates.filter(([t]) => t === 'rdv_booking_holds').at(-1)[1]
+  assert.equal(last.google_sync_status, 'cancelled', 'état final : annulé, pas synced')
+  assert.equal(last.google_event_id, null)
+})
+
+test('création : même course via 409 (retry après timeout) → suppression aussi', async () => {
+  const hold = makeHold({ status: 'payment_pending' })
+  const db = makeDb({ hold })
+  const methods = []
+  const fetchImpl = async (url, init) => {
+    methods.push(init.method)
+    if (init.method === 'POST') { hold.status = 'cancelled'; return { ok: false, status: 409, json: async () => ({}) } }
+    return { ok: false, status: 404 }
+  }
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'cancelled_after_race')
+  assert.deepEqual(methods, ['POST', 'DELETE'])
+})
+
+test('création : course perdue + suppression Google en échec → ID conservé et retry (repris par le cas 3 du cron)', async () => {
+  const hold = makeHold()
+  const db = makeDb({ hold })
+  const fetchImpl = async (url, init) => {
+    if (init.method === 'POST') { hold.status = 'expired'; return { ok: true, status: 200, json: async () => ({ id: 'ev-race' }) } }
+    return { ok: false, status: 503 }
+  }
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.cleanup, 'failed')
+  const holdWrites = db.updates.filter(([t]) => t === 'rdv_booking_holds').map(([, v]) => v)
+  assert.ok(holdWrites.some(v => v.google_event_id === 'ev-race'), 'ID persisté avant la tentative de suppression')
+  assert.equal(holdWrites.at(-1).google_sync_status, 'retry')
+  assert.ok(!('google_event_id' in holdWrites.at(-1)), 'l\'échec ne vide pas l\'ID : le cron saura quoi supprimer')
+})
+
+test('création : sans annulation concurrente, le comportement nominal est inchangé', async () => {
+  const hold = makeHold()
+  const db = makeDb({ hold })
+  const methods = []
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, getAccess: readyAccess,
+    fetchImpl: async (u, init) => { methods.push(init.method); return { ok: true, status: 200, json: async () => ({ id: 'ev-ok' }) } } })
+  assert.equal(r.status, 'synced')
+  assert.deepEqual(methods, ['POST'], 'aucune suppression')
+})
+
+test('promotion : RDV confirmé puis annulé avant la reprise → l\'événement du hold est supprimé', async () => {
+  const hold = { id: HID, practitioner_id: PID, google_event_id: 'ev-hold', google_sync_attempt_count: 2 }
+  const db = makeDb({ hold, booking: confirmedBooking({ status: 'cancelled', google_event_id: null }) })
+  const calls = []
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID, getAccess: readyAccess,
+    fetchImpl: async (url, init) => { calls.push({ url, method: init.method }); return { ok: true, status: 204 } } })
+  assert.equal(r.reason, 'booking_cancelled')
+  assert.equal(r.cleanup, 'deleted')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].method, 'DELETE', 'jamais de PATCH vers un RDV annulé')
+  assert.match(calls[0].url, /\/events\/ev-hold\?/)
+  assert.equal(db.updates.at(-1)[1].google_sync_status, 'cancelled')
+})
+
+test('promotion : RDV annulé mais déjà synchronisé sur son propre event → on laisse l\'annulation normale s\'en charger', async () => {
+  const hold = { id: HID, google_event_id: 'ev-hold' }
+  const db = makeDb({ hold, booking: confirmedBooking({ status: 'cancelled', google_event_id: 'ev-booking' }) })
+  let called = false
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID, getAccess: readyAccess,
+    fetchImpl: async () => { called = true; return { ok: true, status: 204 } } })
+  assert.equal(r.reason, 'booking_not_confirmed')
+  assert.equal(called, false)
+})
+
+test('promotion : RDV terminé (non annulé) → aucune suppression', async () => {
+  const db = makeDb({ hold: { id: HID, google_event_id: 'ev-hold' }, booking: confirmedBooking({ status: 'completed' }) })
+  let called = false
+  await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID, getAccess: readyAccess,
+    fetchImpl: async () => { called = true; return { ok: true, status: 204 } } })
+  assert.equal(called, false, 'un RDV honoré garde son événement')
+})
+
+test('cron : un hold converti dont le RDV a été annulé est nettoyé par la reprise (cas 2)', async () => {
+  const hold = { id: HID, practitioner_id: PID, status: 'converted', converted_booking_id: BID,
+    google_event_id: 'ev-hold', google_sync_status: 'retry', google_sync_attempt_count: 1 }
+  const base = makeDb({ hold, booking: confirmedBooking({ status: 'cancelled' }) })
+  const db = { updates: base.updates, from(table) {
+    const q = base.from(table)
+    if (table === 'rdv_booking_holds') { q.in = () => q; q.then = (res, rej) => Promise.resolve({ data: [hold], error: null }).then(res, rej) }
+    return q
+  } }
+  const methods = []
+  const out = await retryBankHoldGoogleSync({ supabase: db, getAccess: readyAccess,
+    fetchImpl: async (u, init) => { methods.push(init.method); return { ok: true, status: 204 } } })
+  assert.equal(out.results[0].reason, 'booking_cancelled')
+  assert.deepEqual(methods, ['DELETE'])
 })

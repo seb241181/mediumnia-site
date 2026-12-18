@@ -64,7 +64,8 @@ begin
     return 'skipped';
   end if;
 
-  update public.bookings set review_request_sent_at = p_now where id = v_booking.id;
+  -- Envoi réel : la marque d'un éventuel ancien « doublon évité » est effacée.
+  update public.bookings set review_request_sent_at = p_now, review_request_skip_reason = null where id = v_booking.id;
   return 'claimed';
 end; $$;
 

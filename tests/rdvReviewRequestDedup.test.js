@@ -63,6 +63,7 @@ test('base : réservation atomique sous verrou client, mêmes conditions que la 
   assert.match(sql, /NOT IN \('mediumia', 'manual'\)/)
   assert.match(sql, /pg_advisory_xact_lock\(hashtext\('rdv-review:'/)
   assert.match(sql, /ends_at is distinct from p_ends_at/)
+  assert.match(sql, /review_request_sent_at = p_now, review_request_skip_reason = null/)
   assert.match(sql, /to service_role;/)
   const stats = readFileSync(new URL('../lib/rdvReviewRequestStats.js', import.meta.url), 'utf8')
   assert.match(stats, /is\('review_request_skip_reason', null\)/)

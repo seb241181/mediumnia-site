@@ -140,8 +140,8 @@ input[type='radio']:not(.sr-only) {
 
 /* Lumïa : chat autonome calé sur la zone visible (voir useLumiaViewport),
    jamais une couche flottante au-dessus d'une page qui défile. */
-html.lumia-chat-active, html.lumia-chat-active body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #141325; scroll-behavior: auto; }
-#root.lumia-chat-root { height: 100%; overflow: hidden; background: #141325; }
+html.lumia-chat-active, html.lumia-chat-active body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #FFFDF9; scroll-behavior: auto; }
+#root.lumia-chat-root { height: 100%; overflow: hidden; background: #FFFDF9; }
 #root.lumia-chat-root:not(:empty)::after { display: none; content: none; height: 0; }
 .lumia-chat-view {
   overscroll-behavior: none;
@@ -156,7 +156,7 @@ html.lumia-chat-active, html.lumia-chat-active body { height: 100%; overflow: hi
 .lumia-chat-view .font-georgia { font-family: Georgia, 'Times New Roman', serif; }
 /* 16 px minimum : iOS ne zoome pas sur le champ au toucher. */
 .lumia-chat-view textarea { font-size: 16px; }
-.lumia-chat-view button:focus-visible, .lumia-chat-view a:focus-visible { outline: 2px solid #dcc38b; outline-offset: -2px; }
+.lumia-chat-view button:focus-visible, .lumia-chat-view a:focus-visible { outline: 2px solid #8A6514; outline-offset: -2px; }
 /* Le champ de saisie est signalé par la bordure dorée de son cadre (focus-within). */
 .lumia-chat-view textarea:focus, .lumia-chat-view textarea:focus-visible { outline: none; }
 .lumia-header { padding-top: env(safe-area-inset-top); }
@@ -165,14 +165,14 @@ html.lumia-chat-active, html.lumia-chat-active body { height: 100%; overflow: hi
 .lumia-chat-view[data-keyboard='open'] .lumia-composer { padding-bottom: 6px; }
 .lumia-chat-view[data-keyboard='open'] .lumia-footnote,
 .lumia-chat-view[data-keyboard='open'] .lumia-chips { display: none; }
-.lumia-log { -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(220,195,139,.25) transparent; }
-.lumia-avatar { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; margin-top: 1px; border-radius: 9999px; border: 1px solid rgba(220,195,139,.45); background: #211d35; color: #dcc38b; font-size: 13px; line-height: 1; }
+.lumia-log { -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(138,101,20,.3) transparent; }
+.lumia-avatar { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; margin-top: 1px; border-radius: 9999px; border: 1px solid rgba(201,168,76,.65); background: #FFFFFF; color: #8A6514; font-size: 13px; line-height: 1; }
 .lumia-typing { display: inline-flex; gap: 5px; align-items: center; height: 28px; }
-.lumia-typing i { width: 7px; height: 7px; border-radius: 9999px; background: #dcc38b; opacity: .35; animation: lumiaDot 1.2s infinite ease-in-out; }
+.lumia-typing i { width: 7px; height: 7px; border-radius: 9999px; background: #B08A3E; opacity: .35; animation: lumiaDot 1.2s infinite ease-in-out; }
 .lumia-typing i:nth-child(2) { animation-delay: .15s; }
 .lumia-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes lumiaDot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
-.lumia-spinner { width: 18px; height: 18px; border-radius: 9999px; border: 2px solid rgba(23,19,36,.3); border-top-color: #171324; animation: lumiaSpin .8s linear infinite; }
+.lumia-spinner { width: 18px; height: 18px; border-radius: 9999px; border: 2px solid rgba(26,21,53,.25); border-top-color: #1A1535; animation: lumiaSpin .8s linear infinite; }
 @keyframes lumiaSpin { to { transform: rotate(360deg); } }
 .lumia-drawer { animation: lumiaDrawer .22s ease-out; }
 @keyframes lumiaDrawer { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }

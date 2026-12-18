@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import BankRequestSecretariatTools from './BankRequestSecretariatTools.jsx'
 
 const money=n=>(Number(n)/100).toFixed(2).replace('.',',')+' €'
 const when=d=>new Intl.DateTimeFormat('fr-FR',{
@@ -138,6 +139,8 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
             <button onClick={()=>act(row,'cancel')} disabled={busy===row.id}
               className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 disabled:opacity-50">Libérer le créneau</button>
           </div>}
+          {row.status==='pending'&&<BankRequestSecretariatTools row={row} token={token} practitionerId={practitionerId}
+            onDone={()=>{void load();onChanged?.();window.dispatchEvent(new Event('mediumia:finance-saved'))}}/>}
         </article>)}
       </div>
     </section>

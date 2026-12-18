@@ -314,3 +314,23 @@ test('revue Codex : déplacement pendant la création + recalage impossible → 
   assert.equal(r.status, 'retry')
   assert.equal(db.calls.updates.at(-1)[1].google_sync_status, 'retry')
 })
+
+test('revue Codex : virement confirmé pendant le recalage → l\u2019événement est repromu aux heures du RDV', async () => {
+  const hold = { ...pendingHold }
+  const db = fakeDb({ rows: {
+    rdv_booking_holds: hold,
+    bookings: { id: BOOK, status: 'confirmed', practitioner_id: PRACT, service_id: 's', google_event_id: null,
+      starts_at: '2027-01-09T09:00:00Z', ends_at: '2027-01-09T10:00:00Z', customer_first_name: 'A', customer_last_name: 'L' },
+    booking_services: { title: 'Guidance' }, booking_practitioners: { slug: 'x' },
+  } })
+  const calls = []
+  await rescheduleProvisionalGoogleEventForBankHold({ supabase: db, holdId: HOLD, getAccess: ready,
+    fetchImpl: async (url, init) => {
+      calls.push({ method: init.method, start: JSON.parse(init.body).start.dateTime })
+      if (calls.length === 1) { hold.status = 'converted'; hold.converted_booking_id = BOOK }
+      return { ok: true, status: 200, json: async () => ({}) }
+    } })
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].method, 'PATCH')
+  assert.equal(calls[1].start, '2027-01-09T09:00:00Z', 'heures du RDV confirmé réappliquées')
+})

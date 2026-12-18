@@ -259,3 +259,31 @@ test('revue Codex : une date de réception future est refusée, jamais remplacé
   assert.equal(r.status, 400)
   assert.equal(db.calls.rpc.length, 0, 'aucune écriture comptable')
 })
+
+test('revue Codex : déplacement concurrent pendant le recalage → renvoi aux nouvelles heures avant « synced »', async () => {
+  const hold = { ...pendingHold }
+  const db = fakeDb({ rows: { rdv_booking_holds: hold } })
+  const sent = []
+  const r = await rescheduleProvisionalGoogleEventForBankHold({ supabase: db, holdId: HOLD, getAccess: ready,
+    fetchImpl: async (url, init) => {
+      sent.push(JSON.parse(init.body).start.dateTime)
+      // Pendant le 1er PATCH, la secrétaire redéplace la demande.
+      if (sent.length === 1) { hold.starts_at = '2027-01-09T09:00:00Z'; hold.ends_at = '2027-01-09T10:00:00Z' }
+      return { ok: true, status: 200 }
+    } })
+  assert.deepEqual(sent, ['2027-01-08T14:00:00Z', '2027-01-09T09:00:00Z'], 'Google finit sur les dernières heures')
+  assert.equal(r.status, 'rescheduled')
+  assert.equal(db.calls.updates.at(-1)[1].google_sync_status, 'synced')
+})
+
+test('revue Codex : déplacements incessants → jamais « synced », le cron reprendra', async () => {
+  const hold = { ...pendingHold }
+  const db = fakeDb({ rows: { rdv_booking_holds: hold } })
+  let n = 0
+  const r = await rescheduleProvisionalGoogleEventForBankHold({ supabase: db, holdId: HOLD, getAccess: ready,
+    fetchImpl: async () => { n += 1; hold.starts_at = `2027-01-1${n}T09:00:00Z`; hold.ends_at = `2027-01-1${n}T10:00:00Z`; return { ok: true, status: 200 } } })
+  assert.equal(n, 3)
+  assert.equal(r.status, 'retry')
+  assert.ok(!db.calls.updates.some(([, v]) => v.google_sync_status === 'synced'))
+  assert.equal(db.calls.updates.at(-1)[1].google_sync_status, 'pending')
+})

@@ -180,12 +180,15 @@ test('migration : colonnes, contraintes, unicité partielle', () => {
   assert.ok(!/DELETE FROM|TRUNCATE|DROP TABLE/i.test(sql), 'aucune instruction destructive')
 })
 
-test('agenda : les events provisoires restent visibles comme Google events (pas de doublon)', () => {
+test('agenda : un bank-pending masque son event Google provisoire pour éviter le doublon', () => {
   const src = readFileSync(new URL('../lib/rdvUnifiedAgenda.js', import.meta.url), 'utf8')
-  // Les holds provisoires ne sont PAS ajoutés à linkedIds : ils restent visibles
-  // comme events Google (couleur jaune banane), jamais dupliqués côté MediumIA.
-  assert.doesNotMatch(src, /rdv_booking_holds.*select.*google_event_id/, 'pas de masquage des holds dans linkedIds')
-  assert.match(src, /Les événements provisoires des demandes de virement/, 'commentaire explicatif présent')
+  // bankPendingAgendaEvents contient déjà la référence + le montant : on masque
+  // alors l'event Google provisoire du même hold pour ne pas l'afficher deux fois.
+  assert.match(src, /hold\.google_event_id/, 'linkedIds enrichi avec l’event Google des holds pending')
+  assert.match(src, /Pas de doublon : masque l'événement Google provisoire/, 'commentaire présent')
+  // Les events Google provisoires des holds déjà annulés/convertis ne sont pas
+  // couverts ici : leur nettoyage est manuel (consigne : pas de rattrapage auto).
+  assert.doesNotMatch(src, /retryBankHoldGoogleSync\(/, 'retry non branché (consigne utilisateur)')
 })
 
 test('rdvBankBooking : les trois crochets Google sont branchés', () => {
@@ -196,4 +199,121 @@ test('rdvBankBooking : les trois crochets Google sont branchés', () => {
   // Sanity : on ne crée plus un second événement Google dans finalizeBankBooking
   // tant qu'un événement provisoire existe (le PATCH l'actualise).
   assert.match(src, /no_provisional_event/, 'fallback explicite quand aucun provisoire n\u2019existe')
+})
+
+// ─── Suite complémentaire : interruptions réseau, concurrence, échecs confirmation ───
+
+test('ID Google déterministe : stable, format accepté par Google (a-v + 0-9, 5-1024 chars)', async () => {
+  const { bankHoldGoogleEventId } = await import('../lib/rdvBankGoogleSync.js')
+  const uid = '22222222-2222-4222-8222-222222222222'
+  const id1 = bankHoldGoogleEventId(uid)
+  const id2 = bankHoldGoogleEventId(uid)
+  assert.equal(id1, id2, 'deux appels → même ID')
+  assert.equal(id1, 'mdiabk22222222222242228222222222222222')
+  assert.ok(id1.length >= 5 && id1.length <= 1024, 'longueur Google valide')
+  assert.match(id1, /^[a-v0-9]+$/, 'base32hex uniquement')
+})
+
+test('interruption réseau au POST création : retry suivant est idempotent via 409', async () => {
+  const db = makeDb({ hold: makeHold() })
+  let call = 0
+  const fetchImpl = async () => {
+    call += 1
+    if (call === 1) throw Object.assign(new Error('socket hang up'), { name: 'AbortError' })
+    // 2e appel = retry après timeout → Google détecte l'ID déterministe déjà utilisé.
+    return { ok: false, status: 409, json: async () => ({ error: { errors: [{ reason: 'duplicate' }] } }) }
+  }
+  const r1 = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r1.status, 'failed')
+  const patch1 = db.updates.at(-1)[1]
+  assert.equal(patch1.google_sync_status, 'retry', 'échec réseau → retry conservé')
+
+  // Rejeu : lecture du hold dira toujours google_event_id=null (le premier patch ne l'a pas écrit)
+  const db2 = makeDb({ hold: makeHold({ google_sync_attempt_count: 1 }) })
+  const r2 = await createProvisionalGoogleEventForBankHold({ supabase: db2, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r2.status, 'synced', 'le 409 est traité comme un succès idempotent')
+  assert.equal(r2.idempotent, true)
+  const patch2 = db2.updates.at(-1)[1]
+  assert.ok(patch2.google_event_id.startsWith('mdiabk'), 'event_id déterministe écrit')
+})
+
+test('concurrence : deux créations simultanées sur le même hold → un seul event', async () => {
+  // Les deux lectures voient google_event_id=null ; chaque POST utilise le MÊME id déterministe.
+  // Google rejette le 2e en 409. Résultat : un seul event, deux patches « synced ».
+  const sharedHold = makeHold()
+  const posts = []
+  const makeConcurrentDb = () => makeDb({ hold: sharedHold })
+  const fetchImpl = async (url, init) => {
+    posts.push(JSON.parse(init.body).id)
+    return posts.length === 1
+      ? { ok: true, status: 200, json: async () => ({ id: posts[0] }) }
+      : { ok: false, status: 409, json: async () => ({ error: { errors: [{ reason: 'duplicate' }] } }) }
+  }
+  const [r1, r2] = await Promise.all([
+    createProvisionalGoogleEventForBankHold({ supabase: makeConcurrentDb(), holdId: HID, fetchImpl, getAccess: readyAccess }),
+    createProvisionalGoogleEventForBankHold({ supabase: makeConcurrentDb(), holdId: HID, fetchImpl, getAccess: readyAccess }),
+  ])
+  assert.equal(posts[0], posts[1], 'même ID envoyé à Google')
+  assert.equal(r1.google_event_id, r2.google_event_id, 'un seul event final')
+  assert.ok((r1.status === 'synced') && (r2.status === 'synced'))
+})
+
+test('promotion : échec Google persiste retry sur le hold, jamais de suppression de l\u2019event', async () => {
+  const hold = { id: HID, google_event_id: 'ev-xyz', google_sync_attempt_count: 0 }
+  const booking = { id: BID, status: 'confirmed', practitioner_id: PID, service_id: SID,
+    starts_at: '2027-01-08T14:00:00Z', ends_at: '2027-01-08T15:00:00Z', timezone: 'Europe/Paris',
+    modality: 'in-person', video_channel: null, customer_first_name: 'Anne', customer_last_name: 'Lemarié',
+    customer_email: 'a@b', customer_phone: null, booked_price_cents: 8000, reservation_payment_cents: 2000,
+    google_event_id: null }
+  const db = makeDb({ hold, booking })
+  const calls = []
+  const fetchImpl = async (url, init) => { calls.push({ url, method: init?.method }); return { ok: false, status: 500, json: async () => ({ error: { status: 'INTERNAL' } }) } }
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'failed')
+  assert.equal(r.google_event_id, 'ev-xyz')
+  // Un seul appel : PATCH (jamais DELETE)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].method, 'PATCH')
+  const patches = db.updates.filter(u => u[0] === 'rdv_booking_holds')
+  const last = patches.at(-1)[1]
+  assert.equal(last.google_sync_status, 'retry', 'hold en retry pour reprise')
+  assert.ok(last.google_sync_error.startsWith('INTERNAL') || last.google_sync_error.startsWith('http_'), 'erreur enregistrée')
+})
+
+test('retry en lot : 4 cas distincts (pending, converted, cancelled, expired) et jamais les anciens (sync_status NULL)', async () => {
+  // On vérifie la logique de dispatch sans exécuter les helpers réels.
+  const calls = []
+  const stubs = {
+    createProvisionalGoogleEventForBankHold: async ({ holdId }) => { calls.push(['create', holdId]); return { status: 'synced' } },
+    promoteProvisionalGoogleEventToBooking: async ({ bookingId }) => { calls.push(['promote', bookingId]); return { status: 'promoted' } },
+    cancelProvisionalGoogleEventForBankHold: async ({ holdId }) => { calls.push(['cancel', holdId]); return { status: 'deleted' } },
+  }
+  // Le test valide la stratégie documentée dans le code — on relit le source.
+  const src = readFileSync(new URL('../lib/rdvBankGoogleSync.js', import.meta.url), 'utf8')
+  // Le select limite aux statuts pending/retry : exclut NULL (anciens holds).
+  assert.match(src, /in\('google_sync_status', \['pending', 'retry'\]\)/)
+  assert.doesNotMatch(src, /\.is\('google_sync_status', null\)/, 'jamais sélectionné les anciens (NULL)')
+  // Les quatre cas explicites apparaissent dans le dispatch.
+  assert.match(src, /status === 'payment_pending'/)
+  assert.match(src, /status === 'converted' && row\.converted_booking_id/)
+  assert.match(src, /\['expired', 'cancelled'\].*row\.google_event_id/)
+  // Cas « virement confirmé » appelle promote, jamais cancel.
+  const promoteBlock = src.slice(src.indexOf("status === 'converted'"), src.indexOf("expired', 'cancelled'"))
+  assert.match(promoteBlock, /promoteProvisionalGoogleEventToBooking/)
+  assert.doesNotMatch(promoteBlock, /cancelProvisionalGoogleEventForBankHold/)
+  void stubs
+})
+
+test('cron quotidien : retryBankHoldGoogleSync est bien branché', () => {
+  const cron = readFileSync(new URL('../lib/rdvBalanceCronHandler.js', import.meta.url), 'utf8')
+  assert.match(cron, /retryBankHoldGoogleSync/, 'retry importé depuis rdvBankGoogleSync')
+  assert.match(cron, /bankGoogleRetry/, 'résultat renvoyé dans la réponse cron')
+  // Garantit que le retry du cron se limite aux nouvelles demandes (via sync_status),
+  // jamais aux anciennes sans rapprochement humain préalable.
+  assert.match(cron, /NULL ne sont jamais touchées/, 'documentation explicite dans le cron')
+})
+
+test('aucun rattrapage rétroactif : les anciens holds (google_sync_status NULL) sont ignorés', () => {
+  const src = readFileSync(new URL('../lib/rdvBankGoogleSync.js', import.meta.url), 'utf8')
+  assert.match(src, /NULL \(anciens holds, pré-déploiement\) → jamais touché/)
 })

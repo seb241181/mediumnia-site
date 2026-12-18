@@ -89,3 +89,44 @@ test('migration : garde-fous en base et droits service_role uniquement', () => {
   const api = readFileSync(new URL('../api/rdv-admin.js', import.meta.url), 'utf8')
   assert.match(api, /op === 'attach_google'\) result = await attachGoogleEvent/)
 })
+
+test('création Google concurrente : n’écrase jamais un événement rattaché, supprime seulement notre doublon', async () => {
+  const { syncBookingToGoogleCalendar } = await import('../lib/googleCalendarEvents.js')
+  const { encrypt } = await import('../lib/googleOAuth.js')
+  const prevKey = process.env.CALENDAR_TOKEN_ENCRYPTION_KEY
+  process.env.CALENDAR_TOKEN_ENCRYPTION_KEY = 'a'.repeat(64)
+  const realFetch = globalThis.fetch
+  const sent = []
+  globalThis.fetch = async (url, opts = {}) => { sent.push([opts.method || 'GET', String(url)]); return opts.method === 'DELETE' ? new Response(null, { status: 204 }) : new Response(JSON.stringify({ id: 'mdia' + 'x'.repeat(10) }), { status: 200 }) }
+  const run = async (createdId) => {
+    sent.length = 0
+    globalThis.fetch = async (url, opts = {}) => { sent.push([opts.method || 'GET', String(url)]); return opts.method === 'DELETE' ? new Response(null, { status: 204 }) : new Response(JSON.stringify({ id: createdId }), { status: 200 }) }
+    const updates = []
+    const supabase = { from(table) {
+      const q = { select() { return q }, eq() { return q }, is() { return q },
+        single() { return Promise.resolve({ data: { access_token_enc: encrypt('jeton'), refresh_token_enc: null, token_expiry: '2099-01-01T00:00:00Z', google_event_id: null, google_calendar_id: 'cal@group.calendar.google.com' } }) },
+        maybeSingle() { return Promise.resolve({ data: { google_event_id: 'manualEvent123' }, error: null }) },
+        update(v) { updates.push([table, v]); q.updating = true; return q },
+        then(ok, ko) { return Promise.resolve({ data: q.updating ? [] : null, error: null }).then(ok, ko) } }
+      return q } }
+    const r = await syncBookingToGoogleCalendar({ supabase, practitionerId: PRACT, bookingId: BOOK, currentGoogleEventId: null, event: { title: 'T', startsAt: booking.starts_at, endsAt: booking.ends_at } })
+    return r
+  }
+  try {
+    const { toGoogleEventId } = await import('../lib/googleCalendarEvents.js')
+    const own = toGoogleEventId(BOOK)
+    {
+      const r1 = await run(own)
+      assert.equal(r1.status, 'already_synced'); assert.equal(r1.google_event_id, 'manualEvent123')
+      assert.ok(sent.some(([m, u]) => m === 'DELETE' && u.endsWith('/' + own)))
+      assert.ok(!sent.some(([m, u]) => m === 'DELETE' && u.includes('manualEvent123')))
+    }
+    const r2 = await run('someoneElse999')
+    assert.equal(r2.google_event_id, 'manualEvent123')
+    assert.ok(!sent.some(([m]) => m === 'DELETE'))
+  } finally {
+    globalThis.fetch = realFetch
+    if (prevKey === undefined) delete process.env.CALENDAR_TOKEN_ENCRYPTION_KEY
+    else process.env.CALENDAR_TOKEN_ENCRYPTION_KEY = prevKey
+  }
+})

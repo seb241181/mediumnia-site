@@ -283,7 +283,7 @@ function CollectorSpace({session,user,signOut}) {
         setArchive(prev=>[data.turn,...prev.filter(t=>t.id!==data.turn.id)])
         setOffset(n=>n+1)
       }
-    }catch(e){if(active.current){setStatus(e.message+' Tu peux renvoyer ton message.');setMessage(value)}}
+    }catch(e){if(active.current){setStatus(e.message+' Ton message est gardé ci-dessous.');setMessage(value)}}
     finally{sendLock.current=false;if(active.current){setPending(null);setBusy(false)}}
   }
   async function loadMore(){

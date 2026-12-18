@@ -2,7 +2,7 @@ import { getIncompleteReservations, setIncompleteFollowup } from '../lib/rdvInco
 import { getBookingBalances, getDayPayments } from '../lib/rdvDayPayments.js'
 import { getManualPaymentBookings } from '../lib/rdvManualPaymentsAdmin.js'
 import { handleBankBookingAdmin } from '../lib/rdvBankBooking.js'
-import { listChequeDeposits, updateChequeDeposit } from '../lib/rdvChequeDeposits.js'
+import { listChequeDeposits, trackChequeEntry, updateChequeDeposit } from '../lib/rdvChequeDeposits.js'
 import { attachGoogleEvent, listAttachableGoogleEvents } from '../lib/rdvGoogleEventAttach.js'
 import { createManualBooking } from '../lib/rdvManualBooking.js'
 import { markAgendaNoShow } from '../lib/rdvNoShow.js'
@@ -1031,6 +1031,7 @@ export default async function handler(req, res) {
     case 'cheque-deposits': {
       let result
       if (req.method === 'GET') result = await listChequeDeposits({ supabase, userId, query: req.query || {} })
+      else if (req.method === 'POST' && req.body?.op === 'track') result = await trackChequeEntry({ supabase, userId, input: req.body })
       else if (req.method === 'POST') result = await updateChequeDeposit({ supabase, userId, input: req.body || {} })
       else result = { status: 405, body: { error: 'Method not allowed' } }
       return res.status(result.status).json(result.body)

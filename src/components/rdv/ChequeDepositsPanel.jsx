@@ -14,7 +14,7 @@ const MESSAGES = {
 }
 
 export default function ChequeDepositsPanel({ practitionerId, session }) {
-  const [state, setState] = useState({ loading: true, error: '', cheques: [], totals: null })
+  const [state, setState] = useState({ loading: true, error: '', cheques: [], untracked: [], totals: null })
   const [scope, setScope] = useState('open')
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
@@ -27,10 +27,19 @@ export default function ChequeDepositsPanel({ practitionerId, session }) {
     const controller = new AbortController()
     fetch(`/api/rdv-admin?action=cheque-deposits&practitioner_id=${encodeURIComponent(practitionerId)}&scope=${scope}`, { headers: headers(), signal: controller.signal })
       .then(r => r.json().then(body => ({ ok: r.ok, body })))
-      .then(({ ok, body }) => setState(ok ? { loading: false, error: '', cheques: body.cheques || [], totals: body.totals } : { loading: false, error: 'Chèques indisponibles.', cheques: [], totals: null }))
-      .catch(err => { if (err.name !== 'AbortError') setState({ loading: false, error: 'Chèques indisponibles.', cheques: [], totals: null }) })
+      .then(({ ok, body }) => setState(ok ? { loading: false, error: '', cheques: body.cheques || [], untracked: body.untracked || [], totals: body.totals } : { loading: false, error: 'Chèques indisponibles.', cheques: [], untracked: [], totals: null }))
+      .catch(err => { if (err.name !== 'AbortError') setState({ loading: false, error: 'Chèques indisponibles.', cheques: [], untracked: [], totals: null }) })
     return () => controller.abort()
   }, [practitionerId, session?.access_token, scope, nonce, headers])
+
+  async function track(entry) {
+    setBusy(entry.financial_entry_id); setMessage('')
+    try {
+      const response = await fetch('/api/rdv-admin?action=cheque-deposits', { method: 'POST', headers: headers(), body: JSON.stringify({ practitioner_id: practitionerId, op: 'track', financial_entry_id: entry.financial_entry_id }) })
+      setMessage(response.ok ? 'Suivi du chèque créé.' : 'Suivi impossible pour le moment.')
+      setNonce(n => n + 1)
+    } catch { setMessage('Suivi impossible pour le moment.') } finally { setBusy('') }
+  }
 
   async function act(row, op, extra = {}) {
     setBusy(row.id); setMessage('')
@@ -85,6 +94,13 @@ export default function ChequeDepositsPanel({ practitionerId, session }) {
         </div>
       </li>)}
     </ul>
+    {state.untracked.length > 0 && <div className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2" role="alert">
+      <p className="font-georgia text-sm"><strong>Chèques sans suivi</strong> : le règlement est enregistré mais son suivi n’a pas été créé.</p>
+      <ul className="mt-1 grid gap-1">{state.untracked.map(e => <li key={e.financial_entry_id} className="flex flex-wrap items-center gap-2 font-georgia text-sm">
+        {money(e.amount_cents)}{e.customer_name ? ` · ${e.customer_name}` : ''}
+        <button type="button" className="agenda-secondary-action" disabled={busy === e.financial_entry_id} onClick={() => track(e)}>Créer le suivi</button>
+      </li>)}</ul>
+    </div>}
     {message && <p role="status" className="mt-2 font-georgia text-sm">{message}</p>}
   </section>
 }

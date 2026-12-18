@@ -190,6 +190,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         throw new Error(labels[body.error] || body.error || 'encaissement_impossible')
       }
       window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
+      if (body.cheque_tracking === 'failed') window.alert('Le règlement est bien enregistré, mais le suivi du chèque n’a pas pu être créé. Il apparaît dans « Chèques à remettre en banque » → « Chèques sans suivi » pour être rattrapé.')
       const canConfirmSession = mode === 'booking' && context?.id === bookingId && canConfirmStartedSession(context)
       onSaved?.(body)
       if (canConfirmSession) { setConfirmationOnly(false); setPaidBookingId(bookingId) }

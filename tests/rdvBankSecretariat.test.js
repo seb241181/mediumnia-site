@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { __bankSecretariatTest, receivedDateToIso } from '../lib/rdvBankBooking.js'
-import { rescheduleProvisionalGoogleEventForBankHold } from '../lib/rdvBankGoogleSync.js'
+import { rescheduleProvisionalGoogleEventForBankHold, createProvisionalGoogleEventForBankHold } from '../lib/rdvBankGoogleSync.js'
 
 const { moveBankRequest, regularizeBankRequest } = __bankSecretariatTest
 const REQ = '11111111-1111-4111-8111-111111111111'
@@ -286,4 +286,31 @@ test('revue Codex : déplacements incessants → jamais « synced », le cron re
   assert.equal(r.status, 'retry')
   assert.ok(!db.calls.updates.some(([, v]) => v.google_sync_status === 'synced'))
   assert.equal(db.calls.updates.at(-1)[1].google_sync_status, 'pending')
+})
+
+test('revue Codex : déplacement pendant la création (201) → l\u2019événement est recalé aux nouvelles heures', async () => {
+  const hold = { ...pendingHold, google_event_id: null, customer_first_name: 'A', customer_last_name: 'L', selected_modality: 'video' }
+  const db = fakeDb({ rows: { rdv_booking_holds: hold, booking_services: { title: 'Guidance' }, booking_practitioners: { slug: 'x' } } })
+  const calls = []
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HOLD, getAccess: ready,
+    fetchImpl: async (url, init) => {
+      const body = JSON.parse(init.body)
+      calls.push({ method: init.method, start: body.start.dateTime })
+      if (init.method === 'POST') { hold.starts_at = '2027-01-09T09:00:00Z'; hold.ends_at = '2027-01-09T10:00:00Z'; return { ok: true, status: 201, json: async () => ({ id: 'ev-new' }) } }
+      return { ok: true, status: 200 }
+    } })
+  assert.deepEqual(calls, [{ method: 'POST', start: '2027-01-08T14:00:00Z' }, { method: 'PATCH', start: '2027-01-09T09:00:00Z' }])
+  assert.equal(r.status, 'synced')
+})
+
+test('revue Codex : déplacement pendant la création + recalage impossible → retry, pas synced', async () => {
+  const hold = { ...pendingHold, google_event_id: null, customer_first_name: 'A', customer_last_name: 'L' }
+  const db = fakeDb({ rows: { rdv_booking_holds: hold, booking_services: { title: 'Guidance' }, booking_practitioners: { slug: 'x' } } })
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HOLD, getAccess: ready,
+    fetchImpl: async (url, init) => {
+      if (init.method === 'POST') { hold.starts_at = '2027-01-09T09:00:00Z'; hold.ends_at = '2027-01-09T10:00:00Z'; return { ok: true, status: 201, json: async () => ({ id: 'ev-new' }) } }
+      return { ok: false, status: 503 }
+    } })
+  assert.equal(r.status, 'retry')
+  assert.equal(db.calls.updates.at(-1)[1].google_sync_status, 'retry')
 })

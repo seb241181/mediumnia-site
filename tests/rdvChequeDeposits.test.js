@@ -49,13 +49,15 @@ test('autres moyens de paiement : aucun suivi ; date prévue antérieure ignoré
 
 test('liste : à remettre maintenant, totaux, accès refusé', { skip: false }, async () => {
   const rows = [
-    { id: 'a', amount_cents: 8000, status: 'pending', received_on: '2026-12-10', deposit_planned_on: '2026-12-15' },
+    { id: 'a', amount_cents: 8000, status: 'pending', received_on: '2026-12-10', deposit_planned_on: '2026-12-15', entry: { customer_name: 'Claire Exemple', appointment_starts_at: null } },
     { id: 'b', amount_cents: 2000, status: 'pending', received_on: '2026-12-10', deposit_planned_on: '2027-01-10' },
     { id: 'c', amount_cents: 5000, status: 'bounced', received_on: '2026-12-01', bounced_on: '2026-12-05' },
   ]
   const r = await listChequeDeposits({ supabase: fakeDb({ rows }), userId: USER, query: { practitioner_id: PRACT }, now })
   assert.equal(r.status, 200)
   assert.deepEqual(r.body.totals, { pending_count: 2, pending_cents: 10000, due_count: 1, bounced_count: 1, untracked_count: 0 })
+  assert.equal(r.body.cheques[0].customer_name, 'Claire Exemple', 'nom du client du règlement affiché')
+  assert.equal('entry' in r.body.cheques[0], false)
   assert.equal((await listChequeDeposits({ supabase: fakeDb({ owner: false }), userId: USER, query: { practitioner_id: PRACT }, now })).status, 403)
 })
 

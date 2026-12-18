@@ -82,7 +82,7 @@ export default function ChequeDepositsPanel({ practitionerId, session }) {
     {!state.loading && !state.error && state.cheques.length === 0 && <p className="mt-2 font-georgia text-sm text-mist">Aucun chèque en attente.</p>}
     <ul className="mt-2 grid gap-2">
       {state.cheques.map(row => <li key={row.id} className={`rounded-xl border px-3 py-2 ${row.status === 'bounced' ? 'border-red-300 bg-red-50' : row.due ? 'border-gold/60 bg-cream' : 'border-gold/20 bg-white'}`}>
-        <p className="font-georgia text-sm"><strong>{money(row.amount_cents)}</strong>{row.drawer_name ? ` · ${row.drawer_name}` : ''}{row.cheque_number ? ` · n° ${row.cheque_number}` : ''}{row.bank_name ? ` · ${row.bank_name}` : ''}</p>
+        <p className="font-georgia text-sm"><strong>{money(row.amount_cents)}</strong>{row.customer_name ? ` · ${row.customer_name}` : ''}{row.drawer_name && row.drawer_name !== row.customer_name ? ` · émetteur ${row.drawer_name}` : ''}{row.appointment_starts_at ? ` · RDV du ${day(new Date(row.appointment_starts_at).toISOString().slice(0, 10))}` : ''}{row.cheque_number ? ` · n° ${row.cheque_number}` : ''}{row.bank_name ? ` · ${row.bank_name}` : ''}</p>
         <p className="font-georgia text-xs text-mist">Reçu le {day(row.received_on)} · {row.status === 'pending' ? (row.deposit_planned_on ? `remise prévue le ${day(row.deposit_planned_on)}` : 'remise non planifiée') : row.status === 'deposited' ? `remis le ${day(row.deposited_on)}` : `impayé depuis le ${day(row.bounced_on)}`}{row.due ? ' — à remettre' : ''}</p>
         <div className="mt-1 flex flex-wrap gap-2">
           {row.status === 'pending' && <>

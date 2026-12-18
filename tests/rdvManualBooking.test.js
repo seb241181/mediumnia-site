@@ -101,3 +101,15 @@ test('route agenda : op create_manual branchée, aucune nouvelle fonction server
   const api = readFileSync(new URL('../api/rdv-admin.js', import.meta.url), 'utf8')
   assert.match(api, /op === 'create_manual'\) result = await createManualBooking/)
 })
+
+test('cycle de vie : rendez-vous manuels déplaçables et annulables, Reservio exclu', () => {
+  const ops = readFileSync(new URL('../lib/rdvAgendaOperations.js', import.meta.url), 'utf8')
+  assert.match(ops, /EDITABLE_SOURCES = new Set\(\['mediumia', 'manual'\]\)/)
+  assert.doesNotMatch(ops, /booking_source !== 'mediumia'/)
+  const sql = readFileSync(new URL('../supabase/migrations/20261219091000_manual_booking_lifecycle.sql', import.meta.url), 'utf8')
+  assert.match(sql, /rdv_admin_reschedule_booking/)
+  assert.match(sql, /lumia_execute_mediumia_booking_cancel/)
+  assert.match(sql, /raise exception/)
+  const chat = readFileSync(new URL('../lib/lumiaBookingCancelChat.js', import.meta.url), 'utf8')
+  assert.match(chat, /\.in\('booking_source', \['mediumia', 'manual'\]\)/)
+})

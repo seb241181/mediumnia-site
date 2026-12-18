@@ -91,6 +91,8 @@ test('agenda modality prefers the actual client choice, never guesses from multi
   assert.deepEqual(resolveAgendaModality({ serviceModalities: ['video', 'in-person'] }), { modality: null, source: 'unknown' })
   assert.deepEqual(resolveAgendaModality({ serviceModalities: ['in-person'] }), { modality: 'in-person', source: 'service' })
   assert.deepEqual(resolveAgendaModality(), { modality: null, source: 'unknown' })
+  assert.deepEqual(resolveAgendaModality({ booked: ['video'], serviceModalities: ['in-person', 'video'] }), { modality: 'video', source: 'selected' })
+  assert.deepEqual(resolveAgendaModality({ booked: ['video'], serviceModalities: ['in-person'] }), { modality: 'video', source: 'selected' })
 })
 test('merged events expose only resolved MediumIA modalities, never assume Google-only type', () => {
   const result = mergeAgendaEvents({

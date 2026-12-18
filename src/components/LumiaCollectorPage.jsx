@@ -127,10 +127,11 @@ function ChatView({viewRef,onViewport,children}){
 }
 
 function CardStrip({cards,catalog}){
-  return <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Cartes du tirage">
-    {cards.map((n,i)=>{const c=catalog.find(c=>c.number===n);return <figure key={n} className="w-[68px] shrink-0">
+  return <div className="flex gap-2 overflow-x-auto pb-1 pl-1 pt-1" role="group" aria-label="Cartes du tirage">
+    {cards.map((n,i)=>{const c=catalog.find(c=>c.number===n);return <figure key={n} className="relative w-[68px] shrink-0">
+      {cards.length>1&&<span aria-hidden="true" className="absolute -left-1 -top-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C9A84C] px-1 text-[11px] font-bold leading-none text-[#1A1535] shadow-[0_1px_4px_rgba(26,21,53,.2)]">{i+1}</span>}
       <img src={thumb(n)} alt={c?.title||'Carte '+n} loading="lazy" decoding="async" width="68" height="109" className="aspect-[588/946] h-auto w-full rounded-md bg-[#F4ECDC] object-cover shadow-[0_2px_10px_rgba(26,21,53,.18)] ring-1 ring-[#C9A84C]/40" onError={e=>{const img=e.currentTarget;if(!img.dataset.fallback){img.dataset.fallback='1';img.src=fullImage(catalog,n)}else img.hidden=true}}/>
-      <figcaption className="mt-1 line-clamp-2 text-center text-[10px] leading-tight text-[#5E5874]">{cards.length>1&&<span className="text-[#8A6514]">{i+1}. </span>}{c?.title||'Carte '+n}</figcaption>
+      <figcaption className="mt-1 line-clamp-2 break-words text-center text-[10px] leading-tight text-[#5E5874]">{cards.length>1&&<span className="sr-only">{'Position '+(i+1)+' : '}</span>}{c?.title||'Carte '+n}</figcaption>
     </figure>})}
   </div>
 }
@@ -360,7 +361,7 @@ function CollectorSpace({session,user,signOut}) {
       <div className="mx-auto flex h-14 max-w-3xl items-center gap-0.5 pl-3.5 pr-1 min-[360px]:gap-1 min-[360px]:pl-4 min-[360px]:pr-1.5">
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-georgia text-[19px] leading-none tracking-[.1em] text-[#8A6514] min-[380px]:text-[21px] min-[380px]:tracking-[.14em]">LUMÏA</h1>
-          <p className="mt-1 hidden truncate text-[11px] leading-none text-[#5E5874] min-[400px]:block">Au-delà de l’Âme</p>
+          <p className="mt-0.5 hidden truncate text-[11px] leading-[1.35] text-[#5E5874] min-[400px]:block">Au-delà de l’Âme</p>
         </div>
         {playlist&&<a href={playlist} target="_blank" rel="noopener noreferrer" className="mr-0.5 flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#C9A84C]/70 bg-[#C9A84C]/10 px-2.5 text-[13px] font-medium text-[#8A6514] min-[360px]:mr-1 min-[360px]:px-3 min-[380px]:text-sm" aria-label="Méditations guidées (nouvel onglet)"><span className="hidden min-[360px]:inline-flex">{Icon.play}</span><span>Méditations</span></a>}
         <button type="button" className={iconButton} onClick={newConversation} disabled={busy} aria-label="Nouvelle conversation" title="Nouvelle conversation">{Icon.compose}</button>

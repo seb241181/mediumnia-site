@@ -49,6 +49,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
     finally{setBusy(null)}
   }
   const pending=rows.filter(r=>r.status==='pending'||r.status==='expired').sort((a,b)=>Number(a.status==='expired')-Number(b.status==='expired')||Date.parse(a.starts_at)-Date.parse(b.starts_at))
+  const googleAlerts=rows.filter(r=>r.google_alert&&!pending.includes(r))
   return (
     <section className="rounded-2xl border border-gold/25 bg-white/60 p-4 sm:p-6">
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
@@ -90,6 +91,22 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
               </article>
             ))}
           </div>
+        </div>
+      )}
+      {googleAlerts.length>0&&(
+        <div role="alert" className="my-5 rounded-xl border border-amber-300 bg-amber-50/80 p-4">
+          <h3 className="font-georgia font-semibold text-deep">Google Agenda — événements à vérifier à la main</h3>
+          <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">
+            La suppression automatique d’un événement jaune « Virement en attente » a échoué plusieurs fois. Ouvrez Google Agenda à ce créneau et supprimez l’événement jaune s’il est encore présent.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {googleAlerts.map(row=>(
+              <li key={row.id} className="rounded-lg border border-amber-200 bg-white p-3 text-sm">
+                <span className="font-georgia font-semibold">{row.customer_name}</span> — {when(row.starts_at)}
+                <span className="block text-xs text-mist">Réf. {row.reference} · {row.status==='confirmed'?'virement confirmé':row.status==='cancelled'?'demande annulée':row.status}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       <div className="space-y-3">

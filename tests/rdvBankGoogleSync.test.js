@@ -809,3 +809,13 @@ test('secrétariat : l\'alerte review est exposée par l\'API et affichée dans 
   assert.match(ui, /row\.google_alert&&<p role="alert"/)
   assert.match(ui, /n’a pas pu être supprimé automatiquement/)
 })
+
+test('secrétariat : alertes Google visibles aussi pour les demandes annulées ou confirmées', () => {
+  const ui = readFileSync(new URL('../src/components/rdv/BankTransferAdminPanel.jsx', import.meta.url), 'utf8')
+  assert.match(ui, /const googleAlerts=rows\.filter\(r=>r\.google_alert&&!pending\.includes\(r\)\)/)
+  assert.match(ui, /googleAlerts\.length>0&&/)
+  const section = ui.slice(ui.indexOf('googleAlerts.length>0&&'), ui.indexOf('{pending.map'))
+  assert.match(section, /role="alert"/)
+  assert.match(section, /virement confirmé/)
+  assert.match(section, /demande annulée/)
+})

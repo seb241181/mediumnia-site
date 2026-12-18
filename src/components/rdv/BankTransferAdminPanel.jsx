@@ -110,6 +110,11 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
           <p className="my-3 text-sm text-mist">
             {row.status==='expired'?'Ancien dossier expiré : créneau libéré, à régulariser manuellement':row.no_auto_expiry?'Créneau réservé — virement à vérifier (pas d’annulation automatique)':'Bloqué jusqu’au '+when(row.expires_at)}
           </p>
+          {row.google_alert&&<p role="alert" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {String(row.google_alert).startsWith('orphan')
+              ?'Google Agenda : un événement jaune « Virement en attente » n’a pas pu être supprimé automatiquement. Vérifiez ce créneau dans l’agenda et supprimez-le à la main si besoin.'
+              :'Google Agenda : la synchronisation de ce dossier a échoué plusieurs fois. Vérifiez ce créneau dans l’agenda.'}
+          </p>}
           {row.status==='pending'&&<div className="flex flex-wrap gap-2">
             <button onClick={()=>act(row,'confirm')} disabled={busy===row.id}
               className="rounded-lg bg-deep px-3 py-2 text-sm text-cream disabled:opacity-50">Virement reçu : confirmer</button>

@@ -589,7 +589,8 @@ test('création : course perdue + suppression Google en échec → ID conservé 
   const holdWrites = db.updates.filter(([t]) => t === 'rdv_booking_holds').map(([, v]) => v)
   assert.ok(holdWrites.some(v => v.google_event_id === 'ev-race'), 'ID persisté avant la tentative de suppression')
   assert.equal(holdWrites.at(-1).google_sync_status, 'retry')
-  assert.ok(!('google_event_id' in holdWrites.at(-1)), 'l\'échec ne vide pas l\'ID : le cron saura quoi supprimer')
+  assert.ok(holdWrites.at(-1).google_event_id, 'l\'échec conserve un ID : le cron saura quoi supprimer')
+  assert.match(holdWrites.at(-1).google_sync_error, /^orphan_cleanup_failed:/)
 })
 
 test('création : sans annulation concurrente, le comportement nominal est inchangé', async () => {
@@ -752,4 +753,59 @@ test('création : RDV confirmé sans événement propre pendant le POST → le j
   const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
   assert.equal(r.status, 'promoted')
   assert.deepEqual(methods, ['POST', 'PATCH'])
+})
+
+// ─── Traçabilité des échecs de nettoyage (exigence avant mise en Production) ─
+
+test('nettoyage en échec : ID conservé, essais comptés, retry puis review au maximum', async () => {
+  const fail = async () => ({ ok: false, status: 503 })
+  const hold = { id: HID, practitioner_id: PID, google_event_id: 'ev-orphan', google_sync_attempt_count: 0 }
+  const db = makeDb({ hold })
+  const r = await cancelProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl: fail, getAccess: readyAccess })
+  assert.equal(r.status, 'failed')
+  let last = db.updates.at(-1)[1]
+  assert.equal(last.google_event_id, 'ev-orphan', 'la reprise sait quel événement supprimer')
+  assert.equal(last.google_sync_status, 'retry')
+  assert.equal(last.google_sync_attempt_count, 1)
+  assert.match(last.google_sync_error, /^orphan_cleanup_failed:http_503/)
+  const db2 = makeDb({ hold: { ...hold, google_sync_attempt_count: 5 } })
+  await cancelProvisionalGoogleEventForBankHold({ supabase: db2, holdId: HID, fetchImpl: fail, getAccess: readyAccess })
+  last = db2.updates.at(-1)[1]
+  assert.equal(last.google_sync_status, 'review', 'plus de boucle silencieuse : signalé au secrétariat')
+})
+
+test('nettoyage : timeout et Google non connecté sont aussi tracés', async () => {
+  const hold = { id: HID, practitioner_id: PID, google_event_id: null, google_sync_attempt_count: 2 }
+  const db = makeDb({ hold })
+  await cancelProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, getAccess: readyAccess,
+    fetchImpl: async () => { const e = new Error('x'); e.name = 'AbortError'; throw e } })
+  assert.equal(db.updates.at(-1)[1].google_event_id, 'mdiabk22222222222242228222222222222222', 'ID déterministe persisté')
+  assert.match(db.updates.at(-1)[1].google_sync_error, /AbortError/)
+  const db2 = makeDb({ hold })
+  await cancelProvisionalGoogleEventForBankHold({ supabase: db2, holdId: HID, getAccess: notConnected })
+  assert.match(db2.updates.at(-1)[1].google_sync_error, /orphan_cleanup_failed:not_connected/)
+})
+
+test('doublon provisoire non supprimable → review immédiat (la reprise ne l\'effacerait pas)', async () => {
+  const hold = makeHold()
+  const db = makeDb({ hold, booking: confirmedBooking({ google_event_id: 'ev-booking' }) })
+  const fetchImpl = async (url, init) => {
+    if (init.method === 'POST') { hold.status = 'converted'; hold.converted_booking_id = BID; return { ok: true, status: 200, json: async () => ({ id: 'ev-jaune' }) } }
+    return { ok: false, status: 500 }
+  }
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.cleanup, 'failed')
+  const last = db.updates.at(-1)[1]
+  assert.equal(last.google_sync_status, 'review')
+  assert.equal(last.google_event_id, 'ev-jaune')
+  assert.match(last.google_sync_error, /^orphan_duplicate_event:/)
+})
+
+test('secrétariat : l\'alerte review est exposée par l\'API et affichée dans le panneau Virements', () => {
+  const api = readFileSync(new URL('../lib/rdvBankBooking.js', import.meta.url), 'utf8')
+  assert.match(api, /google_sync_status,google_sync_error\)/)
+  assert.match(api, /google_alert:r\.hold\.google_sync_status==='review'/)
+  const ui = readFileSync(new URL('../src/components/rdv/BankTransferAdminPanel.jsx', import.meta.url), 'utf8')
+  assert.match(ui, /row\.google_alert&&<p role="alert"/)
+  assert.match(ui, /n’a pas pu être supprimé automatiquement/)
 })

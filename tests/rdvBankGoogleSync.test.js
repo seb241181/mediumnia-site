@@ -214,7 +214,8 @@ test('ID Google déterministe : stable, format accepté par Google (a-v + 0-9, 5
 test('interruption réseau au POST création : retry suivant est idempotent via 409', async () => {
   const db = makeDb({ hold: makeHold() })
   let call = 0
-  const fetchImpl = async () => {
+  const fetchImpl = async (url, init) => {
+    if (init?.method === 'PATCH') return { ok: true, status: 200, json: async () => ({}) }
     call += 1
     if (call === 1) throw Object.assign(new Error('socket hang up'), { name: 'AbortError' })
     // 2e appel = retry après timeout → Google détecte l'ID déterministe déjà utilisé.
@@ -230,8 +231,9 @@ test('interruption réseau au POST création : retry suivant est idempotent via 
   const r2 = await createProvisionalGoogleEventForBankHold({ supabase: db2, holdId: HID, fetchImpl, getAccess: readyAccess })
   assert.equal(r2.status, 'synced', 'le 409 est traité comme un succès idempotent')
   assert.equal(r2.idempotent, true)
-  const patch2 = db2.updates.at(-1)[1]
+  const patch2 = db2.updates.map(([, v]) => v).find(v => v.google_event_id)
   assert.ok(patch2.google_event_id.startsWith('mdiabk'), 'event_id déterministe écrit')
+  assert.equal(db2.updates.at(-1)[1].google_sync_status, 'synced')
 })
 
 test('concurrence : deux créations simultanées sur le même hold → un seul event', async () => {
@@ -241,6 +243,7 @@ test('concurrence : deux créations simultanées sur le même hold → un seul e
   const posts = []
   const makeConcurrentDb = () => makeDb({ hold: sharedHold })
   const fetchImpl = async (url, init) => {
+    if (init.method === 'PATCH') return { ok: true, status: 200, json: async () => ({}) }
     posts.push(JSON.parse(init.body).id)
     return posts.length === 1
       ? { ok: true, status: 200, json: async () => ({ id: posts[0] }) }
@@ -818,4 +821,27 @@ test('secrétariat : alertes Google visibles aussi pour les demandes annulées o
   assert.match(section, /role="alert"/)
   assert.match(section, /virement confirmé/)
   assert.match(section, /demande annulée/)
+})
+
+test('revue Codex : événement retrouvé via 409 après un déplacement → recalé aux heures actuelles', async () => {
+  const hold = makeHold({ starts_at: '2027-01-08T14:00:00Z', ends_at: '2027-01-08T15:00:00Z' })
+  const db = makeDb({ hold })
+  const calls = []
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body && JSON.parse(init.body) })
+    return init.method === 'POST' ? { ok: false, status: 409, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({}) }
+  }
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'synced')
+  assert.deepEqual(calls.map(c => c.method), ['POST', 'PATCH'])
+  assert.match(calls[1].url, /\/events\/mdiabk22222222222242228222222222222222\?/)
+  assert.equal(calls[1].body.start.dateTime, '2027-01-08T14:00:00Z', 'heures actuelles du hold appliquées')
+})
+
+test('revue Codex : recalage impossible après 409 → retry, jamais « synced » à l\u2019ancienne heure', async () => {
+  const db = makeDb({ hold: makeHold() })
+  const fetchImpl = async (url, init) => init.method === 'POST' ? { ok: false, status: 409, json: async () => ({}) } : { ok: false, status: 503 }
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'retry')
+  assert.equal(db.updates.at(-1)[1].google_sync_status, 'retry')
 })

@@ -29,7 +29,7 @@ function fakeDb({ rows = {}, rpc = {} } = {}) {
   }
 }
 
-const requestRow = { id: REQ, status: 'pending', hold: { id: HOLD, practitioner_id: PRACT, google_event_id: 'mdiabk' + 'a'.repeat(32), service: { duration_min: 60 } } }
+const requestRow = { id: REQ, status: 'pending', hold: { id: HOLD, practitioner_id: PRACT, google_event_id: 'mdiabk' + 'a'.repeat(32), service: { duration_min: 60 }, practitioner: { owner_id: USER, buffer_before_min: 15, buffer_after_min: 10 } } }
 const freeGoogle = async () => ({ ok: true, busy: [] })
 
 test('déplacer : heure de Paris convertie, durée de la prestation, Google recalé sur le même événement', async () => {
@@ -218,4 +218,31 @@ test('revue Codex : la reprise ne modifie jamais un événement rattaché à la 
   assert.deepEqual(calls.map(c => c.method), ['DELETE'], 'jamais de PATCH')
   assert.match(calls[0].url, /\/events\/mdiabk/, 'seul l\u2019événement jaune est supprimé')
   assert.ok(!calls.some(c => c.url.includes('467b10e843864671a9d8488c28ca584f')))
+})
+
+test('revue Codex : propriété vérifiée avant toute lecture de l\u2019agenda Google', async () => {
+  const db = fakeDb({ rows: { rdv_bank_booking_requests: { ...requestRow, hold: { ...requestRow.hold, practitioner: { owner_id: 'autre-proprietaire' } } } } })
+  let googleRead = false
+  const r = await moveBankRequest({ supabase: db, userId: USER, loadBusy: async () => { googleRead = true; return { ok: true, busy: [] } },
+    input: { request_id: REQ, starts_at_local: '2027-01-08T15:00', idempotency_key: 'bank-move:abc12345' } })
+  assert.equal(r.status, 403)
+  assert.equal(googleRead, false, 'aucune information sur l\u2019agenda d\u2019un autre praticien')
+  assert.equal(db.calls.rpc.length, 0)
+})
+
+test('revue Codex : les marges avant/après comptent face aux événements Google personnels', async () => {
+  const db = fakeDb({ rows: { rdv_bank_booking_requests: requestRow } })
+  let window
+  // RDV 14:00–15:00 UTC, marge avant 15 min : un événement finissant à 13:50 empiète.
+  const busy = async (args) => { window = args; return { ok: true, busy: [{ start: Date.parse('2027-01-08T13:00:00Z'), end: Date.parse('2027-01-08T13:50:00Z') }] } }
+  const r = await moveBankRequest({ supabase: db, userId: USER, loadBusy: busy,
+    input: { request_id: REQ, starts_at_local: '2027-01-08T15:00', idempotency_key: 'bank-move:abc12345' } })
+  assert.equal(r.body.error, 'google_busy')
+  assert.equal(window.timeMin, '2027-01-08T13:45:00.000Z')
+  assert.equal(window.timeMax, '2027-01-08T15:10:00.000Z')
+  const ok = await moveBankRequest({ supabase: fakeDb({ rows: { rdv_bank_booking_requests: requestRow }, rpc: {
+      move_rdv_bank_booking_request: a => ({ data: { ok: true, hold_id: HOLD, starts_at: a.p_starts_at, ends_at: a.p_ends_at }, error: null }) } }),
+    userId: USER, loadBusy: async () => ({ ok: true, busy: [{ start: Date.parse('2027-01-08T13:00:00Z'), end: Date.parse('2027-01-08T13:45:00Z') }] }),
+    input: { request_id: REQ, starts_at_local: '2027-01-08T15:00', idempotency_key: 'bank-move:abc12345' } })
+  assert.equal(ok.status, 200, 'pile à la limite de la marge : autorisé')
 })

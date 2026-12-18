@@ -721,3 +721,35 @@ test('repli partagé : n\'agit jamais sur un RDV non confirmé', async () => {
   assert.equal(r.reason, 'booking_not_confirmed')
   assert.equal(called, false)
 })
+
+// ─── Revue Codex n°6 : virement confirmé pendant la création provisoire ─────
+
+test('création : RDV déjà doté de son propre événement pendant le POST → le jaune est supprimé, un seul événement', async () => {
+  const hold = makeHold()
+  const db = makeDb({ hold, booking: confirmedBooking({ google_event_id: 'ev-booking' }) })
+  const calls = []
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, method: init.method })
+    if (init.method === 'POST') { hold.status = 'converted'; hold.converted_booking_id = BID; return { ok: true, status: 200, json: async () => ({ id: 'mdiabk22222222222242228222222222222222' }) } }
+    return { ok: true, status: 204 }
+  }
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'duplicate_removed')
+  assert.equal(r.google_event_id, 'ev-booking', 'l\'événement du RDV est conservé')
+  assert.deepEqual(calls.map(c => c.method), ['POST', 'DELETE'])
+  assert.match(calls[1].url, /\/events\/mdiabk/, 'seul le jaune est supprimé')
+})
+
+test('création : RDV confirmé sans événement propre pendant le POST → le jaune est promu (PATCH), pas supprimé', async () => {
+  const hold = makeHold()
+  const db = makeDb({ hold, booking: confirmedBooking({ google_event_id: null }) })
+  const methods = []
+  const fetchImpl = async (url, init) => {
+    methods.push(init.method)
+    if (init.method === 'POST') { hold.status = 'converted'; hold.converted_booking_id = BID; hold.google_event_id = 'mdiabk22222222222242228222222222222222'; return { ok: true, status: 200, json: async () => ({ id: 'mdiabk22222222222242228222222222222222' }) } }
+    return { ok: true, status: 200, json: async () => ({}) }
+  }
+  const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'promoted')
+  assert.deepEqual(methods, ['POST', 'PATCH'])
+})

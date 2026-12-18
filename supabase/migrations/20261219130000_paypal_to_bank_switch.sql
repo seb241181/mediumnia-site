@@ -26,6 +26,22 @@ declare
     where id=p_practitioner_id and is_active and booking_enabled;$a$;
   v_block text := $b$  -- Passage PayPal -> virement : tentative PayPal de la même cliente sur le
   -- même créneau et la même prestation.
+  -- Ordre des verrous : la capture PayPal verrouille les lignes puis le verrou
+  -- praticien ; ici le verrou praticien est déjà pris. On tente donc les
+  -- lignes en NOWAIT : si une capture les tient, on répond « paiement en
+  -- cours » au lieu d'attendre (pas d'interblocage).
+  begin
+    perform 1 from public.rdv_booking_holds h
+      where h.practitioner_id=p_practitioner_id and h.service_id=p_service_id
+        and h.starts_at=p_starts_at and lower(h.customer_email)=lower(trim(p_email))
+      for update nowait;
+    perform 1 from public.rdv_paypal_payments p join public.rdv_booking_holds h on h.id=p.hold_id
+      where h.practitioner_id=p_practitioner_id and h.service_id=p_service_id
+        and h.starts_at=p_starts_at and lower(h.customer_email)=lower(trim(p_email))
+      for update of p nowait;
+  exception when lock_not_available then
+    return jsonb_build_object('ok',false,'error','payment_in_progress');
+  end;
   if exists(select 1 from public.rdv_booking_holds h
       left join public.rdv_paypal_payments p on p.hold_id=h.id
       where h.practitioner_id=p_practitioner_id and h.service_id=p_service_id
@@ -51,7 +67,7 @@ begin
     join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public' and p.proname='create_rdv_bank_booking_request';
   if v_def is null then raise exception 'create_rdv_bank_booking_request introuvable'; end if;
-  if position('switched_to_bank' in v_def) > 0 then return; end if;
+  if position('switched_to_bank' in v_def) > 0 then return; end if; -- déjà appliqué
   if position(v_anchor in v_def) = 0 then raise exception 'create_rdv_bank_booking_request: ancre introuvable'; end if;
   execute replace(v_def, v_anchor, v_block || v_anchor);
 end $$;

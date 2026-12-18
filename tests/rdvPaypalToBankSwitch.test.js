@@ -59,6 +59,8 @@ test('migration : tentative PayPal non encaissée clôturée, encaissement en co
   const sql = readFileSync(new URL('../supabase/migrations/20261219130000_paypal_to_bank_switch.sql', import.meta.url), 'utf8')
   assert.match(sql, /last_error_code='switched_to_bank'/)
   assert.match(sql, /'payment_in_progress'/)
+  assert.match(sql, /for update nowait/)
+  assert.match(sql, /exception when lock_not_available then/)
   assert.match(sql, /p\.paypal_capture_id is null/)
   assert.match(sql, /not exists\(select 1 from public\.rdv_bank_booking_requests r where r\.hold_id=h\.id\)/)
   assert.match(sql, /raise exception 'create_rdv_bank_booking_request: ancre introuvable'/)

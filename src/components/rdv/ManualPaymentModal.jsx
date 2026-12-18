@@ -47,6 +47,8 @@ export default function ManualPaymentModal({ practitionerId, session, services =
   const [customerEmail, setCustomerEmail] = useState('')
   const [amount, setAmount] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('cash')
+  const [cheque, setCheque] = useState({ number: '', bank: '', drawer: '', deposit_planned_on: '' })
+  const setChequeField = field => e => setCheque(c => ({ ...c, [field]: e.target.value }))
   const [occurredAt, setOccurredAt] = useState(() => localDateTimeValue())
   const [appointmentAt, setAppointmentAt] = useState('')
   const [note, setNote] = useState('')
@@ -166,6 +168,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         customer_email: mode === 'booking' ? undefined : customerEmail.trim(),
         gross_cents: grossCents,
         payment_method: paymentMethod,
+        ...(paymentMethod === 'check' ? { cheque } : {}),
         occurred_at: occurredIso,
         appointment_starts_at: mode === 'booking' ? undefined : toIso(appointmentAt),
         note: note.trim(),
@@ -360,6 +363,18 @@ export default function ManualPaymentModal({ practitionerId, session, services =
               <input type="datetime-local" value={occurredAt} onChange={e => setOccurredAt(e.target.value)} required className="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-gold/25 bg-white/80 px-3 py-2.5 font-georgia text-base sm:text-sm focus:outline-none focus:border-gold/60" />
             </div>
           </div>
+
+          {paymentMethod === 'check' && <div className="grid gap-3 rounded-xl border border-gold/25 bg-cream/60 p-3 sm:grid-cols-2" aria-label="Suivi du chèque">
+            <p className="sm:col-span-2 font-georgia text-xs text-mist">Suivi du chèque : il apparaîtra dans « Chèques à remettre en banque » jusqu'à sa remise.</p>
+            <div><label className="mb-1.5 block font-georgia text-xs text-mist">Remise en banque prévue le <span className="opacity-60">optionnel</span></label>
+              <input type="date" value={cheque.deposit_planned_on} onChange={setChequeField('deposit_planned_on')} className="w-full rounded-xl border border-gold/25 bg-white/80 px-3 py-2.5 font-georgia text-base sm:text-sm focus:outline-none focus:border-gold/60" /></div>
+            <div><label className="mb-1.5 block font-georgia text-xs text-mist">N° de chèque <span className="opacity-60">optionnel</span></label>
+              <input maxLength={40} value={cheque.number} onChange={setChequeField('number')} className="w-full rounded-xl border border-gold/25 bg-white/80 px-3 py-2.5 font-georgia text-base sm:text-sm focus:outline-none focus:border-gold/60" /></div>
+            <div><label className="mb-1.5 block font-georgia text-xs text-mist">Banque <span className="opacity-60">optionnel</span></label>
+              <input maxLength={80} value={cheque.bank} onChange={setChequeField('bank')} className="w-full rounded-xl border border-gold/25 bg-white/80 px-3 py-2.5 font-georgia text-base sm:text-sm focus:outline-none focus:border-gold/60" /></div>
+            <div><label className="mb-1.5 block font-georgia text-xs text-mist">Émetteur <span className="opacity-60">si différent du client</span></label>
+              <input maxLength={120} value={cheque.drawer} onChange={setChequeField('drawer')} className="w-full rounded-xl border border-gold/25 bg-white/80 px-3 py-2.5 font-georgia text-base sm:text-sm focus:outline-none focus:border-gold/60" /></div>
+          </div>}
 
           <div>
             <label className="mb-1.5 block font-georgia text-xs text-mist">Note <span className="opacity-60">optionnelle</span></label>

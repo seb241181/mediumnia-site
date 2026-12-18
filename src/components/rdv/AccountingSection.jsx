@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import DailyPayments from './DailyPayments.jsx'
+import ChequeDepositsPanel from './ChequeDepositsPanel.jsx'
 import ChronosphereIncome from './ChronosphereIncome.jsx'
 import SlotOfferModal from './SlotOfferModal.jsx'
 import DepositSettlements from './DepositSettlements.jsx'
@@ -264,6 +265,8 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
       {slotOfferOpen && <SlotOfferModal practitionerId={practitionerId} session={session} onClose={() => setSlotOfferOpen(false)} />}
 
       {showDailyPayments && <DailyPayments practitionerId={practitionerId} session={session} onSaved={() => setDayNonce(value => value + 1)} />}
+
+      <ChequeDepositsPanel key={dayNonce} practitionerId={practitionerId} session={session} />
 
       <RdvBalanceWatch practitionerId={practitionerId} session={session} />
 

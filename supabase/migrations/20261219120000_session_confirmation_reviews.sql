@@ -25,6 +25,28 @@ begin
   execute v_new;
 end $$;
 
+-- Historique des demandes d'avis par client, indépendant de la séance :
+-- déplacer un rendez-vous (qui remet review_request_sent_at à NULL) n'efface
+-- jamais la trace d'une demande déjà envoyée à ce client.
+create table if not exists public.rdv_review_request_log (
+  id uuid primary key default gen_random_uuid(),
+  practitioner_id uuid not null references public.booking_practitioners(id),
+  customer_email_norm text not null check (char_length(customer_email_norm) between 3 and 254),
+  booking_id uuid not null references public.bookings(id),
+  sent_at timestamptz not null default now()
+);
+create index if not exists idx_rdv_review_request_log_client
+  on public.rdv_review_request_log (practitioner_id, customer_email_norm, sent_at desc);
+alter table public.rdv_review_request_log enable row level security;
+revoke all on public.rdv_review_request_log from public, anon, authenticated;
+-- Reprise des envois déjà faits (historique existant), sans doublon.
+insert into public.rdv_review_request_log (practitioner_id, customer_email_norm, booking_id, sent_at)
+select b.practitioner_id, lower(trim(b.customer_email)), b.id, b.review_request_sent_at
+from public.bookings b
+where b.review_request_sent_at is not null and b.review_request_skip_reason is null
+  and char_length(lower(trim(coalesce(b.customer_email, '')))) >= 3
+  and not exists (select 1 from public.rdv_review_request_log l where l.booking_id = b.id and l.sent_at = b.review_request_sent_at);
+
 -- Réservation atomique d'une demande d'avis : vérification « déjà demandé à
 -- ce client » et réservation de la séance dans la même transaction, sous un
 -- verrou par praticien + e-mail normalisé (deux exécutions concurrentes de la
@@ -54,11 +76,9 @@ begin
     return 'not_eligible';
   end if;
 
-  if exists (select 1 from public.bookings b
-      where b.practitioner_id = v_booking.practitioner_id and b.id <> v_booking.id
-        and lower(trim(b.customer_email)) = v_email
-        and b.review_request_sent_at is not null and b.review_request_skip_reason is null
-        and b.review_request_sent_at >= p_now - interval '365 days') then
+  if exists (select 1 from public.rdv_review_request_log l
+      where l.practitioner_id = v_booking.practitioner_id and l.customer_email_norm = v_email
+        and l.sent_at >= p_now - interval '365 days') then
     update public.bookings set review_request_sent_at = p_now, review_request_skip_reason = 'recent_request_same_client'
       where id = v_booking.id;
     return 'skipped';
@@ -66,6 +86,8 @@ begin
 
   -- Envoi réel : la marque d'un éventuel ancien « doublon évité » est effacée.
   update public.bookings set review_request_sent_at = p_now, review_request_skip_reason = null where id = v_booking.id;
+  insert into public.rdv_review_request_log (practitioner_id, customer_email_norm, booking_id, sent_at)
+    values (v_booking.practitioner_id, v_email, v_booking.id, p_now);
   return 'claimed';
 end; $$;
 

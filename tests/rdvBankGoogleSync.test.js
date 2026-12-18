@@ -38,7 +38,7 @@ function makeDb({ hold, booking = null, service = { title: 'Libération — En p
       const q = {
         _filters: {}, _update: null,
         select() { return q }, eq(k, v) { q._filters[k] = v; return q },
-        in() { return q }, order() { return q }, limit() { return q },
+        in() { return q }, order() { return q }, limit() { return q }, or() { return q },
         update(value) { q._update = value; updates.push([table, value]); return q },
         async maybeSingle() {
           if (table === 'rdv_booking_holds' && !q._update) return { data: hold, error: null }
@@ -48,7 +48,7 @@ function makeDb({ hold, booking = null, service = { title: 'Libération — En p
           return { data: null, error: null }
         },
         async single() { return { data: hold, error: null } },
-        then(resolve, reject) { return Promise.resolve({ data: [], error: null }).then(resolve, reject) },
+        then(resolve, reject) { return Promise.resolve({ data: table === 'bookings' && q._update ? [{ id: 'bk' }] : [], error: null }).then(resolve, reject) },
       }
       return q
     },
@@ -844,4 +844,22 @@ test('revue Codex : recalage impossible après 409 → retry, jamais « synced �
   const r = await createProvisionalGoogleEventForBankHold({ supabase: db, holdId: HID, fetchImpl, getAccess: readyAccess })
   assert.equal(r.status, 'retry')
   assert.equal(db.updates.at(-1)[1].google_sync_status, 'retry')
+})
+
+test('promotion : événement rattaché à la main pendant le PATCH → jamais écrasé, le jaune est supprimé', async () => {
+  const hold = makeHold({ status: 'converted', converted_booking_id: BID, google_event_id: 'mdiabk22222222222242228222222222222222' })
+  const db = makeDb({ hold, booking: confirmedBooking({ google_event_id: null }) })
+  // Simule l'update conditionnel qui ne trouve plus de ligne (événement rattaché entre-temps).
+  const base = db.from.bind(db)
+  db.from = (table) => {
+    const q = base(table)
+    if (table === 'bookings') { const upd = q.update; q.update = (v) => { upd(v); q.then = (res, rej) => Promise.resolve({ data: [], error: null }).then(res, rej); return q } }
+    return q
+  }
+  const methods = []
+  const fetchImpl = async (url, init) => { methods.push(init.method); return { ok: true, status: init.method === 'DELETE' ? 204 : 200, json: async () => ({}) } }
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BID, fetchImpl, getAccess: readyAccess })
+  assert.equal(r.status, 'skipped'); assert.equal(r.reason, 'attached_concurrently')
+  assert.ok(methods.includes('DELETE'), 'le jaune (notre événement) est supprimé')
+  assert.ok(!db.updates.some(([t, v]) => t === 'bookings' && v.google_event_id && v.google_event_id !== 'mdiabk22222222222242228222222222222222'))
 })

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import process from 'node:process'
 import { __bankSecretariatTest } from '../lib/rdvBankBooking.js'
 
 const { resendBankRib } = __bankSecretariatTest

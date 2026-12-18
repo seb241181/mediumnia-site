@@ -14,11 +14,15 @@ test('fully paid sessions today remain selectable without permitting future atte
   assert.equal(isCollectionConfirmationCandidate({ ...later, starts_at: '2026-12-11T08:00:00+01:00', ends_at: '2026-12-11T09:00:00+01:00' }, now), false)
 })
 test('cancelled, completed, to-reschedule and external appointments cannot be confirmed', () => {
-  for (const patch of [{ status: 'cancelled' }, { session_outcome: 'completed' }, { session_outcome: 'to_reschedule' }, { source: 'manual' }, { starts_at: null }]) {
+  for (const patch of [{ status: 'cancelled' }, { session_outcome: 'completed' }, { session_outcome: 'to_reschedule' }, { source: 'reservio' }, { starts_at: null }]) {
     assert.equal(canConfirmStartedSession({ ...pending, ...patch }, now), false)
     assert.equal(isCollectionConfirmationCandidate({ ...pending, ...patch }, now), false)
   }
 })
 test('server candidate accepts booking_source and old pending sessions', () => {
   assert.equal(isCollectionConfirmationCandidate({ ...pending, source: undefined, booking_source: 'mediumia', starts_at: '2026-11-01T10:00:00+01:00' }, now), true)
+})
+
+test('rendez-vous saisis par le secrétariat : confirmables comme ceux de MediumIA', () => {
+  assert.equal(canConfirmStartedSession({ ...pending, source: 'manual' }, now), true)
 })

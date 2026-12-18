@@ -85,7 +85,7 @@ function TodayRow({ row, onGo }) {
 }
 
 function TodoRow({ item, onGo }) {
-  const icons = { payment_review: '!', request: '✉', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', review: '★' }
+  const icons = { payment_review: '!', request: '✉', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', review: '★', session_backlog: '✓' }
   const urgent = item.kind === 'payment_review'
   const detail = item.kind === 'request'
     ? [item.at ? `Reçue ${when(item.at)}` : null, item.detail].filter(Boolean).join(' · ')
@@ -108,6 +108,7 @@ function TodoRow({ item, onGo }) {
         {item.kind === 'email_question' && <button type="button" className={btnMain} onClick={() => onGo('email')}>Ouvrir</button>}
         {item.kind === 'unfinished_payment' && item.phone && <FollowupSms key={item.id || item.title} phone={item.phone} kind={item.kind} />}
         {item.kind === 'review' && <a href="/avis/moderation" className={btnMain}>Valider</a>}
+        {item.kind === 'session_backlog' && <button type="button" className={btnMain} onClick={() => onGo('agenda')}>Confirmer</button>}
       </div>
     </li>
   )

@@ -35,7 +35,9 @@ function dbForReview(initial, { changedBeforeClaim = false } = {}) {
         lte(field, value) { filters.push([field, 'lte', value]); return q },
         gte(field, value) { filters.push([field, 'gte', value]); return q },
         update(patch) { q.patch = patch; return q },
+        ilike() { q.dedup = true; return q }, neq() { return q }, not() { return q },
         limit() {
+          if (q.dedup) return q
           queries.push({ table, phase: 'lookup', filters: [...filters] })
           const eligible = filters.every(([key, op, val]) => (
             op === 'eq' ? row[key] === val : op === 'is' ? row[key] === val
@@ -49,6 +51,7 @@ function dbForReview(initial, { changedBeforeClaim = false } = {}) {
           return Promise.resolve({ data: [{ id: 'service-1', title: 'Désenvoûtement' }], error: null })
         },
         maybeSingle() {
+          if (q.dedup) return Promise.resolve({ data: null, error: null })
           queries.push({ table, phase: 'claim', filters: [...filters] })
           if (changedBeforeClaim) row.session_outcome = 'to_reschedule'
           const eligible = filters.every(([key, op, val]) => (

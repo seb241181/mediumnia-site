@@ -64,3 +64,29 @@ test('Lumïa : troncature de contexte ne sépare jamais les paires',()=>{
   assert.deepEqual(history.map(x=>x.role),Array.from({length:history.length},(_,i)=>i%2?'assistant':'user'))
   assert.match(history.at(-2).content,/Cartes du tirage : 7/)
 })
+
+test('Lumïa : l’histoire racontée au premier message reste en mémoire au fil des échanges',()=>{
+  const turns=[{cards:[7,12],message:'Je quitte la maison de mon enfance, j’ai peur de perdre mes racines',answer:'Le Pont et L’Empreinte…'},
+    ...Array.from({length:6},(_,i)=>({cards:[7,12],message:'Relance '+i,answer:'Réponse '+i}))]
+  const history=lumiaHistoryFromTurns(turns)
+  assert.equal(history.length,8)
+  assert.match(history[0].content,/maison de mon enfance/)
+  assert.match(history.at(-2).content,/Relance 5/)
+  assert.deepEqual(history.map(x=>x.role),['user','assistant','user','assistant','user','assistant','user','assistant'])
+  assert.ok(parseLumiaTurn({cards:[7,12],message:'Et maintenant ?',history}))
+})
+test('Lumïa : réponses longues abrégées, premier et dernier échanges conservés, limites serveur respectées',()=>{
+  const turns=Array.from({length:7},(_,i)=>({cards:[i],message:(i===0?'Mon histoire. ':'')+'x'.repeat(1700),answer:'y'.repeat(5000)}))
+  const history=lumiaHistoryFromTurns(turns)
+  assert.match(history[0].content,/Mon histoire/)
+  assert.match(history.at(-2).content,/Cartes du tirage : 6/)
+  assert.ok(history.every(m=>m.content.length<=4000))
+  assert.ok(parseLumiaTurn({cards:[6],message:'Suite',history}))
+})
+test('Lumïa : voix incarnée, conversation continue et méditations sans base documentaire',()=>{
+  const {instructions}=buildLumiaRequest(fixture,{cards:[7,12],message:'Mon déménagement',history:[]})
+  for (const rule of [/INCARNER LES SYMBOLES/,/RELIER À L’HISTOIRE/,/CONTINUITÉ ÉMOTIONNELLE/,/OUVRIR SANS PRÉDIRE/,/ne promets jamais qu’un événement arrivera/,/VARIER/,/ne répète pas d’avertissement/,/Ne mentionne jamais de base, de tableau, de référentiel/])
+    assert.match(instructions,rule)
+  assert.doesNotMatch(instructions,/suggestion issue du tableau/)
+  assert.ok(instructions.indexOf('VOIX DE LUMÏA')>instructions.indexOf('Lecture symbolique.'),'la voix web suit la consigne d’origine')
+})

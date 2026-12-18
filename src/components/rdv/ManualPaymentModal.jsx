@@ -207,7 +207,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
       const read = await fetch(`/api/rdv-admin?${params}`, { headers: authHeader(session), cache: 'no-store' })
       if (!read.ok) throw new Error('lecture impossible')
       const { booking } = await read.json()
-      if (booking?.id !== paidBookingId || booking.source !== 'mediumia' || booking.status !== 'confirmed' || !Number.isFinite(Date.parse(booking.starts_at)) || Date.parse(booking.starts_at) > Date.now()) throw new Error('rendez-vous modifié')
+      if (booking?.id !== paidBookingId || !['mediumia', 'manual'].includes(booking.source) || booking.status !== 'confirmed' || !Number.isFinite(Date.parse(booking.starts_at)) || Date.parse(booking.starts_at) > Date.now()) throw new Error('rendez-vous modifié')
       if (booking.session_outcome !== 'completed') {
         if (booking.session_outcome !== 'pending' || !Number.isFinite(Date.parse(booking.updated_at))) throw new Error('statut modifié')
         const result = await fetch('/api/rdv-admin?action=agenda', {

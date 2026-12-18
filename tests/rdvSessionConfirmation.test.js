@@ -26,3 +26,10 @@ test('server candidate accepts booking_source and old pending sessions', () => {
 test('rendez-vous saisis par le secrétariat : confirmables comme ceux de MediumIA', () => {
   assert.equal(canConfirmStartedSession({ ...pending, source: 'manual' }, now), true)
 })
+
+test('la fenêtre d’encaissement confirme aussi les séances saisies par le secrétariat', async () => {
+  const { readFileSync } = await import('node:fs')
+  const modal = readFileSync(new URL('../src/components/rdv/ManualPaymentModal.jsx', import.meta.url), 'utf8')
+  assert.match(modal, /!\['mediumia', 'manual'\]\.includes\(booking\.source\)/)
+  assert.doesNotMatch(modal, /booking\.source !== 'mediumia'/)
+})

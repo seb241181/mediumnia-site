@@ -7,6 +7,8 @@ const catalog = [
   { number: 17, title: 'Le miroir de l’âme' },
   { number: 40, title: 'L’ultime détachement' },
   { number: 9, title: 'Le Seuil' },
+  { number: 14, title: 'La Voix' },
+  { number: 33, title: 'Flamboiement' },
 ]
 const cards = text => extractLumiaCards(text, catalog)
 
@@ -44,4 +46,11 @@ test('Lumïa : une relance complète le tirage, un nouveau tirage le remplace', 
   assert.deepEqual(lumiaDraftCards([17, 3], [22], 'J’ajoute une carte de clarification, la 22'), [17, 3, 22])
   assert.deepEqual(lumiaDraftCards([17, 3], [5, 8], 'Nouveau tirage : la 5 et la 8 sur mon travail'), [5, 8])
   assert.equal(isNewLumiaDraw('Autre tirage, cette fois sur ma famille'), true)
+})
+
+test('Lumïa : titres d’un seul mot reconnus avec leur majuscule ou après « tiré »', () => {
+  assert.deepEqual(extractLumiaCards('J’ai tiré Le Miroir de l’âme et La Voix.', catalog), [17, 14])
+  assert.deepEqual(extractLumiaCards('La Voix puis Flamboiement', catalog), [14, 33])
+  assert.deepEqual(extractLumiaCards('j’ai tiré la voix', catalog), [14])
+  assert.deepEqual(extractLumiaCards('Il a perdu la voix et le seuil de la porte est cassé', catalog), [])
 })

@@ -73,7 +73,7 @@ begin
       and b.starts_at - v_before < p_ends_at + v_after and b.ends_at + v_after > p_starts_at - v_before)
     then return jsonb_build_object('ok', false, 'error', 'booking_busy'); end if;
   if exists (select 1 from public.rdv_booking_holds h where h.practitioner_id = v_owner and h.id <> v_hold.id
-      and h.status = 'payment_pending' and h.expires_at > now()
+      and (h.status in ('payment_capturing', 'payment_captured') or (h.status = 'payment_pending' and h.expires_at > now()))
       and h.starts_at - v_before < p_ends_at + v_after and h.ends_at + v_after > p_starts_at - v_before)
     then return jsonb_build_object('ok', false, 'error', 'payment_busy'); end if;
   if exists (select 1 from public.booking_slot_offers o where o.practitioner_id = v_owner

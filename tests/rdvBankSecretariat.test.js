@@ -198,3 +198,24 @@ test('recalage Google : échec → retry tracé, review si l\u2019événement a 
   await rescheduleProvisionalGoogleEventForBankHold({ supabase: db2, holdId: HOLD, getAccess: ready, fetchImpl: async () => ({ ok: false, status: 404 }) })
   assert.equal(db2.calls.updates.at(-1)[1].google_sync_status, 'review')
 })
+
+test('revue Codex : un paiement en cours d\u2019encaissement bloque le déplacement, même expiré', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20261218100000_secretariat_bank_regularization.sql', import.meta.url), 'utf8')
+  assert.match(sql, /h\.status in \('payment_capturing', 'payment_captured'\) or \(h\.status = 'payment_pending' and h\.expires_at > now\(\)\)/)
+})
+
+test('revue Codex : la reprise ne modifie jamais un événement rattaché à la main, elle supprime seulement le jaune', async () => {
+  const { promoteProvisionalGoogleEventToBooking } = await import('../lib/rdvBankGoogleSync.js')
+  const db = fakeDb({ rows: {
+    bookings: { id: BOOK, status: 'confirmed', practitioner_id: PRACT, service_id: 's', google_event_id: '467b10e843864671a9d8488c28ca584f',
+      starts_at: '2027-01-08T14:00:00Z', ends_at: '2027-01-08T15:00:00Z', customer_first_name: 'A', customer_last_name: 'L' },
+    rdv_booking_holds: { id: HOLD, practitioner_id: PRACT, google_event_id: 'mdiabk' + 'a'.repeat(32), google_sync_attempt_count: 1 },
+  } })
+  const calls = []
+  const r = await promoteProvisionalGoogleEventToBooking({ supabase: db, bookingId: BOOK, getAccess: ready,
+    fetchImpl: async (url, init) => { calls.push({ url, method: init.method }); return { ok: true, status: 204 } } })
+  assert.equal(r.reason, 'booking_has_own_event')
+  assert.deepEqual(calls.map(c => c.method), ['DELETE'], 'jamais de PATCH')
+  assert.match(calls[0].url, /\/events\/mdiabk/, 'seul l\u2019événement jaune est supprimé')
+  assert.ok(!calls.some(c => c.url.includes('467b10e843864671a9d8488c28ca584f')))
+})

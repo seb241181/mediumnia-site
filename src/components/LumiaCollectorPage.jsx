@@ -7,8 +7,8 @@ import { SignIn } from './account/AccountPage.jsx'
 import { NewPasswordForm } from './account/PasswordForms.jsx'
 import { isPasswordRecoveryUrl } from '../lib/accountView.js'
 
-const welcome='Bienvenue, âme douce. Je suis Lumïa. Raconte-moi ton tirage : les cartes que tu as tirées et ce qui t’occupe. Tu peux aussi simplement m’écrire.'
-const example='« J’ai tiré la 17 et la 40 sur mon déménagement. »'
+const welcome='Bienvenue, âme douce. Je suis Lumïa. Donne-moi les cartes que tu as tirées : je te transmettrai le message que ton âme t’adresse. Tu pourras ensuite me raconter ce que tu vis, ou poser directement ta question.'
+const example='« J’ai tiré la 17 et la 40. »'
 const MAX_CARDS=LUMIA_MAX_CARDS
 const primary='rounded-xl bg-[#C9A84C] px-4 py-3 font-semibold text-[#1A1535] disabled:opacity-50'
 const secondary='rounded-xl border border-[#C9A84C]/60 px-4 py-3 text-[#8A6514] disabled:opacity-50'

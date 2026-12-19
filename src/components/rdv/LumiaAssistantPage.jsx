@@ -9,7 +9,9 @@ function OracleAccessPanel({ session }) {
   const [email,setEmail]=useState('')
   const [busy,setBusy]=useState(false)
   const [operation,setOperation]=useState('grant')
+  const [source,setSource]=useState('legacy')
   const [inventory,setInventory]=useState(null)
+  const [orders,setOrders]=useState([])
   const [status,setStatus]=useState('')
   async function request(action,body={}) {
     const response=await fetch('/api/rdv-config?lumiaOracleAction='+action,{
@@ -23,17 +25,17 @@ function OracleAccessPanel({ session }) {
   async function refresh(){
     if(busy)return
     setBusy(true);setStatus('')
-    try{setInventory(await request('inventory'))}catch(e){setStatus(e.message)}
+    try{setInventory(await request('inventory'));setOrders((await request('orders')).orders||[])}catch(e){setStatus(e.message)}
     finally{setBusy(false)}
   }
   async function grant(e){
     e.preventDefault()
     if(busy||!email.trim())return
     const address=email.trim().toLowerCase()
-    if(!window.confirm(({grant:'Confirmer l’achat de l’oracle',suspend:'Suspendre cet accès',restore:'Rétablir après vérification de la vente et du titulaire'})[operation]+' pour '+address+' ?'))return
+    if(!window.confirm(({grant:source==='gift'?'Offrir un accès Lumïa':'Confirmer un ancien achat',suspend:'Suspendre cet accès',restore:'Rétablir après vérification de la vente et du titulaire'})[operation]+' pour '+address+' ?'))return
     setBusy(true);setStatus('')
     try{
-      const data=await request(operation,{email:address})
+      const data=await request(operation,{email:address,source})
       setOperation('grant')
       setStatus(data.state==='suspended'?'Accès suspendu.':data.active?'Ce compte possède déjà son accès Lumïa.':'Accès enregistré. Le client retrouvera Lumïa avec son compte MediumIA utilisant cette adresse.')
       setEmail('')
@@ -49,16 +51,28 @@ function OracleAccessPanel({ session }) {
         <label>Action<select className="block rounded border p-3" disabled={busy} value={operation} onChange={e=>setOperation(e.target.value)}>
           <option value="grant">Attribuer</option><option value="suspend">Suspendre</option><option value="restore">Rétablir après contrôle</option>
         </select></label>
-        <label className="min-w-[220px] flex-1 text-sm">E-mail de la commande<input type="email" required maxLength={254} className="mt-1 block w-full rounded border p-3" value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label>
-        <button type="submit" className="rounded-lg bg-deep px-4 py-3 text-gold disabled:opacity-50" disabled={busy||!email.trim()}>{operation==='grant'?'Enregistrer l’achat':operation==='restore'?'Rétablir l’accès':'Suspendre l’accès'}</button>
+        {operation==='grant'&&<label>Origine<select className="block rounded border p-3" value={source} onChange={e=>setSource(e.target.value)}><option value="legacy">Ancien acheteur (Etsy inclus)</option><option value="gift">Accès offert</option></select></label>}
+        <label className="min-w-[220px] flex-1 text-sm">E-mail du bénéficiaire<input type="email" required maxLength={254} className="mt-1 block w-full rounded border p-3" value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label>
+        <button type="submit" className="rounded-lg bg-deep px-4 py-3 text-gold disabled:opacity-50" disabled={busy||!email.trim()}>{operation==='grant'?'Attribuer l’accès':operation==='restore'?'Rétablir l’accès':'Suspendre l’accès'}</button>
       </form>
       <p role="status" className="mt-3 text-sm">{status}</p>
       <button type="button" className="mt-3 rounded-lg border border-gold px-3 py-2 text-sm" disabled={busy} onClick={refresh}>Actualiser le registre</button>
       {inventory&&<div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
-        <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.issued}/{inventory.total}</strong>Enregistrés</div>
+        <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.issued}</strong>Enregistrés</div>
         <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.activated}</strong>Rattachés</div>
-        <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.total-inventory.issued}</strong>Disponibles</div>
+        <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.review||0}</strong>Achats à vérifier</div>
       </div>}
+      {inventory?.sources&&<p className="mt-3 text-sm">Anciens acheteurs {inventory.sources.legacy} · Offerts {inventory.sources.gift} · Achats directs {inventory.sources.purchase} · Achats cadeaux {inventory.sources.giftPurchase} · Historique {inventory.sources.historical} · Commandes réglées {inventory.paid} · Notifications en attente {inventory.notifications}</p>}
+      {orders.length>0&&<details className="mt-4"><summary className="font-semibold">Dernières commandes Oracle ({orders.length})</summary>
+        <ul className="mt-2 grid gap-2">{orders.map(order=><li className="rounded border p-3 text-sm break-words" key={order.id}>
+          <strong>{order.status==='paid'?'Payée':order.status==='paid_review'?'Payée — accès à vérifier':'Paiement à confirmer'}</strong>
+          <div>Acheteur : {order.buyer_email}</div><div>Bénéficiaire : {order.beneficiary_email}</div>
+          {order.paypal_capture_id&&<div>Capture : {order.paypal_capture_id}</div>}
+          {order.shipping&&<div>{order.shipping.review?'Adresse de livraison à vérifier':[
+            order.shipping.name,order.shipping.address?.address_line_1,order.shipping.address?.address_line_2,order.shipping.address?.postal_code,order.shipping.address?.admin_area_2
+          ].filter(Boolean).join(' · ')}</div>}
+        </li>)}</ul></details>}
+      {inventory?.notifications>0&&<button type="button" className="mt-2 min-h-11 rounded border px-3" disabled={busy} onClick={async()=>{setBusy(true);try {const result=await request('notifications');setStatus(result.enabled?'Traitement des notifications terminé.':'Notifications conservées en attente (envois désactivés).');setInventory(await request('inventory'))}catch(e){setStatus(e.message)}finally{setBusy(false)}}}>Traiter les notifications en attente</button>}
       {inventory?.month&&<p className="mt-3 text-sm" role={inventory.month.alert||inventory.month.paused?'alert':'status'}>
         Mois en cours (UTC) · provision globale {(inventory.month.reserved/1e6).toFixed(4)} $ / {(inventory.month.limit/1e6).toFixed(2)} $
         {inventory.month.paused?' — Générations suspendues':inventory.month.alert?' — Attention, seuil de 80 % atteint':''}

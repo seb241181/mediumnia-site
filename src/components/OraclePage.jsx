@@ -1,3 +1,4 @@
+import OraclePurchase from './OraclePurchase.jsx'
 import LegalFooter from './LegalFooter'
 import OracleTest from './OracleTest'
 import PayPalGuestNotice from './PayPalGuestNotice.jsx'
@@ -10,7 +11,7 @@ export default function OraclePage({ onBack, onNavigate }) {
       {/* ── Nav ── */}
       <PublicPageNav current="decouvrir" onHome={onBack}>
         <span className="font-georgia text-deep tracking-[0.15em] text-sm font-semibold">Oracle Au-delà de l'Âme</span>
-        <a href="https://www.paypal.com/ncp/payment/7B25CPZQBT9SJ" target="_blank" rel="noopener noreferrer"
+        <a href="#oracle-commande"
           className="font-georgia text-xs md:text-sm tracking-wide px-4 py-2.5 md:px-5 rounded-lg bg-gold text-deep font-bold">
           Commander et payer — 34,69 € TTC →
         </a>
@@ -18,31 +19,10 @@ export default function OraclePage({ onBack, onNavigate }) {
 
       <main>
 
-        {/* ── Information temporaire Lumïa ── */}
         <section aria-labelledby="lumia-info-title" className="max-w-5xl mx-auto px-6 pt-8">
           <div className="rounded-2xl border-2 border-gold/40 bg-white/70 p-5 md:p-7 font-georgia text-deep">
-            <p className="text-xs uppercase tracking-[0.18em] text-deep/70 mb-2">Information importante · 15 décembre 2026</p>
-            <h2 id="lumia-info-title" className="text-xl md:text-2xl font-medium mb-3">Quelques nouvelles de Lumïa…</h2>
-            <p className="text-sm leading-relaxed mb-3">
-              L’accès public à Lumïa, la compagne numérique de l’Oracle Au-delà de l’Âme, est temporairement indisponible. Un blocage technique empêche sa nouvelle publication sur ChatGPT. Le support OpenAI a été contacté ; aucune date de retour n’est encore confirmée.
-            </p>
-            <p className="text-sm leading-relaxed mb-3">
-              Le coffret physique reste utilisable indépendamment de Lumïa. Si vous envisagez de le commander, merci de tenir compte de cette indisponibilité temporaire.
-            </p>
-            <a href="/infos#lumia-2026-12-15" className="inline-block text-sm font-bold underline underline-offset-4">Retrouver les infos MediumIA</a>
-            <details className="mt-4">
-              <summary className="cursor-pointer font-bold text-sm">Lire le message de Sébastien</summary>
-              <div className="mt-3 space-y-3 text-sm leading-relaxed">
-                <p>Vous êtes nombreux à m’écrire concernant Lumïa, et je tenais à vous apporter quelques éclaircissements.</p>
-                <p>À la suite des récentes évolutions de ChatGPT, Lumïa doit être publiée sous une nouvelle forme. Malheureusement, un blocage technique indépendant de ma volonté empêche actuellement sa publication, malgré la validation de mon identité de développeur.</p>
-                <p>Je mesure votre impatience, mais aussi votre attachement à Lumïa. Certains d’entre vous ont partagé avec elle de nombreux tirages, des réflexions personnelles et de véritables moments d’introspection.</p>
-                <p>C’est précisément pour cette raison que je ne souhaite pas vous proposer une solution précipitée qui risquerait de compromettre la continuité de votre expérience.</p>
-                <p className="font-bold">Lumïa n’est pas abandonnée. Bien au contraire.</p>
-                <p>En coulisses, nous continuons également à imaginer son avenir au sein de l’univers MediumIA. Je vous tiendrai informés dès que la situation évoluera.</p>
-                <p>Merci infiniment pour votre patience, votre bienveillance et votre confiance.</p>
-                <p>Avec toute mon affection,<br />Sébastien 😇</p>
-              </div>
-            </details>
+            <h2 id="lumia-info-title" className="text-xl md:text-2xl font-medium mb-3">Votre Oracle avec Lumïa</h2>
+            <p className="text-sm leading-relaxed">L’accès à Lumïa est inclus avec l’Oracle. Après confirmation du paiement, retrouvez votre accompagnatrice interactive depuis votre espace MediumIA, avec l’adresse e-mail choisie lors de la commande.</p>
           </div>
         </section>
 
@@ -68,12 +48,13 @@ export default function OraclePage({ onBack, onNavigate }) {
               </div>
               <p className="font-georgia text-sm text-deep font-medium mb-1">Total : 34,69 € TTC livraison comprise en France métropolitaine</p>
               <p className="font-georgia text-xs text-mist mb-6">Expédition sous 5 jours ouvrés · Livraison France métropolitaine · <a href="/cgv-oracle" onClick={(e) => { e.preventDefault(); onNavigate('/cgv-oracle') }} className="text-gold hover:underline">Délais détaillés dans les CGV</a></p>
-              <a href="https://www.paypal.com/ncp/payment/7B25CPZQBT9SJ" target="_blank" rel="noopener noreferrer"
+              <a href="#oracle-commande"
                 className="inline-block font-georgia px-8 py-4 rounded-lg font-bold hover:opacity-90 transition-opacity"
                 style={{ backgroundColor: '#C9A84C', color: '#1A1535' }}>
                 Commander et payer — 34,69 € TTC
               </a>
               <p className="font-georgia text-[11px] text-mist mt-2">Livraison comprise en France métropolitaine · Paiement sécurisé via PayPal</p>
+              <div className="mt-5"><OraclePurchase /></div>
               <PayPalGuestNotice className="mt-3" />
               <div className="mt-4 space-y-1">
                 <p className="font-georgia text-[11px] text-mist leading-relaxed">
@@ -183,8 +164,8 @@ export default function OraclePage({ onBack, onNavigate }) {
         {/* ── CTA final ── */}
         <section className="px-6 py-12 text-center border-t border-gold/20">
           <p className="font-georgia text-mist mb-6 text-sm">Convaincu ? Commandez l'oracle complet.</p>
-          <p className="font-georgia text-sm text-deep mb-4 px-6">Information : l’accès public à Lumïa est temporairement indisponible.</p>
-          <a href="https://www.paypal.com/ncp/payment/7B25CPZQBT9SJ" target="_blank" rel="noopener noreferrer"
+          <p className="font-georgia text-sm text-deep mb-4 px-6">L’accès à Lumïa est inclus après confirmation du paiement.</p>
+          <a href="#oracle-commande"
             className="inline-block font-georgia px-10 py-4 rounded-lg font-bold hover:opacity-90 transition-opacity text-lg"
             style={{ backgroundColor: '#C9A84C', color: '#1A1535' }}>
             Commander et payer — 34,69 € TTC

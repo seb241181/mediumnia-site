@@ -1,0 +1,83 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+unset PGHOST PGHOSTADDR PGPORT PGUSER PGDATABASE PGSERVICE PGSERVICEFILE PGOPTIONS PGPASSWORD
+d=$(mktemp -d "${TMPDIR:-/tmp}/lumia.XXXXXXXX")
+# Socket privé court même quand TMPDIR macOS est long.
+sock=$(mktemp -d /tmp/lumia-socket.XXXXXXXX)
+initdb -D "$d/db" -U qa --no-locale -E UTF8 -A trust >/dev/null
+pg_ctl -D "$d/db" -o "-k $sock -c listen_addresses='' -c shared_buffers=12MB" -l "$d/log" -w start >/dev/null
+trap 'pg_ctl -D "$d/db" -m fast -w stop >/dev/null; echo "PostgreSQL TEST arrêté"' EXIT
+db(){ psql -X -qAt -U qa -d postgres -h "$sock" -v ON_ERROR_STOP=1 "$@"; }
+db <<'SQL'
+create role anon;create role authenticated;create role service_role bypassrls;
+create schema auth;
+create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+insert into auth.users values(md5('alice')::uuid,'a@example.invalid',now()),(md5('bob')::uuid,'b@example.invalid',now());
+create table booking_practitioners(owner_id uuid,slug text);
+insert into booking_practitioners values(md5('owner')::uuid,'sebastien-seguin');
+\i supabase/migrations/20260828060000_create_api_rate_limits.sql
+\i supabase/migrations/20261217220000_lumia_collector_accounts.sql
+\i supabase/migrations/20261217223000_lumia_access_by_email.sql
+\i supabase/migrations/20261219213903_lumia_reliability.sql
+\i supabase/migrations/20261219223851_lumia_oracle_purchases.sql
+update public.lumia_collector_access set issued_at=now();
+insert into public.lumia_oracle_orders(id,secret_hash,buyer_email,beneficiary_email,beneficiary_hash,environment,paypal_order_id,terms_version)
+values(md5('order1')::uuid,repeat('b',64),'payer@example.invalid','a@example.invalid',repeat('a',64),'sandbox','ORDER-ONE','test'),
+(md5('order2')::uuid,repeat('b',64),'payer@example.invalid','a@example.invalid',repeat('a',64),'sandbox','ORDER-TWO','test'),
+(md5('order3')::uuid,repeat('b',64),'b@example.invalid','b@example.invalid',repeat('c',64),'sandbox','ORDER-THREE','test');
+do $$begin
+ assert not has_table_privilege('authenticated','public.lumia_oracle_orders','select');
+ assert not has_function_privilege('authenticated','public.lumia_oracle_confirm(uuid,text,text,jsonb)','execute');
+ assert not has_function_privilege('service_role','public.lumia_allocate_access(text,text,text,uuid)','execute');
+ assert (select count(*)=500 from lumia_collector_access where issued_at is not null);
+ assert (select count(*)=0 from lumia_access_notifications);
+end $$;
+SQL
+PGAPPNAME=oracleA db -c "set role service_role;begin;select lumia_oracle_confirm(md5('order1')::uuid,'ORDER-ONE','CAPTURE-ONE','{}');select pg_sleep(2);commit" > "$d/a" &
+a=$!
+for i in {1..30}; do
+ if [[ $(db -c "select count(*) from pg_stat_activity where application_name='oracleA' and wait_event='PgSleep'") == 1 ]]; then break; fi
+ sleep .04
+done
+PGAPPNAME=oracleB db -c "set role service_role;select lumia_oracle_confirm(md5('order1')::uuid,'ORDER-ONE','CAPTURE-ONE','{}')" > "$d/b" &
+b=$!
+sleep .3
+db -c "select a.pid,b.pid,b.wait_event_type from pg_stat_activity a,pg_stat_activity b where a.application_name='oracleA' and b.application_name='oracleB' and a.pid=any(pg_blocking_pids(b.pid))"|grep Lock
+wait "$a";wait "$b"
+grep -x paid "$d/a";grep -x paid "$d/b"
+db <<'SQL'
+set role service_role;
+do $$
+declare owner uuid:=md5('owner')::uuid; alice uuid:=md5('alice')::uuid; bob uuid:=md5('bob')::uuid;
+begin
+ assert (select count(*)=501 from lumia_collector_access);
+ assert (select count(*)=1 from lumia_access_notifications);
+ assert (select source='gift_purchase' from lumia_collector_access where serial=501);
+ assert (select count(*)=1 from lumia_match_email(repeat('a',64),alice));
+ assert lumia_oracle_confirm(md5('order2')::uuid,'ORDER-TWO','CAPTURE-TWO','{}')='paid';
+ assert (select count(*)=501 from lumia_collector_access);
+ assert (select count(*)=1 from lumia_access_notifications);
+ begin
+  perform lumia_oracle_confirm(md5('order3')::uuid,'ORDER-THREE','CAPTURE-ONE','{}');
+  raise exception 'duplicate_capture_accepted';
+ exception when unique_violation then null;end;
+ assert (select paypal_capture_id is null from lumia_oracle_orders where id=md5('order3')::uuid);
+ assert lumia_oracle_confirm(md5('order3')::uuid,'ORDER-THREE','CAPTURE-THREE','{}')='paid';
+ assert (select source='purchase' from lumia_collector_access where serial=502);
+ assert (select count(*)=1 from lumia_match_email(repeat('c',64),bob));
+ assert lumia_manage_with_source(owner,'old@example.invalid',repeat('d',64),'grant','legacy')='reserved';
+ assert lumia_manage_with_source(owner,'gift@example.invalid',repeat('e',64),'grant','gift')='reserved';
+ assert (select source='legacy' from lumia_collector_access where serial=503);
+ assert (select source='gift' from lumia_collector_access where serial=504);
+ assert lumia_manage_with_source(owner,'gift@example.invalid',repeat('e',64),'grant','gift')='reserved';
+ assert (select count(*)=4 from lumia_access_notifications);
+ assert lumia_manage_with_source(owner,'gift@example.invalid',repeat('e',64),'suspend','gift')='suspended';
+ assert lumia_manage_with_source(owner,'gift@example.invalid',repeat('e',64),'restore','gift')='reserved';
+ begin
+  perform lumia_manage_with_source(alice,'fake@example.invalid',repeat('f',64),'grant','gift');
+  raise exception 'unauthorized';
+ exception when raise_exception then assert sqlerrm='forbidden';end;
+ raise notice 'Extension registre, achats, cadeau, ancien, idempotence, droits et notifications PASS';
+end $$;
+SQL

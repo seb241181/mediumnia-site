@@ -58,7 +58,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
   const [email, setEmail] = useState('')
   const lumia=returnPath==='/lumia'
   const [mode, setMode] = useState(initialMode) // welcome | password | code | forgot
-  const [codePurpose, setCodePurpose] = useState('signin') // signin | create
+  const [codePurpose, setCodePurpose] = useState(lumia?'create':'signin') // signin | create
   const [password, setPasswordValue] = useState('')
   const [remember, setRemember] = useState(true)
   const [resetSentTo, setResetSentTo] = useState('')
@@ -76,7 +76,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
   }
   const returnToChoices = () => {
     setStage('email')
-    setCodePurpose('signin')
+    setCodePurpose(lumia?'create':'signin')
     setCode('')
     setError('')
     setDeliveryIssue('')
@@ -254,19 +254,20 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
     <section className="mx-auto max-w-md rounded-3xl border-2 border-gold/25 bg-white/70 p-6 shadow-sm sm:p-8">
       <p className="text-center font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Votre espace personnel MediumIA</p>
       <h1 className="mt-2 text-center font-georgia text-2xl font-medium leading-snug">
-        {codePurpose === 'create' && mode === 'code' ? 'Créez votre espace gratuit' : 'Connectez-vous à votre espace'}
+        {lumia ? 'Connectez-vous à Lumïa' : codePurpose === 'create' && mode === 'code' ? 'Créez votre espace gratuit' : 'Connectez-vous à votre espace'}
       </h1>
       <p className="mt-3 text-center font-georgia text-sm leading-relaxed text-mist">
         {mode === 'forgot'
           ? 'Indiquez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.'
-          : codePurpose === 'create' && mode === 'code'
+          : lumia && mode === 'code' ? 'Indiquez l’adresse e-mail choisie pour votre Oracle. Un code permet de retrouver ou d’ouvrir votre unique espace MediumIA.'
+            : codePurpose === 'create' && mode === 'code'
             ? 'Indiquez votre adresse e-mail : nous vous enverrons un code pour confirmer la création de votre espace gratuit.'
             : lumia ? 'Utilisez l’adresse e-mail associée à votre Oracle.' : 'Indiquez l’adresse e-mail utilisée pour vos réservations.'}
       </p>
-      {mode !== 'forgot' && codePurpose !== 'create' && (
+      {mode !== 'forgot' && (lumia || codePurpose !== 'create') && (
         <div className="mt-5 flex gap-2" role="tablist" aria-label="Moyen de connexion">
           {[['password', 'Mot de passe'], ['code', 'Code par e-mail']].map(([id, text]) => (
-            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { if (id === 'code') setCodePurpose('signin'); switchMode(id) }}
+            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { if (id === 'code') setCodePurpose(lumia?'create':'signin'); switchMode(id) }}
               className={`flex-1 rounded-xl px-3 py-2.5 font-georgia text-sm font-bold transition-colors ${mode === id ? 'bg-deep text-gold' : 'border border-gold/35 bg-white/60 text-deep hover:bg-gold/10'}`}>
               {text}
             </button>
@@ -287,7 +288,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
             <input type="password" name="password" autoComplete="current-password" value={password} onChange={(event) => setPasswordValue(event.target.value)} className={input} />
           </label>
         )}
-        {mode !== 'forgot' && codePurpose !== 'create' && (
+        {mode !== 'forgot' && (lumia || codePurpose !== 'create') && (
           <label className="flex cursor-pointer items-center gap-2 font-georgia text-sm text-deep">
             <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-4 w-4 accent-[#C9A84C]" />
             Rester connecté sur cet appareil
@@ -308,7 +309,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
         )}
         {mode === 'code' && (
           <>
-            <button type="submit" disabled={busy} className={primary}>{busy ? 'Un instant…' : codePurpose === 'create' ? 'Recevoir mon code de création' : 'Recevoir mon code de connexion'}</button>
+            <button type="submit" disabled={busy} className={primary}>{busy ? 'Un instant…' : codePurpose === 'create' && !lumia ? 'Recevoir mon code de création' : 'Recevoir mon code de connexion'}</button>
           </>
         )}
         {mode === 'forgot' && (
@@ -489,12 +490,16 @@ export default function AccountPage() {
   const [tab, setTab] = useState(() => (window.location.hash === '#profil' ? 'profil' : 'rdv'))
   const [state, setState] = useState({ status: 'idle', overview: null })
   const [attempt, setAttempt] = useState(0)
+  const [lumiaStatus,setLumiaStatus]=useState(null)
   const token = session?.access_token || null
 
   useEffect(() => {
     if (!token) return undefined
     let active = true
     fetchOverview(token).then((next) => { if (active) setState(next) })
+    fetch('/api/rdv-config?lumiaOracleAction=status',{
+      method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',cache:'no-store'
+    }).then(r=>r.ok?r.json():null).then(data=>{if(active)setLumiaStatus(data?.active===true?{token,active:true}:null)}).catch(()=>{})
     return () => { active = false }
   }, [token, attempt])
 
@@ -535,7 +540,7 @@ export default function AccountPage() {
       <p className="mt-1 break-all font-georgia text-sm text-mist">{user.email}</p>
 
       <a href="/lumia" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/45 bg-deep p-4 text-gold">
-        <span><span className="block font-georgia text-lg">Lumïa — Au-delà de l’Âme</span><span className="block text-xs">Activer mon oracle ou retrouver mes échanges privés.</span></span>
+        <span><span className="block font-georgia text-lg">Lumïa — Au-delà de l’Âme</span><span className="block text-xs">{lumiaStatus?.token===token&&lumiaStatus.active?'Votre accès Lumïa est disponible.':'Activer mon oracle ou retrouver mes échanges privés.'}</span></span>
         <span aria-hidden="true">→</span>
       </a>
 

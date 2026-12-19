@@ -46,7 +46,7 @@ export const boutiqueProducts = [
     artwork: 'oracle',
     featured: true,
     availability: 'available',
-    purchaseUrl: 'https://www.paypal.com/ncp/payment/7B25CPZQBT9SJ',
+    purchaseUrl: '/oracle#oracle-commande',
     href: '/oracle',
   },
   {

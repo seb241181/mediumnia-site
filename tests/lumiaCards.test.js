@@ -60,3 +60,24 @@ test('Lumïa : la carte 0 est reconnue, en chiffre ou en lettres', () => {
   assert.deepEqual(extractLumiaCards('j’ai tiré la zéro et la 17', catalog), [0, 17])
   assert.deepEqual(extractLumiaCards('Carte zéro, je suis à zéro d’énergie', catalog), [0])
 })
+
+test('Lumïa : dictée iPhone française, chiffres et nombres écrits dans le bon ordre', () => {
+  assert.deepEqual(cards("j'ai pris quatre cartes, la 12, la 33, la 42 et la une"), [12, 33, 42, 1])
+  assert.deepEqual(cards('La zéro, la une, la douze et la quarante-deux'), [0, 1, 12, 42])
+  assert.deepEqual(cards('J’ai tiré la quarante deux, la 7, la vingt et une puis la 0'), [42, 7, 21, 0])
+  assert.deepEqual(cards('J’ai tiré vingt et un, la trente-trois et la quarante deux'), [21, 33, 42])
+  assert.deepEqual(cards('Douze, 33 et quarante-deux'), [12, 33, 42])
+  assert.deepEqual(cards('La quarante-cinq et la douze'), [12])
+  assert.deepEqual(cards('la vingt et une, la vingt-et-un et la zéro'), [21, 0])
+  for (const [number, word] of [[0,'zéro'],[1,'une'],[12,'douze'],[42,'quarante-deux']]) {
+    assert.deepEqual(cards('la '+word), [number])
+  }
+})
+
+test('Lumïa : dictée française, nombres de cartes et expressions ordinaires exclus', () => {
+  for (const message of ['J’ai tiré quatre cartes', 'Je travaille depuis douze ans',
+    'Le douze décembre', 'J’ai tiré une idée de cette réflexion', 'la une du journal',
+    'La douzaine', 'la douze ans']) assert.deepEqual(cards(message), [], message)
+  assert.deepEqual(cards('Je n’ai pas tiré la douze, mais la une'), [1])
+  assert.deepEqual(cards('J’ai tiré quatre cartes : la douze, la 33, la quarante-deux et la une'), [12,33,42,1])
+})

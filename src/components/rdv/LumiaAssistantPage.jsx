@@ -8,6 +8,7 @@ const LUMIA_AGENT_ID = 'fcd33963-3e5f-4726-abec-b9c5c5ee4fe2'
 function OracleAccessPanel({ session }) {
   const [email,setEmail]=useState('')
   const [busy,setBusy]=useState(false)
+  const [operation,setOperation]=useState('grant')
   const [inventory,setInventory]=useState(null)
   const [status,setStatus]=useState('')
   async function request(action,body={}) {
@@ -29,11 +30,12 @@ function OracleAccessPanel({ session }) {
     e.preventDefault()
     if(busy||!email.trim())return
     const address=email.trim().toLowerCase()
-    if(!window.confirm('Confirmer l’achat de l’oracle pour '+address+' ?'))return
+    if(!window.confirm(({grant:'Confirmer l’achat de l’oracle',suspend:'Suspendre cet accès',restore:'Rétablir après vérification de la vente et du titulaire'})[operation]+' pour '+address+' ?'))return
     setBusy(true);setStatus('')
     try{
-      const data=await request('grant',{email:address})
-      setStatus(data.active?'Ce compte possède déjà son accès Lumïa.':'Accès enregistré. Le client retrouvera Lumïa avec son compte MediumIA utilisant cette adresse.')
+      const data=await request(operation,{email:address})
+      setOperation('grant')
+      setStatus(data.state==='suspended'?'Accès suspendu.':data.active?'Ce compte possède déjà son accès Lumïa.':'Accès enregistré. Le client retrouvera Lumïa avec son compte MediumIA utilisant cette adresse.')
       setEmail('')
       setInventory(await request('inventory'))
     }catch(e){setStatus(e.message)}
@@ -44,8 +46,11 @@ function OracleAccessPanel({ session }) {
       <summary className="cursor-pointer font-georgia font-semibold">Oracle Au-delà de l’Âme — accès acheteurs</summary>
       <p className="mt-3 text-sm">Après vérification d’une vente, enregistre simplement l’adresse e-mail de la commande. Aucun code à transmettre. L’accès se rattache au compte confirmé correspondant, même s’il est créé plus tard.</p>
       <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={grant}>
+        <label>Action<select className="block rounded border p-3" disabled={busy} value={operation} onChange={e=>setOperation(e.target.value)}>
+          <option value="grant">Attribuer</option><option value="suspend">Suspendre</option><option value="restore">Rétablir après contrôle</option>
+        </select></label>
         <label className="min-w-[220px] flex-1 text-sm">E-mail de la commande<input type="email" required maxLength={254} className="mt-1 block w-full rounded border p-3" value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label>
-        <button type="submit" className="rounded-lg bg-deep px-4 py-3 text-gold disabled:opacity-50" disabled={busy||!email.trim()}>Enregistrer l’achat</button>
+        <button type="submit" className="rounded-lg bg-deep px-4 py-3 text-gold disabled:opacity-50" disabled={busy||!email.trim()}>{operation==='grant'?'Enregistrer l’achat':operation==='restore'?'Rétablir l’accès':'Suspendre l’accès'}</button>
       </form>
       <p role="status" className="mt-3 text-sm">{status}</p>
       <button type="button" className="mt-3 rounded-lg border border-gold px-3 py-2 text-sm" disabled={busy} onClick={refresh}>Actualiser le registre</button>
@@ -54,6 +59,7 @@ function OracleAccessPanel({ session }) {
         <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.activated}</strong>Rattachés</div>
         <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.total-inventory.issued}</strong>Disponibles</div>
       </div>}
+      {inventory&&<p className="mt-3 text-xs">Aujourd’hui (UTC) · {inventory.usage?.input_tokens||0} tokens entrants · {inventory.usage?.output_tokens||0} sortants · estimation avec réserves {((inventory.usage?.micro_usd||0)/1e6).toFixed(4)} $ / {(inventory.budget/1e6).toFixed(2)} $</p>}
       <p className="mt-3 text-xs">Le registre est un outil interne ; aucun numéro collector n’est demandé aux clients.</p>
     </details>
   </section>

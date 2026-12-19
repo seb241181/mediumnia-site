@@ -166,6 +166,19 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
+      <Section title="Lumïa — accompagnement de l’Oracle">
+        <p>Ton compte vérifié et une empreinte de ton adresse permettent de reconnaître ton accès.
+          Tes messages, les cartes, des extraits de la conversation et les repères que tu choisis
+          de conserver sont transmis à OpenAI pour répondre. Évite de partager des données sensibles.</p>
+        <p>Sans conservation, MediumIA ne sauvegarde pas le texte de cet échange dans ton historique.
+          Les conversations enregistrées et les repères sont deux choix séparés. Ils restent liés à ton compte
+          jusqu’à leur suppression ou à celle du compte. Dans le menu Lumïa, tu peux exporter une conversation,
+          l’effacer et consulter, rectifier ou supprimer tes repères. Effacer un fil ne retire pas les repères communs.</p>
+        <p>Des données techniques de suivi des appels et des quotas sont enregistrées séparément.
+          La conservation des réponses API est désactivée. OpenAI peut conserver des journaux de sécurité
+          jusqu’à 30 jours par défaut, sauf exceptions décrites dans sa <a href="https://developers.openai.com/api/docs/guides/your-data" className="underline">documentation</a>.</p>
+      </Section>
+
       <Section title="Données collectées — Oracle (tirage gratuit)">
         <p>
           Le tirage test gratuit collecte votre adresse email. Côté serveur, un hash de cette adresse est conservé dans Supabase

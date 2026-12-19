@@ -1,3 +1,4 @@
+import LumiaMemory from './LumiaMemory.jsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { lumiaHistoryFromTurns } from '../../lib/lumiaConversation.js'
 import { extractLumiaCards, lumiaDraftCards, LUMIA_MAX_CARDS } from '../../lib/lumiaCards.js'
@@ -165,6 +166,10 @@ function CollectorSpace({session,user,signOut}) {
   const [archiveError,setArchiveError]=useState('')
   const [pickerOpen,setPickerOpen]=useState(false)
   const [menuOpen,setMenuOpen]=useState(false)
+  const [failed,setFailed]=useState(null)
+  const [repair,setRepair]=useState(null)
+  const [memoryOn,setMemoryOn]=useState(false)
+  const pickerRef=useRef(null)
   const [pending,setPending]=useState(null)
   const [atBottom,setAtBottom]=useState(true)
   const [copied,setCopied]=useState(null)
@@ -212,7 +217,7 @@ function CollectorSpace({session,user,signOut}) {
   async function activateView(data){
     const c=await call('catalog')
     if(!active.current)return
-    setCatalog(c.cards);setPlaylist(c.playlist);setAccess(data)
+    setMemoryOn(!!c.hasMemory);setCatalog(c.cards);setPlaylist(c.playlist);setAccess(data)
     await loadArchive()
   }
   async function checkAccess(){
@@ -229,14 +234,23 @@ function CollectorSpace({session,user,signOut}) {
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   useEffect(()=>{checkAccess()},[])
 
-  // Tiroir et choix des cartes : Échap ferme.
   useEffect(()=>{
-    if(!menuOpen&&!pickerOpen)return
-    const onKey=e=>{if(e.key==='Escape'){setMenuOpen(false);setPickerOpen(false)}}
+    const dialog=menuOpen?drawerRef.current:pickerOpen?pickerRef.current:null
+    if(!dialog)return
+    const trigger=document.activeElement
+    dialog.focus()
+    const onKey=e=>{
+      if(e.key==='Escape'){setMenuOpen(false);setPickerOpen(false);return}
+      if(e.key!=='Tab')return
+      const targets=[...dialog.querySelectorAll('button:enabled,a[href],textarea:enabled')]
+      const first=targets[0],last=targets.at(-1)
+      if(document.activeElement===dialog||(e.shiftKey?document.activeElement===first:document.activeElement===last)){
+        e.preventDefault();(e.shiftKey?last:first)?.focus()
+      }
+    }
     window.addEventListener('keydown',onKey)
-    return()=>window.removeEventListener('keydown',onKey)
+    return()=>{window.removeEventListener('keydown',onKey);if(document.activeElement===document.body)trigger?.focus()}
   },[menuOpen,pickerOpen])
-  useEffect(()=>{if(menuOpen)drawerRef.current?.focus()},[menuOpen])
 
   function closeMenu(){setMenuOpen(false);menuButtonRef.current?.focus()}
   function openPicker(){
@@ -250,41 +264,60 @@ function CollectorSpace({session,user,signOut}) {
   }
   function toggleCard(n){
     setSelected(v=>v.includes(n)?v.filter(x=>x!==n):v.length<MAX_CARDS?[...v,n]:v)
-    setIgnored(v=>v.filter(x=>x!==n))
+    setIgnored(v=>selected.includes(n)?[...new Set([...v,n])]:v.filter(x=>x!==n))
   }
   function removeCard(n){
     setSelected(v=>v.filter(x=>x!==n))
     setIgnored(v=>v.includes(n)?v:[...v,n])
   }
+  function discardRisk(){
+    return (failed||repair||message.trim())&&!window.confirm('Quitter malgré un brouillon ou un échange non enregistré ?')
+  }
   function newConversation(){
     if(busy)return
+    if(discardRisk())return
     if(turns.length&&!save&&!window.confirm('Cet échange n’est pas enregistré. Commencer un nouveau tirage ?'))return
+    setFailed(null);setRepair(null)
     scrollIntent.current='top'
     setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setIgnored([]);setMessage('');setSave(false);setStatus('');setPickerOpen(false);setMenuOpen(false);setPending(null)
   }
-  async function send(e){
+  async function send(e,retry=null){
     e?.preventDefault()
-    const value=message.trim()
-    if(busy||sendLock.current||!value)return
+    if(busy||sendLock.current||repair||(!retry&&failed))return
+    const attempt=retry||{requestId:crypto.randomUUID(),cards:[...draft],message:message.trim(),
+      history:lumiaHistoryFromTurns(turns),conversationId,save}
+    if(!attempt.message)return
     sendLock.current=true
-    const cards=[...draft]
     stickRef.current=true
-    setBusy(true);setStatus('');setPending({message:value,cards});setMessage('');setPickerOpen(false)
-    const history=lumiaHistoryFromTurns(turns)
+    setBusy(true);setStatus('');setPending(attempt);setPickerOpen(false)
+    if(!retry)setMessage('')
     try{
-      const data=await call('chat',{cards,message:value,history,conversationId,save})
+      const data=await call('chat',attempt)
       if(!active.current)return
-      const turn=data.turn||{conversationId,cards,message:value,answer:data.answer}
+      if(!data.answer)throw Error('Réponse indisponible.')
+      const turn=data.turn||{conversationId,cards:attempt.cards,message:attempt.message,answer:data.answer}
       scrollIntent.current='answer'
       setTurns(prev=>[...prev,turn])
-      setSelected(cards);setIgnored([])
-      setStatus(save&&!data.saved?'La réponse est affichée, mais son enregistrement a échoué. Exporte-la si tu souhaites la garder.':data.incomplete?'La réponse a atteint sa limite de longueur. Tu peux demander de poursuivre.':'')
+      setSelected(attempt.cards);setIgnored([]);setFailed(null)
+      setRepair(data.repair||null)
+      setStatus(attempt.save&&!data.saved?'La réponse est affichée mais non enregistrée. Exporte-la avant de quitter.':data.incomplete?'La réponse a atteint sa limite de longueur.':'')
       if(data.saved){
         setArchive(prev=>[data.turn,...prev.filter(t=>t.id!==data.turn.id)])
         setOffset(n=>n+1)
       }
-    }catch(e){if(active.current){setStatus(e.message+' Ton message est gardé ci-dessous.');setMessage(value)}}
+    }catch(e){if(active.current){setStatus(e.message);setFailed(attempt)}}
     finally{sendLock.current=false;if(active.current){setPending(null);setBusy(false)}}
+  }
+  async function repairTurn(){
+    if(!repair||busy||sendLock.current)return
+    sendLock.current=true;setBusy(true)
+    try{
+      const data=await call('repair',{proof:repair})
+      if(!active.current)return
+      setTurns(prev=>[...prev.slice(0,-1),data.turn])
+      setRepair(null);setStatus('Échange enregistré.');await loadArchive()
+    }catch(e){setStatus(e.message)}
+    finally{sendLock.current=false;setBusy(false)}
   }
   async function loadMore(){
     if(busy||!more)return
@@ -295,20 +328,35 @@ function CollectorSpace({session,user,signOut}) {
     }catch(e){if(active.current)setArchiveError(e.message)}
     finally{if(active.current)setBusy(false)}
   }
-  function resume(id){
-    if(busy)return
+  async function resume(id){
+    if(busy||discardRisk())return
     if(turns.length&&!save&&!window.confirm('Cet échange n’est pas enregistré. Ouvrir un autre tirage ?'))return
-    const previous=archive.filter(t=>t.conversationId===id).reverse()
-    scrollIntent.current='bottom';stickRef.current=true
-    setConversationId(id);setTurns(previous);setSelected(previous.at(-1)?.cards||[]);setIgnored([]);setMessage('');setSave(true);setStatus('');setPickerOpen(false);setMenuOpen(false)
+    setBusy(true)
+    try{
+      const rows=[]
+      let page
+      do{
+        page=await call('history',{conversationId:id,offset:rows.length})
+        if(!active.current)return
+        if(!page.turns.length&&page.hasMore)throw Error('Historique incomplet.')
+        rows.push(...page.turns)
+      }while(page.hasMore)
+      if(!rows.length||new Set(rows.map(t=>t.id)).size!==rows.length)throw Error('Historique modifié. Actualise la liste.')
+      const previous=rows.reverse()
+      scrollIntent.current='bottom';stickRef.current=true
+      setFailed(null);setRepair(null);setConversationId(id);setTurns(previous);setSelected(previous.at(-1)?.cards||[])
+      setIgnored([]);setMessage('');setSave(true);setStatus('');setPickerOpen(false);setMenuOpen(false)
+    }catch(e){setArchiveError(e.message)}
+    finally{setBusy(false)}
   }
   async function remove(all=false,id=conversationId){
-    if(busy||!window.confirm(all?'Supprimer définitivement tous tes échanges Lumïa enregistrés ?':'Supprimer définitivement cet échange enregistré ?'))return
+    if(busy||!window.confirm(all?'Supprimer définitivement tous tes échanges Lumïa enregistrés et tes repères ?':'Supprimer définitivement cet échange enregistré ?'))return
     setBusy(true)
     try{
       await call('delete',all?{all:true}:{conversationId:id})
       if(!active.current)return
-      if(all||id===conversationId){scrollIntent.current='top';setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setSave(false);setMessage('');setPickerOpen(false)}
+      if(all){setMemoryOn(false);setMenuOpen(false)}
+      if(all||id===conversationId){setFailed(null);setRepair(null);setIgnored([]);scrollIntent.current='top';setConversationId(crypto.randomUUID());setTurns([]);setSelected([]);setSave(false);setMessage('');setPickerOpen(false)}
       await loadArchive()
       if(active.current)setStatus('Historique supprimé.')
     }catch(e){if(active.current)setStatus(e.message)}
@@ -323,7 +371,7 @@ function CollectorSpace({session,user,signOut}) {
   }
   function onKeyDown(e){
     // Ordinateur : Entrée envoie, Maj+Entrée va à la ligne. Écran tactile : Entrée va à la ligne.
-    if(e.key!=='Enter'||e.shiftKey||e.nativeEvent.isComposing)return
+    if(e.key!=='Enter'||e.shiftKey||e.nativeEvent.isComposing||e.nativeEvent.keyCode===229)return
     if(window.matchMedia?.('(pointer: coarse)').matches)return
     e.preventDefault();send()
   }
@@ -382,7 +430,7 @@ function CollectorSpace({session,user,signOut}) {
                   {playlist&&<a href={playlist} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#C9A84C]/45 px-4 text-sm text-[#8A6514]">{Icon.play}<span>Écouter une méditation</span></a>}
                 </div>
                 <label className="mt-5 flex items-start gap-3 text-[13px] leading-snug text-[#4A4460]"><input type="checkbox" className="mt-0.5 accent-[#C9A84C]" checked={save} disabled={busy} onChange={e=>setSave(e.target.checked)}/><span>Conserver cette conversation dans mon compte <span className="text-[#6B6580]">(facultatif)</span></span></label>
-                <p className="mt-3 text-xs leading-snug text-[#6B6580]">Accompagnement symbolique par IA · Messages traités par OpenAI · <a className="underline" href="/confidentialite">Confidentialité</a></p>
+                <p className="mt-3 text-xs leading-snug text-[#6B6580]">Accompagnement symbolique par IA · Messages et repères activés traités par OpenAI · <a className="underline" href="/confidentialite">Confidentialité</a></p>
               </>}
             </div>
           </div>
@@ -406,7 +454,7 @@ function CollectorSpace({session,user,signOut}) {
 
       {pickerOpen&&<>
         <div aria-hidden="true" className="absolute inset-0 z-20 bg-[#1A1535]/30" onClick={()=>closePicker()}/>
-        <section className="absolute inset-x-0 bottom-0 z-30 flex max-h-[88%] flex-col rounded-t-3xl border-t border-[#C9A84C]/45 bg-[#FFFFFF] shadow-[0_-12px_40px_rgba(26,21,53,.14)]" role="dialog" aria-modal="true" aria-labelledby="lumia-picker-title">
+        <section ref={pickerRef} tabIndex={-1} className="absolute inset-x-0 bottom-0 z-30 flex max-h-[88%] flex-col rounded-t-3xl border-t border-[#C9A84C]/45 bg-[#FFFFFF] shadow-[0_-12px_40px_rgba(26,21,53,.14)]" role="dialog" aria-modal="true" aria-labelledby="lumia-picker-title">
           <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[#C9A84C]/45" aria-hidden="true"/>
           <div className="mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between gap-2 pb-2 pl-4 pr-1.5 pt-1">
             <div className="min-w-0"><h2 id="lumia-picker-title" className="font-georgia text-lg text-[#8A6514]">Retrouver mes cartes <span className="font-sans text-sm text-[#5E5874]">{selected.length}/{MAX_CARDS}</span></h2><p className="text-xs leading-snug text-[#5E5874]">Touche les numéros imprimés sur tes cartes, dans l’ordre de ton tirage. Tu peux aussi les écrire dans ton message.</p></div>
@@ -429,6 +477,12 @@ function CollectorSpace({session,user,signOut}) {
 
     <footer className="lumia-composer relative z-10 shrink-0 bg-[#FFFDF9] px-3 pt-1">
       <form className="mx-auto max-w-3xl" onSubmit={send}>
+        {failed&&<div className="flex items-center gap-2 text-sm">
+          <span className="min-w-0 flex-1 truncate">{failed.message}</span>
+          <button type="button" className={secondary} disabled={busy} onClick={()=>send(null,failed)}>Réessayer</button>
+          <button type="button" className="min-h-12" disabled={busy} onClick={()=>{setFailed(null);setStatus('')}}>Écarter</button>
+        </div>}
+        {repair&&<button type="button" disabled={busy} className={secondary} onClick={repairTurn}>Réessayer l’enregistrement sans régénérer</button>}
         {status&&<p role="status" className="mb-2 flex items-start justify-between gap-2 rounded-xl border border-[#C9A84C]/40 bg-[#FFFFFF] px-3 py-2 text-xs leading-snug text-[#8A6514]"><span>{status}</span><button type="button" className="-my-1 shrink-0 px-1 text-[#5E5874]" onClick={()=>setStatus('')} aria-label="Masquer ce message">✕</button></p>}
         <div className="rounded-[26px] border border-[#C9A84C]/45 bg-[#FFFFFF] p-1.5 shadow-[0_2px_14px_rgba(26,21,53,.07)] focus-within:border-[#C9A84C]/90">
           {draft.length>0&&<div className="lumia-chips flex items-center gap-1.5 overflow-x-auto px-1 pb-1.5 pt-0.5" role="group" aria-label="Ton tirage">
@@ -440,14 +494,14 @@ function CollectorSpace({session,user,signOut}) {
             </span>})}
           </div>}
           <div className="flex items-end gap-1">
-            <button type="button" className={'relative '+iconButton} onClick={openPicker} aria-label={draft.length?'Revoir mes cartes ('+draft.length+')':'Retrouver mes cartes dans la liste'} aria-haspopup="dialog" aria-expanded={pickerOpen} title="Retrouver mes cartes">
+            <button type="button" disabled={busy} className={'relative '+iconButton} onClick={openPicker} aria-label={draft.length?'Revoir mes cartes ('+draft.length+')':'Retrouver mes cartes dans la liste'} aria-haspopup="dialog" aria-expanded={pickerOpen} title="Retrouver mes cartes">
               {Icon.cards}{draft.length>0&&<span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#C9A84C] px-1 text-[11px] font-bold text-[#1A1535]">{draft.length}</span>}
             </button>
-            <textarea ref={inputRef} id="lumia-message" aria-label="Message à Lumïa" className="max-h-[140px] min-h-[44px] flex-1 resize-none bg-transparent px-1 py-[11px] text-base leading-[22px] text-[#1A1535] outline-none placeholder:text-[#8E88A0]" rows={1} maxLength={1800} placeholder={turns.length||draft.length?'Ta question…':'Raconte ton tirage…'} value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={onKeyDown} enterKeyHint="send" autoComplete="off"/>
-            <button type="submit" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#C9A84C] text-[#1A1535] transition-opacity disabled:opacity-30" disabled={busy||!message.trim()} aria-label="Envoyer à Lumïa">{busy?<span className="lumia-spinner" aria-hidden="true"/>:Icon.send}</button>
+            <textarea ref={inputRef} id="lumia-message" aria-label="Message à Lumïa" className="max-h-[140px] min-h-[44px] flex-1 resize-none bg-transparent px-1 py-[11px] text-base leading-[22px] text-[#1A1535] outline-none placeholder:text-[#8E88A0]" rows={1} maxLength={1800} placeholder={turns.length||draft.length?'Ta question…':'Raconte ton tirage…'} value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={onKeyDown} enterKeyHint="enter" autoComplete="off"/>
+            <button type="submit" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#C9A84C] text-[#1A1535] transition-opacity disabled:opacity-30" disabled={busy||!!failed||!!repair||!message.trim()} aria-label="Envoyer à Lumïa">{busy?<span className="lumia-spinner" aria-hidden="true"/>:Icon.send}</button>
           </div>
         </div>
-        <p className="lumia-footnote mt-1 truncate text-center text-[11px] text-[#6B6580]">{save?'Conversation conservée · ':''}Lecture symbolique, pas une prédiction.</p>
+        <p className="lumia-footnote mt-1 truncate text-center text-[11px] text-[#6B6580]">{memoryOn?'Repères actifs · ':''}{save&&!repair?'Conversation conservée · ':''}Lecture symbolique, pas une prédiction.</p>
       </form>
     </footer>
 
@@ -457,6 +511,7 @@ function CollectorSpace({session,user,signOut}) {
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#C9A84C]/30 pl-4 pr-1.5"><h2 className="font-georgia text-lg text-[#8A6514]">Mes conversations</h2><button type="button" className={iconButton} onClick={closeMenu} aria-label="Fermer le menu">{Icon.close}</button></div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
           <button type="button" className={menuItem+' text-[#8A6514]'} onClick={newConversation} disabled={busy}>{Icon.compose}<span>Nouvelle conversation</span></button>
+          <LumiaMemory call={call} disabled={busy} onChange={setMemoryOn}/>
           {archiveError&&<p role="alert" className="px-3 py-2 text-sm">{archiveError} <button className="underline" disabled={busy} onClick={loadArchive}>Réessayer</button></p>}
           {!conversations.length&&!archiveError&&<p className="px-3 py-3 text-sm leading-snug text-[#5E5874]">Aucune conversation conservée. Coche « Conserver » au début d’un échange pour la retrouver ici.</p>}
           <ul className="mt-1 space-y-1">
@@ -474,7 +529,7 @@ function CollectorSpace({session,user,signOut}) {
             <button type="button" className={menuItem} disabled={!turns.length||busy} onClick={()=>download(turns)}><span aria-hidden="true" className="w-[22px] text-center">⤓</span><span>Exporter cette conversation</span></button>
             <a href="/mon-espace" className={menuItem}><span aria-hidden="true" className="w-[22px] text-center">◎</span><span>Mon espace MediumIA</span></a>
             <a href="/confidentialite" className={menuItem}><span aria-hidden="true" className="w-[22px] text-center">§</span><span>Confidentialité</span></a>
-            {archive.length>0&&<button type="button" className={menuItem+' text-[#A3322A]'} disabled={busy} onClick={()=>remove(true)}><span aria-hidden="true" className="w-[22px] text-center">✕</span><span>Supprimer tout mon historique</span></button>}
+            {(archive.length>0||memoryOn)&&<button type="button" className={menuItem+' text-[#A3322A]'} disabled={busy} onClick={()=>remove(true)}><span aria-hidden="true" className="w-[22px] text-center">✕</span><span>Supprimer tout mon historique</span></button>}
           </div>
         </div>
         <div className="shrink-0 border-t border-[#C9A84C]/30 px-4 pt-3" style={{paddingBottom:'max(14px, env(safe-area-inset-bottom))'}}>

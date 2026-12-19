@@ -4,8 +4,9 @@ import { lumiaHistoryFromTurns } from '../lib/lumiaConversation.js'
 import { issueLumiaCode, verifyLumiaCode, parseLumiaReference, parseLumiaTurn, buildLumiaRequest } from '../lib/lumiaOracle.js'
 
 const secret='test-secret-not-a-real-credential-'.repeat(2)
-const fixture={cards:Array.from({length:45},(_,i)=>[i,'Carte '+i,'Mot '+i]),
-  meditations:Array.from({length:12},(_,i)=>['Meditation '+i,[i]]),skill:'Lecture symbolique.',spreads:'Tirage libre.'}
+import {titles,associations} from '../lib/lumiaReference.js'
+const fixture={cards:Array.from({length:45},(_,i)=>[i,titles[i],'Mot '+i]),
+  meditations:associations,skill:'Lecture symbolique.',spreads:'Tirage libre.'}
 
 test('Lumïa : codes individuels signés, altérations rejetées',()=>{
   const a=issueLumiaCode(secret), b=issueLumiaCode(secret)
@@ -85,7 +86,7 @@ test('Lumïa : réponses longues abrégées, premier et dernier échanges conser
 })
 test('Lumïa : voix incarnée, conversation continue et méditations sans base documentaire',()=>{
   const {instructions}=buildLumiaRequest(fixture,{cards:[7,12],message:'Mon déménagement',history:[]})
-  for (const rule of [/INCARNER LES SYMBOLES/,/RELIER À L’HISTOIRE/,/CONTINUITÉ ÉMOTIONNELLE/,/OUVRIR SANS PRÉDIRE/,/ne promets jamais qu’un événement arrivera/,/VARIER/,/ne répète pas d’avertissement/,/Ne mentionne jamais de base, de tableau, de référentiel/,/n’accorde jamais un adjectif ou un participe qui la désigne/,/une seule au plus par réponse/,/ne renomme pas les cartes à chaque message/,/s’il n’y en a pas, choisis dans la liste complète des méditations/,/Pas dans la première lecture/,/Ne repropose pas une méditation déjà proposée/,/CLÔTURE : n’ajoute pas de rituel de fin/,/nomme au plus une carte par réponse/,/ne repropose pas un geste déjà suggéré/,/une conversation sans aucune question devient un monologue/,/AU-DELÀ DE L’ÂME : cet oracle porte un message personnel venant de l’âme/,/relie ce message à sa situation/,/N’emploie ni point médian ni double forme/,/pas de question à options d’un message à l’autre/,/ne commence pas par ce que tu ne peux pas savoir/])
+  for (const rule of [/INCARNER LES SYMBOLES/,/RELIER À L’HISTOIRE/,/CONTINUITÉ ÉMOTIONNELLE/,/OUVRIR SANS PRÉDIRE/,/ne promets jamais qu’un événement arrivera/,/VARIER/,/ne répète pas d’avertissement/,/Ne mentionne jamais de base, de tableau, de référentiel/,/n’accorde jamais un adjectif ou un participe qui la désigne/,/une seule au plus par réponse/,/ne renomme pas les cartes à chaque message/,/Si aucune piste n’est associée, ne lui en attribue pas/,/Pas dans la première lecture/,/Ne repropose pas une méditation déjà proposée/,/CLÔTURE : n’ajoute pas de rituel de fin/,/nomme au plus une carte par réponse/,/ne repropose pas un geste déjà suggéré/,/une conversation sans aucune question devient un monologue/,/AU-DELÀ DE L’ÂME : cet oracle porte un message personnel venant de l’âme/,/relie ce message à sa situation/,/N’emploie ni point médian ni double forme/,/pas de question à options d’un message à l’autre/,/ne commence pas par ce que tu ne peux pas savoir/])
     assert.match(instructions,rule)
   assert.doesNotMatch(instructions,/suggestion issue du tableau/)
   assert.ok(instructions.indexOf('VOIX DE LUMÏA')>instructions.indexOf('Lecture symbolique.'),'la voix web suit la consigne d’origine')

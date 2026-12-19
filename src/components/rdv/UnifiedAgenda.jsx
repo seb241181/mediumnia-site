@@ -6,6 +6,8 @@ import luxonPlugin from '@fullcalendar/luxon3'
 import interactionPlugin from '@fullcalendar/interaction'
 import frLocale from '@fullcalendar/core/locales/fr'
 import { rescheduleErrorMessage } from '../../lib/rdvAgendaMessages.js'
+import GoogleEventAttach from './GoogleEventAttach.jsx'
+import ManualBookingForm from './ManualBookingForm.jsx'
 import './UnifiedAgenda.css'
 
 const phoneDigits = value => String(value || '').replace(/\D/g, '')
@@ -441,6 +443,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     {!current && !snapshot.error && <p role="status">Chargement de la période…</p>}
     {snapshot.sources.google && snapshot.sources.google !== 'ready' && <p role="status">{snapshot.sources.google === 'not_connected' ? 'Google Calendar non connecté.' : 'Google Calendar indisponible : événements Google incomplets.'}</p>}
     {snapshot.sources.finance === 'unavailable' && <p role="status">Paiements indisponibles : les montants restent inconnus.</p>}
+    <ManualBookingForm practitionerId={practitionerId} session={session} services={snapshot.services || []} onCreated={() => setRefreshKey(value => value + 1)} />
     <div className="agenda-tools">
       <section className="agenda-day-note" aria-label="Note du jour">
         <label htmlFor="agenda-day-note"><strong>Note du {new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(noteDate + 'T12:00:00Z'))}</strong> <small>(visible par vous seul)</small></label>
@@ -583,6 +586,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
         <h4>Paiement</h4>
         {selected.payment ? <><dl><dt>Montant</dt><dd>{money(selected.payment.total_cents)}</dd><dt>Enregistré net</dt><dd>{money(selected.payment.paid_cents)}</dd>{selected.status === 'no_show' ? <><dt>Solde non encaissé</dt><dd>{money(selected.payment.remaining_cents)}</dd></> : <><dt>Reste à régler</dt><dd>{money(selected.payment.remaining_cents)}</dd></>}</dl><p>Registre MediumIA. Non vérifié auprès du prestataire dans cet agenda.</p></> : <p>{selected.source === 'google' ? 'Aucun paiement MediumIA associé.' : 'Montants inconnus.'}</p>}
         </>}
+        {selected.source === 'mediumia' && selected.status === 'confirmed' && !selected.google_linked && !selected.google_sync && snapshot.sources?.google === 'ready' && <GoogleEventAttach key={selected.booking_id} record={selected} session={session} onAttached={() => setRefreshKey(value => value + 1)} />}
         {selected.source === 'mediumia' && selected.status === 'no_show' && <p className="agenda-action-status">Client non présenté. Le solde non encaissé n’est pas facturé automatiquement ; les arrhes déjà versées restent inscrites à leur date d’encaissement.</p>}
         {selected.source === 'mediumia' && selected.status === 'confirmed' && <>
           {new Date(selected.end).getTime() <= Date.now() && selected.session_outcome === 'pending' && <button className="agenda-secondary-action" type="button" disabled={actionBusy} onClick={() => setSessionOutcome('completed')}>{Date.now() - new Date(selected.end).getTime() > 4 * 86400000 ? 'Séance effectuée — sans demande tardive' : 'Séance effectuée — autoriser le remerciement'}</button>}

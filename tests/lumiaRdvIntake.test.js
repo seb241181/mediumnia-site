@@ -421,8 +421,9 @@ test('a Lumia video request synced to Google never asks for a Meet (real sync co
       const q = {
         select() { return q }, eq() { return q },
         single() { return Promise.resolve({ data: table === 'booking_calendar_connections' ? { access_token_enc: encrypt('jeton-test'), refresh_token_enc: null, token_expiry: '2099-01-01T00:00:00Z', google_calendar_id: 'test@group.calendar.google.com' } : null }) },
-        update(values) { updates.push({ table, values }); return q },
-        then(ok, ko) { return Promise.resolve({ data: null, error: null }).then(ok, ko) },
+        update(values) { updates.push({ table, values }); q.updating = true; return q },
+        is() { return q },
+        then(ok, ko) { return Promise.resolve({ data: q.updating ? [{ id: 'bk' }] : null, error: null }).then(ok, ko) },
       }
       return q
     },

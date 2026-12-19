@@ -5,6 +5,7 @@ import { setRememberMe } from '../../lib/authStorage.js'
 import { NewPasswordForm } from './PasswordForms.jsx'
 import EmailPreferences from './EmailPreferences.jsx'
 import ProfileForm from './ProfileForm.jsx'
+import { CabinetAddressIfPresent } from '../rdv/CabinetAddress.jsx'
 import { checkEmailDelivery, useDeliveryRecheck } from '../../lib/emailDeliveryCheck.js'
 import {
   ACCOUNT_PATH,
@@ -351,6 +352,7 @@ function BookingCard({ booking, upcoming, token }) {
       </dl>
       {status.detail && <p className="mt-3 font-georgia text-sm text-mist">{status.detail}</p>}
       {upcoming && mode.note && <p className="mt-3 rounded-xl border border-gold/20 bg-gold/[.06] p-3 font-georgia text-sm leading-relaxed text-deep">{mode.note}</p>}
+      {upcoming && <CabinetAddressIfPresent practitionerSlug={booking.practitionerSlug} modality={booking.mode} className="mt-3" />}
 
       <div className="mt-4 border-t border-gold/15 pt-4">
         <dl className="space-y-1.5 font-georgia text-sm">

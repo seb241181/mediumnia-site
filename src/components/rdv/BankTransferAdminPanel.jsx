@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import BankRequestSecretariatTools from './BankRequestSecretariatTools.jsx'
 
 const money=n=>(Number(n)/100).toFixed(2).replace('.',',')+' €'
 const when=d=>new Intl.DateTimeFormat('fr-FR',{
@@ -49,6 +50,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
     finally{setBusy(null)}
   }
   const pending=rows.filter(r=>r.status==='pending'||r.status==='expired').sort((a,b)=>Number(a.status==='expired')-Number(b.status==='expired')||Date.parse(a.starts_at)-Date.parse(b.starts_at))
+  const googleAlerts=rows.filter(r=>r.google_alert&&!pending.includes(r))
   return (
     <section className="rounded-2xl border border-gold/25 bg-white/60 p-4 sm:p-6">
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
@@ -92,6 +94,22 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
           </div>
         </div>
       )}
+      {googleAlerts.length>0&&(
+        <div role="alert" className="my-5 rounded-xl border border-amber-300 bg-amber-50/80 p-4">
+          <h3 className="font-georgia font-semibold text-deep">Google Agenda — événements à vérifier à la main</h3>
+          <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">
+            La suppression automatique d’un événement jaune « Virement en attente » a échoué plusieurs fois. Ouvrez Google Agenda à ce créneau et supprimez l’événement jaune s’il est encore présent.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {googleAlerts.map(row=>(
+              <li key={row.id} className="rounded-lg border border-amber-200 bg-white p-3 text-sm">
+                <span className="font-georgia font-semibold">{row.customer_name}</span> — {when(row.starts_at)}
+                <span className="block text-xs text-mist">Réf. {row.reference} · {row.status==='confirmed'?'virement confirmé':row.status==='cancelled'?'demande annulée':row.status}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="space-y-3">
         {pending.map(row=><article key={row.id} className="rounded-xl border border-gold/20 bg-white/75 p-4">
           <div className="flex flex-wrap justify-between gap-3">
@@ -110,12 +128,19 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
           <p className="my-3 text-sm text-mist">
             {row.status==='expired'?'Ancien dossier expiré : créneau libéré, à régulariser manuellement':row.no_auto_expiry?'Créneau réservé — virement à vérifier (pas d’annulation automatique)':'Bloqué jusqu’au '+when(row.expires_at)}
           </p>
+          {row.google_alert&&<p role="alert" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {String(row.google_alert).startsWith('orphan')
+              ?'Google Agenda : un événement jaune « Virement en attente » n’a pas pu être supprimé automatiquement. Vérifiez ce créneau dans l’agenda et supprimez-le à la main si besoin.'
+              :'Google Agenda : la synchronisation de ce dossier a échoué plusieurs fois. Vérifiez ce créneau dans l’agenda.'}
+          </p>}
           {row.status==='pending'&&<div className="flex flex-wrap gap-2">
             <button onClick={()=>act(row,'confirm')} disabled={busy===row.id}
               className="rounded-lg bg-deep px-3 py-2 text-sm text-cream disabled:opacity-50">Virement reçu : confirmer</button>
             <button onClick={()=>act(row,'cancel')} disabled={busy===row.id}
               className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 disabled:opacity-50">Libérer le créneau</button>
           </div>}
+          {row.status==='pending'&&<BankRequestSecretariatTools row={row} token={token} practitionerId={practitionerId}
+            onDone={()=>{void load();onChanged?.();window.dispatchEvent(new Event('mediumia:finance-saved'))}}/>}
         </article>)}
       </div>
     </section>

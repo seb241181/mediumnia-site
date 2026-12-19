@@ -42,6 +42,7 @@ import { getPublicSlotOffer } from '../lib/rdvSlotOffers.js'
 import { deleteBookingFromGoogleCalendar, syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
 import { isVideoOnly, visioLabel, visioContactNote, VISIO_PENDING_NOTE } from '../lib/visioChannel.js'
 import { accountSpaceEmailBlock, accountSpaceUrl, normalizeVideoChannel, saveBookingContactMode, singleModality } from '../lib/rdvContactMode.js'
+import { CABINET_LOCATION, cabinetAddressEmailHtml, cabinetAddressEmailText, isCabinetAppointment } from '../lib/cabinetAddress.js'
 import { recordBookingConsent } from '../lib/marketingConsent.js'
 import {
   bookingCancellationUrl,
@@ -222,13 +223,14 @@ function paymentInstructions(modality = []) {
   return null
 }
 
-function buildInstantConfirmationHtml({ firstName, svcTitle, startsAt, timezone, modality, cancelUrl, videoChannel = null, phone = null, accountUrl = null }) {
+function buildInstantConfirmationHtml({ firstName, svcTitle, startsAt, timezone, modality, cancelUrl, videoChannel = null, phone = null, accountUrl = null, practitionerSlug = null }) {
   const { dateText, timeText } = formatBookingDate(startsAt, timezone)
   const payment = paymentInstructions(modality)
   // Visio = WhatsApp ou FaceTime, jamais Google Meet : canal choisi, sinon à confirmer.
   const visio = isVideoOnly(modality) ? visioLabel(videoChannel || 'a_preciser') : null
   const contactNote = visioContactNote(visio, phone)
   const account = accountSpaceEmailBlock(accountUrl)
+  const showCabinet = isCabinetAppointment({ practitionerSlug, modality })
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rendez-vous confirmé</title></head>
 <body style="margin:0;padding:0;background:#FAFAF7;font-family:Georgia,serif;color:#1A1535;">
 <div style="max-width:560px;margin:0 auto;padding:40px 24px;">
@@ -243,6 +245,7 @@ function buildInstantConfirmationHtml({ firstName, svcTitle, startsAt, timezone,
   </div>
   ${visio ? `<p style="font-size:14px;line-height:1.7;color:#4A3F6B;">${escapeHtml(contactNote || VISIO_PENDING_NOTE)}</p>` : ''}
   ${payment ? `<p style="font-size:14px;line-height:1.7;color:#4A3F6B;">${escapeHtml(payment)}</p>` : ''}
+  ${showCabinet ? cabinetAddressEmailHtml() : ''}
   ${account.html}
   <p style="font-size:14px;line-height:1.7;color:#4A3F6B;margin-top:24px;">Vous pouvez annuler vous-même jusqu’à 48 heures avant le rendez-vous.</p>
   <p style="margin:22px 0 30px;"><a href="${escapeHtml(cancelUrl)}" style="display:inline-block;background:#1A1535;color:#C9A84C;text-decoration:none;padding:13px 20px;border-radius:9px;font-weight:bold;">Annuler mon rendez-vous</a></p>
@@ -251,17 +254,19 @@ function buildInstantConfirmationHtml({ firstName, svcTitle, startsAt, timezone,
 </div></body></html>`
 }
 
-function buildInstantConfirmationText({ firstName, svcTitle, startsAt, timezone, modality, cancelUrl, videoChannel = null, phone = null, accountUrl = null }) {
+function buildInstantConfirmationText({ firstName, svcTitle, startsAt, timezone, modality, cancelUrl, videoChannel = null, phone = null, accountUrl = null, practitionerSlug = null }) {
   const { dateText, timeText } = formatBookingDate(startsAt, timezone)
   const payment = paymentInstructions(modality)
   const visio = isVideoOnly(modality) ? visioLabel(videoChannel || 'a_preciser') : null
   const contactNote = visioContactNote(visio, phone)
   const account = accountSpaceEmailBlock(accountUrl)
+  const showCabinet = isCabinetAppointment({ practitionerSlug, modality })
   return [
     `Bonjour ${firstName},`, '', 'Votre rendez-vous est confirmé.', '',
     `Prestation : ${svcTitle}`, `Date : ${dateText}`, `Heure : ${timeText}`,
     ...(visio ? [`Modalité : ${visio}`, contactNote || VISIO_PENDING_NOTE] : []),
     ...(payment ? ['', payment] : []), '',
+    ...(showCabinet ? [cabinetAddressEmailText(), ''] : []),
     ...account.text,
     'Vous pouvez annuler vous-même jusqu’à 48 heures avant le rendez-vous :', cancelUrl, '',
     'À moins de 48 heures, contactez directement Sébastien.', '',
@@ -586,7 +591,7 @@ export default async function handler(req, res) {
 
   const { data: practitioner, error: practErr } = await supabase
     .from('booking_practitioners')
-    .select('id, name, timezone, is_active, booking_enabled, booking_horizon_days, min_advance_hours, buffer_before_min, buffer_after_min, max_per_day')
+    .select('id, slug, name, timezone, is_active, booking_enabled, booking_horizon_days, min_advance_hours, buffer_before_min, buffer_after_min, max_per_day')
     .eq('slug', practitioner_slug)
     .single()
 
@@ -914,6 +919,7 @@ export default async function handler(req, res) {
       startsAt:    startsAtUTC.toISOString(),
       endsAt:      endsAtUTC.toISOString(),
       timezone:    practitioner.timezone || 'Europe/Paris',
+      location:    isCabinetAppointment({ practitionerSlug: practitioner.slug, modality: service.modality }) ? CABINET_LOCATION : undefined,
       customerMessage: customer.message?.trim() || null,
       description: [
         'MediumIA Rendez-vous', '',
@@ -948,6 +954,7 @@ export default async function handler(req, res) {
         videoChannel,
         phone: customer.phone?.trim() || null,
         accountUrl: accountSpaceUrl(),
+        practitionerSlug: practitioner.slug,
       }),
       text: buildInstantConfirmationText({
         firstName: customer.firstName.trim(),
@@ -959,6 +966,7 @@ export default async function handler(req, res) {
         videoChannel,
         phone: customer.phone?.trim() || null,
         accountUrl: accountSpaceUrl(),
+        practitionerSlug: practitioner.slug,
       }),
       idempotencyKey: `booking-confirmation-client/${instantBookingId}`,
     })

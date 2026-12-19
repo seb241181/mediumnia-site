@@ -533,6 +533,11 @@ export default function AccountPage() {
       <h1 className="mt-1 font-georgia text-2xl font-medium sm:text-3xl">Bonjour{overview?.upcoming?.[0]?.contact?.firstName ? ` ${overview.upcoming[0].contact.firstName}` : ''}</h1>
       <p className="mt-1 break-all font-georgia text-sm text-mist">{user.email}</p>
 
+      <a href="/lumia" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/45 bg-deep p-4 text-gold">
+        <span><span className="block font-georgia text-lg">Lumïa — Au-delà de l’Âme</span><span className="block text-xs">Activer mon oracle ou retrouver mes échanges privés.</span></span>
+        <span aria-hidden="true">→</span>
+      </a>
+
       <nav className="mt-6 flex gap-2" aria-label="Sections de mon espace">
         {TABS.map(([id, text]) => (
           <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}

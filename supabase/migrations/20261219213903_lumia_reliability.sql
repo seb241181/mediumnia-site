@@ -91,7 +91,7 @@ revoke all on public.lumia_daily_usage from public,anon,authenticated,service_ro
 grant select,insert,update on public.lumia_daily_usage to service_role;
 -- The global lock covers admission only. Never hold a database lock during generation.
 create function public.lumia_begin(p_user uuid,p_request uuid,p_thread uuid,p_hash text,p_save boolean,
- p_hour int,p_day int,p_reserve int,p_budget int,p_client text,p_global text)
+ p_hour int,p_day int,p_reserve int,p_budget int,p_client text,p_global text,p_month int)
 returns text language plpgsql security invoker set search_path='' as $$
 declare prior public.lumia_requests; today date:=(now() at time zone 'UTC')::date;
 begin
@@ -104,7 +104,11 @@ begin
  if exists(select from public.lumia_requests where user_id=p_user and conversation_id=p_thread and
     (state='deleted' or (state='running' and created_at>now()-interval '90 seconds'))) then return 'busy'; end if;
  insert into public.lumia_daily_usage(day) values(today) on conflict do nothing;
- if p_budget<=0 or p_reserve<=0 or (select micro_usd from public.lumia_daily_usage where day=today)+p_reserve>p_budget then return 'budget'; end if;
+ -- Same lock as finish. Include unresolved reservations across all accounts.
+ if p_month is null or p_budget is null or p_reserve is null or p_month<=0 or
+    (select coalesce(sum(micro_usd),0) from public.lumia_daily_usage
+       where day>=date_trunc('month',today::timestamp)::date and day<=today)+p_reserve>p_month or
+    p_budget<=0 or p_reserve<=0 or (select micro_usd from public.lumia_daily_usage where day=today)+p_reserve>p_budget then return 'budget'; end if;
  if (public.consume_api_rate_limit(p_client,'lumia_client_v1',p_hour,p_day)->>'allowed')::boolean is not true then return 'limit'; end if;
  if (public.consume_api_rate_limit(p_global,'lumia_global_v1',100,500)->>'allowed')::boolean is not true then return 'limit'; end if;
  update public.lumia_daily_usage set micro_usd=micro_usd+p_reserve where day=today;
@@ -145,8 +149,8 @@ begin
 end $$;
 revoke all on function public.lumia_manage(uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.lumia_manage(uuid,text,text,text) to service_role;
-revoke all on function public.lumia_begin(uuid,uuid,uuid,text,boolean,int,int,int,int,text,text) from public,anon,authenticated;
-grant execute on function public.lumia_begin(uuid,uuid,uuid,text,boolean,int,int,int,int,text,text) to service_role;
+revoke all on function public.lumia_begin(uuid,uuid,uuid,text,boolean,int,int,int,int,text,text,int) from public,anon,authenticated;
+grant execute on function public.lumia_begin(uuid,uuid,uuid,text,boolean,int,int,int,int,text,text,int) to service_role;
 revoke all on function public.lumia_finish(uuid,uuid,int,int,int,jsonb) from public,anon,authenticated;
 grant execute on function public.lumia_finish(uuid,uuid,int,int,int,jsonb) to service_role;
 revoke all on function public.lumia_forget(uuid,uuid) from public,anon,authenticated;

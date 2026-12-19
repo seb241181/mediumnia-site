@@ -56,6 +56,7 @@ const currentTime = () => Date.now()
 
 export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPasswordReset, returnPath = ACCOUNT_PATH, initialMode = 'welcome' }) {
   const [email, setEmail] = useState('')
+  const lumia=returnPath==='/lumia'
   const [mode, setMode] = useState(initialMode) // welcome | password | code | forgot
   const [codePurpose, setCodePurpose] = useState('signin') // signin | create
   const [password, setPasswordValue] = useState('')
@@ -260,7 +261,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
           ? 'Indiquez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.'
           : codePurpose === 'create' && mode === 'code'
             ? 'Indiquez votre adresse e-mail : nous vous enverrons un code pour confirmer la création de votre espace gratuit.'
-            : 'Indiquez l’adresse e-mail utilisée pour vos réservations.'}
+            : lumia ? 'Utilisez l’adresse e-mail associée à votre Oracle.' : 'Indiquez l’adresse e-mail utilisée pour vos réservations.'}
       </p>
       {mode !== 'forgot' && codePurpose !== 'create' && (
         <div className="mt-5 flex gap-2" role="tablist" aria-label="Moyen de connexion">
@@ -278,12 +279,12 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
       >
         <label className="block">
           <span className={label}>Votre adresse e-mail</span>
-          <input type="email" autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} className={input} placeholder="vous@exemple.fr" />
+          <input type="email" name="email" autoComplete={lumia&&mode==='password'?'username':'email'} autoCapitalize="none" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} className={input} placeholder="vous@exemple.fr" />
         </label>
         {mode === 'password' && (
           <label className="block">
             <span className={label}>Votre mot de passe</span>
-            <input type="password" autoComplete="current-password" value={password} onChange={(event) => setPasswordValue(event.target.value)} className={input} />
+            <input type="password" name="password" autoComplete="current-password" value={password} onChange={(event) => setPasswordValue(event.target.value)} className={input} />
           </label>
         )}
         {mode !== 'forgot' && codePurpose !== 'create' && (
@@ -318,7 +319,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
         )}
       </form>
       <button type="button" disabled={busy} onClick={returnToChoices} className="mt-4 w-full py-1 font-georgia text-xs text-mist underline hover:text-deep">
-        Retour aux choix
+        {lumia?'Créer un compte ou revenir aux choix':'Retour aux choix'}
       </button>
       <p className="mt-5 text-center font-georgia text-xs leading-relaxed text-mist">
         Gratuit et facultatif : vous pouvez toujours réserver sans compte. Vos données sont traitées selon notre{' '}

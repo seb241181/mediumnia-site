@@ -19,9 +19,9 @@ insert into booking_practitioners values(md5('owner')::uuid,'sebastien-seguin');
 \i supabase/migrations/20260828060000_create_api_rate_limits.sql
 \i supabase/migrations/20261217220000_lumia_collector_accounts.sql
 \i supabase/migrations/20261217223000_lumia_access_by_email.sql
-\i supabase/migrations/20261219120000_lumia_reliability.sql
+\i supabase/migrations/20261219213903_lumia_reliability.sql
 create function qa_start(k text, cap int default 10000) returns text language sql as $$
- select lumia_begin(md5('alice')::uuid,md5(k)::uuid,md5(k)::uuid,'qa',true,40,150,1000,cap,repeat('e',64),repeat('f',64))
+ select lumia_begin(md5('alice')::uuid,md5(k)::uuid,md5(k)::uuid,'qa',true,40,150,1000,cap,repeat('e',64),repeat('f',64),3000000)
 $$;
 do $$
 begin
@@ -54,6 +54,9 @@ do $$ begin
  assert (select count(*)=1 from lumia_collector_access where issued_at is not null);
  assert (select count(*)=1 from lumia_match_email(repeat('c',64),md5('alice')::uuid));
  assert qa_start('cap',1)='budget';
+ insert into lumia_daily_usage(day,micro_usd)
+ values(date_trunc('month',now() at time zone 'UTC')::date-1,3000000);
+ assert lumia_begin(md5('alice')::uuid,md5('month')::uuid,md5('month')::uuid,'qa',true,40,150,1000,10000,repeat('e',64),repeat('f',64),999)='budget';
 end $$;
 SQL
 PGAPPNAME=lumiaA db -c "set role service_role;begin;select qa_start('same');select pg_sleep(2);commit" > "$d/a" &
@@ -87,7 +90,8 @@ begin
  assert (lumia_finish(u,k,30,10,8,t)->>'id') is null;
  perform lumia_forget(u,null);
  assert not exists(select from lumia_notes);
- assert (select count(*)=1 and sum(input_tokens)=30 and sum(output_tokens)=10 and sum(micro_usd)=8 from lumia_daily_usage);
+ assert (select count(*)=1 and sum(input_tokens)=30 and sum(output_tokens)=10 and sum(micro_usd)=8 from lumia_daily_usage where day=(now() at time zone 'UTC')::date);
+ assert lumia_begin(md5('bob')::uuid,md5('month2')::uuid,md5('month2')::uuid,'qa',true,40,150,1000,10000,repeat('d',64),repeat('f',64),1007)='budget';
 end $$;
 reset role;
 delete from auth.users where id=md5('alice')::uuid;

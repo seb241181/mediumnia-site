@@ -7,8 +7,16 @@ import { extractLumiaCards,lumiaDraftCards } from '../lib/lumiaCards.js'
 import { titles, associations, meditationMap } from '../lib/lumiaReference.js'
 import { buildLumiaRequest, parseLumiaReference } from '../lib/lumiaOracle.js'
 import { lumiaHistoryFromTurns } from '../lib/lumiaConversation.js'
-import { allowance,estimateUsage,receipt,verifyReceipt } from '../lib/lumiaReliability.js'
+import { allowance,provision,monthStatus,estimateUsage,receipt,verifyReceipt } from '../lib/lumiaReliability.js'
 
+test('Budget mensuel global, alerte inclusive à 80 %, pause et provision cache',()=>{
+  assert.equal(allowance({max_output_tokens:1400},{}).p_month,3000000)
+  assert.equal(provision(8000,1400),1700)
+  assert.equal(monthStatus([{micro_usd:2399999}],3000000).alert,false)
+  assert.equal(monthStatus([{micro_usd:2000000},{micro_usd:400000}],3000000).alert,true)
+  assert.equal(monthStatus([],allowance({}, {LUMIA_MONTHLY_USD_CENTS:'0'}).p_month).paused,true)
+  for(const value of ['','-1','1.2','abc'])assert.throws(()=>allowance({}, {LUMIA_MONTHLY_USD_CENTS:value}))
+})
 const catalog=titles.map((title,number)=>({number,title}))
 const reference={cards:titles.map((title,i)=>[i,title,'QA']),meditations:associations,skill:'QA',spreads:''}
 const turn={message:'Mon tirage',cards:[7,12],history:[]}
@@ -35,6 +43,12 @@ test('Guide imprimé recto et verso, la carte 7 ne désigne pas la piste 7',()=>
   assert.equal(meditationMap(titles.map((_,n)=>n)).filter(c=>c.pistes.length).length,34)
   const {instructions}=buildLumiaRequest(reference,turn)
   assert.ok(instructions.includes(JSON.stringify(meditationMap(turn.cards))))
+})
+test('Mots-clés originaux des 45 cartes transmis une fois, voix et ordre préservés',()=>{
+  const ref={...reference,cards:reference.cards.map(([n,t])=>[n,t,'repère-'+n+'!'])}
+  const {instructions}=buildLumiaRequest(ref,turn)
+  for(const [,,key] of ref.cards)assert.equal(instructions.split(key).length,2)
+  assert.ok(instructions.startsWith(ref.skill))
 })
 test('Refus du référentiel vide, inversé ou incomplet',()=>{
   const parse=ref=>parseLumiaReference(JSON.stringify(ref))

@@ -59,6 +59,10 @@ function OracleAccessPanel({ session }) {
         <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.activated}</strong>Rattachés</div>
         <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.total-inventory.issued}</strong>Disponibles</div>
       </div>}
+      {inventory?.month&&<p className="mt-3 text-sm" role={inventory.month.alert||inventory.month.paused?'alert':'status'}>
+        Mois en cours (UTC) · provision globale {(inventory.month.reserved/1e6).toFixed(4)} $ / {(inventory.month.limit/1e6).toFixed(2)} $
+        {inventory.month.paused?' — Générations suspendues':inventory.month.alert?' — Attention, seuil de 80 % atteint':''}
+      </p>}
       {inventory&&<p className="mt-3 text-xs">Aujourd’hui (UTC) · {inventory.usage?.input_tokens||0} tokens entrants · {inventory.usage?.output_tokens||0} sortants · estimation avec réserves {((inventory.usage?.micro_usd||0)/1e6).toFixed(4)} $ / {(inventory.budget/1e6).toFixed(2)} $</p>}
       <p className="mt-3 text-xs">Le registre est un outil interne ; aucun numéro collector n’est demandé aux clients.</p>
     </details>

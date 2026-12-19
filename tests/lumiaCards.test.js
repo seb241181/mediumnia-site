@@ -68,6 +68,7 @@ test('Lumïa : dictée iPhone française, chiffres et nombres écrits dans le bo
   assert.deepEqual(cards('J’ai tiré vingt et un, la trente-trois et la quarante deux'), [21, 33, 42])
   assert.deepEqual(cards('Douze, 33 et quarante-deux'), [12, 33, 42])
   assert.deepEqual(cards('La quarante-cinq et la douze'), [12])
+  assert.deepEqual(cards('La quatre-vingt-douze, la soixante-dix et la douze'), [12])
   assert.deepEqual(cards('la vingt et une, la vingt-et-un et la zéro'), [21, 0])
   for (const [number, word] of [[0,'zéro'],[1,'une'],[12,'douze'],[42,'quarante-deux']]) {
     assert.deepEqual(cards('la '+word), [number])

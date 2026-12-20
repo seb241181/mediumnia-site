@@ -13,11 +13,12 @@ const order=(status='COMPLETED')=>({id:orderId,status,purchase_units:[{reference
   payments:{captures:status==='COMPLETED'?[{id:captureId,status:'COMPLETED',create_time:'2026-12-19T13:00:00Z',amount:{currency_code:'EUR',value:'34.69'}}]:[]}}]})
 function response(){return {setHeader(){},status(s){this.s=s;return this},json(b){this.b=b;return this}}}
 import {queueFixture} from './oracleQueueFixture.js'
-function fixture(){
+function fixture({mode='sandbox',config=env,dbMode=mode,verified=true}={}){
   const queue=queueFixture()
-  const data={...row},metrics={capture:0,finalize:0,signature:0};let state='APPROVED'
+  const data={...row,environment:mode},metrics={capture:0,finalize:0,signature:0};let state='APPROVED'
   const db={
     from(table){
+      if(table==='lumia_oracle_mode')return {select(){return this},eq(){return this},single(){return {data:{environment:dbMode}}}}
       if(table==='lumia_oracle_receipts')return queue.from()
       let patch=null,filters=[]
       return {select(){return this},eq(k,v){filters.push([k,v]);return this},is(k,v){filters.push([k,v]);return this},update(v){patch=v;return this},
@@ -26,17 +27,17 @@ function fixture(){
     async rpc(name,args){assert.equal(name,'lumia_oracle_settle');assert.equal(args.p_capture,captureId);if(!data.paypal_capture_id){data.paypal_capture_id=captureId;data.status='paid';metrics.finalize++}return {data:'paid'}}
   }
   async function request(environment,access,method,path){
-    assert.equal(environment,'sandbox')
-    if(path.includes('verify-webhook-signature')){metrics.signature++;return {ok:true,data:{verification_status:'SUCCESS'}}}
+    assert.equal(environment,mode)
+    if(path.includes('verify-webhook-signature')){metrics.signature++;return {ok:true,data:{verification_status:verified?'SUCCESS':'FAILURE'}}}
     if(method==='POST'&&path.endsWith('/capture')){metrics.capture++;state='COMPLETED';return {ok:false,status:0}}
     return {ok:true,data:order(state)}
   }
   async function run(action,body={id,secret},headers={}){
     const res=response()
-    await handleOraclePurchase({method:'POST',body,headers},res,action,{env,db,getAccess:async()=> 'fake',request})
+    await handleOraclePurchase({method:'POST',body,headers},res,action,{env:config,db,getAccess:async target=>{assert.equal(target,mode);return 'fake'},request})
     return res
   }
-  return {run,data,metrics,setState:s=>{state=s}}
+  return {run,data,metrics,queue,setState:s=>{state=s}}
 }
 test('isolated Sandbox only and fixed price shipping included',()=>{
   assert.equal(oracleCheckoutEnabled(env),true)
@@ -132,4 +133,39 @@ test('verified approval webhook and browser return can overlap without a second 
   const results=await Promise.all([f.run('webhook',event,headers),f.run('confirm')])
   assert.ok(results.some(r=>r.b?.status==='paid'))
   assert.equal(f.metrics.capture,1);assert.equal(f.metrics.finalize,1)
+})
+test('simulated Live: SQL lock, invalid signature, late capture with new sales closed, replay',async()=>{
+  const url='https://uotkpygeqqnekpolezts.supabase.co'
+  const config={...env,VERCEL_ENV:'production',PAYPAL_ENV:'live',PAYPAL_ORACLE_LIVE_APPROVED:'true',
+    SUPABASE_URL:url,VITE_SUPABASE_URL:url,VERCEL_PROJECT_PRODUCTION_URL:'mediumia.fr',ORACLE_CHECKOUT_TEST_ORIGIN:'',
+    ORACLE_RECOVERY_SECRET:'y'.repeat(32),ORACLE_VAT_BPS:'2000',PAYPAL_ORACLE_ENABLED:'false'}
+  const mode='live'
+  const headers=Object.fromEntries(['auth-algo','cert-url','transmission-id','transmission-sig','transmission-time'].map(k=>['paypal-'+k,'mock']))
+  const event={id:'WH-LATE',event_type:'PAYMENT.CAPTURE.COMPLETED',resource:{id:captureId,supplementary_data:{related_ids:{order_id:orderId}}}}
+  const wrong=fixture({mode,config,dbMode:'sandbox'})
+  assert.equal((await wrong.run('webhook',event,headers)).s,503)
+  assert.equal(wrong.metrics.signature,0)
+  const bad=fixture({mode,config,verified:false})
+  assert.equal((await bad.run('webhook',event,headers)).s,401)
+  assert.equal(bad.queue.rows.length,0)
+  const f=fixture({mode,config})
+  assert.equal((await f.run('create')).s,503)
+  f.setState('COMPLETED')
+  assert.equal((await f.run('webhook',event,headers)).b.status,'paid')
+  assert.equal((await f.run('webhook',event,headers)).b.state,'idle')
+  assert.equal(f.metrics.finalize,1)
+  assert.equal(f.metrics.capture,0)
+})
+test('server recovery authorizes a retry after a transient reconciliation failure',async()=>{
+  const config={...env,ORACLE_RECOVERY_SECRET:'q'.repeat(32)}
+  const f=fixture({config})
+  const headers=Object.fromEntries(['auth-algo','cert-url','transmission-id','transmission-sig','transmission-time'].map(k=>['paypal-'+k,'mock']))
+  const event={id:'WH-RETRY',event_type:'PAYMENT.CAPTURE.COMPLETED',resource:{id:captureId,supplementary_data:{related_ids:{order_id:orderId}}}}
+  assert.equal((await f.run('webhook',event,headers)).s,503)
+  assert.equal(f.metrics.finalize,0)
+  f.queue.rows[0].next_at=''
+  f.setState('COMPLETED')
+  assert.equal((await f.run('recover',{}, {authorization:'Bearer '+config.ORACLE_RECOVERY_SECRET})).b.status,'paid')
+  assert.equal(f.metrics.capture,0)
+  assert.equal(f.metrics.finalize,1)
 })

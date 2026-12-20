@@ -172,3 +172,25 @@ grep -x QA-EVENT "$d/claim"
 test ! -s "$d/second"
 pg_ctl -D "$d/db" -m fast -w restart -l "$d/log" >/dev/null
 db -c "select event_id from lumia_oracle_receipts where attempts=1 and not finished" |grep QA-EVENT
+# Scheduler dry run with local stand-ins only. No extension and no HTTP.
+db <<'SQL'
+create schema cron;create schema vault;create schema net;
+create table cron.job(jobname text unique, cmd text);
+create table vault.decrypted_secrets(name text,decrypted_secret text);
+insert into vault.decrypted_secrets values('lumia_worker_token',repeat('x',32)),('lumia_worker_origin','https://mediumia-lumia-test-qa.vercel.app');
+create function cron.schedule(text,text,text) returns void language sql as 'insert into cron.job values($1,$3)';
+create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) returns int language plpgsql as $$
+begin
+ assert url='https://mediumia-lumia-test-qa.vercel.app/api/rdv-config?oraclePurchaseAction=recover';
+ assert headers->>'Authorization'='Bearer '||repeat('x',32);
+ return 1;
+end $$;
+\i docs/lumia-test/installer-reprise.sql
+do $$declare hits int; job text:=(select cmd from cron.job);begin
+ assert strpos(job,repeat('x',32))=0;
+ execute job into hits; assert hits=1;
+ update lumia_oracle_receipts set finished=true;
+ execute job into hits; assert hits is null;
+ raise notice 'Scheduler dry run PASS';
+end $$;
+SQL

@@ -34,6 +34,8 @@ test('Live requires independent locks, TEST and Live never interchangeable',asyn
  PAYPAL_ORACLE_ENABLED:'true',PAYPAL_ORACLE_MERCHANT_ID:'MERCHANT1',PAYPAL_ORACLE_WEBHOOK_ID:'fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake',LUMIA_ACCESS_SECRET:'x'.repeat(32),ORACLE_VAT_BPS:'2000'}
  assert.equal(oracleEnvironment(env),null)
  env.PAYPAL_ORACLE_LIVE_APPROVED='true'
+ assert.equal(oracleCheckoutEnabled(env),false)
+ env.ORACLE_RECOVERY_SECRET='y'.repeat(32)
  assert.equal(oracleCheckoutEnabled(env),true)
  for(const change of [{VERCEL_ENV:'preview'},{VITE_SUPABASE_URL:'test'},{PAYPAL_ENV:'sandbox'},{ORACLE_VAT_BPS:undefined},{PAYPAL_ORACLE_ENABLED:'false'}])
    assert.equal(oracleCheckoutEnabled({...env,...change}),false)
@@ -41,4 +43,17 @@ test('Live requires independent locks, TEST and Live never interchangeable',asyn
  await handleOraclePurchase({method:'POST',headers:{}},res,'recover',{env})
  assert.equal(res.s,403)
  assert.equal(allowance({max_output_tokens:10},{LUMIA_MONTHLY_USD_CENTS:'999'}).p_month,3000000)
+})
+import {oracleRows} from '../src/lib/oracleExport.js'
+test('Live export never carries the Sandbox label',()=>{
+ const line=oracleRows([{gross:3469,net:2891,vat:578,fee:143,ref:'PAY-1'}],()=>'',false)[0]
+ assert.equal(line[4],'PayPal')
+ assert.equal(line.includes('Oracle TEST'),false)
+})
+test('interruption after claim leaves an expiring lease',async()=>{
+ const db=queueFixture()
+ db.rows.push({...receipt,attempts:1,finished:false,next_at:new Date(120000).toISOString()})
+ const run=now=>recoverOracleEvent({environment,db,now,dispatch:async()=>({status:'refunded'})})
+ assert.equal((await run(119999)).state,'idle')
+ assert.equal((await run(120001)).status,'refunded')
 })

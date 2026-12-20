@@ -196,10 +196,12 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
   const [chronosphereData, setChronosphereData] = useState(null)
   const monthRange = useMemo(() => monthBounds(month), [month])
   const [oracleReport,setOracleReport]=useState(null)
+  const oracleExpected=import.meta.env.VITE_SUPABASE_URL==='https://wnbwhnqiulsdjcvkuwos.supabase.co'||import.meta.env.VITE_LUMIA_ACCOUNTING==='true'
   const oracleKey=month+'-'+(session?.user?.id||'')
   const oracle=oracleReport?.key===oracleKey?oracleReport.data:null
+  const incompleteOracle=oracleExpected&&(oracleReport?.key!==oracleKey||oracle?.error)
   useEffect(()=>{
-    if(!session?.access_token||(import.meta.env.VITE_SUPABASE_URL!=='https://wnbwhnqiulsdjcvkuwos.supabase.co'&&import.meta.env.VITE_LUMIA_ACCOUNTING!=='true'))return
+    if(!session?.access_token||!oracleExpected)return
     const controller=new AbortController()
     const params=new URLSearchParams({action:'oracle-finance',from:monthRange.from,to:monthRange.to})
     fetch('/api/rdv-admin?'+params,{headers:authHeader(session),signal:controller.signal,cache:'no-store'})
@@ -207,7 +209,7 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
       .then(data=>{if(!controller.signal.aborted)setOracleReport({key:oracleKey,data})})
       .catch(()=>{if(!controller.signal.aborted)setOracleReport({key:oracleKey,data:{error:true}})})
     return ()=>controller.abort()
-  },[session,oracleKey,monthRange])
+  },[session,oracleKey,monthRange,oracleExpected])
   const activityGeneratedCents = Number(data?.activity_generated_cents || 0) + chronosphereCents
   const kdpRoyaltyCents = Number(kdp.royalty_cents || 0)
   const kdpEstimatedSocialCents = Math.round(kdpRoyaltyCents * ARTIST_AUTHOR_EFFECTIVE_RATE)
@@ -219,6 +221,7 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
   }, [month])
 
   function exportCsv() {
+    if(incompleteOracle)return
     if (!entries.length && !chronosphereData?.daily_products?.length && !oracle?.lines?.length) return
     const rows = [
       ['Date encaissement', 'Client', 'Prestation', 'Type', 'Moyen de paiement', 'TTC', 'HT', 'TVA', 'Date rendez-vous', 'Référence paiement'],
@@ -239,7 +242,7 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
     if(oracle?.lines?.length){
       rows[0].push('Frais PayPal Oracle')
       for(const row of rows.slice(1))row.push('')
-      rows.push(...oracleRows(oracle.lines,dateTime))
+      rows.push(...oracleRows(oracle.lines,dateTime,oracle.sandbox))
     }
     const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
@@ -273,7 +276,7 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
           <button
             type="button"
             onClick={exportCsv}
-            disabled={(!entries.length && !chronosphereData?.daily_products?.length && !oracle?.lines?.length) || loading}
+            disabled={incompleteOracle||(!entries.length && !chronosphereData?.daily_products?.length && !oracle?.lines?.length) || loading}
             className="rounded-xl bg-deep px-4 py-2 font-georgia text-xs text-gold transition-colors hover:bg-deep/90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Télécharger CSV (Excel)

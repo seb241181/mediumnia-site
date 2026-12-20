@@ -10,7 +10,7 @@ const id=randomUUID(),secret=randomUUID(),orderId='ORDER12345',captureId='CAPTUR
 const row={id,secret_hash:createHash('sha256').update(secret).digest('hex'),paypal_order_id:orderId,environment:'sandbox',status:'created',capture_started_at:null,paypal_capture_id:null,buyer_email:'buyer@example.invalid',beneficiary_email:'gift@example.invalid'}
 const order=(status='COMPLETED')=>({id:orderId,status,purchase_units:[{reference_id:'MEDIUMIA_ORACLE_AU_DELA_AME',custom_id:id,payee:{merchant_id:env.PAYPAL_ORACLE_MERCHANT_ID},
   amount:{value:'34.69',currency_code:'EUR'},shipping:{name:{full_name:'Fictif'},address:{country_code:'FR',postal_code:'75001'}},
-  payments:{captures:status==='COMPLETED'?[{id:captureId,status:'COMPLETED',amount:{currency_code:'EUR',value:'34.69'}}]:[]}}]})
+  payments:{captures:status==='COMPLETED'?[{id:captureId,status:'COMPLETED',create_time:'2026-12-19T13:00:00Z',amount:{currency_code:'EUR',value:'34.69'}}]:[]}}]})
 function response(){return {setHeader(){},status(s){this.s=s;return this},json(b){this.b=b;return this}}}
 function fixture(){
   const data={...row},metrics={capture:0,finalize:0,signature:0};let state='APPROVED'
@@ -19,7 +19,7 @@ function fixture(){
       return {select(){return this},eq(k,v){filters.push([k,v]);return this},is(k,v){filters.push([k,v]);return this},update(v){patch=v;return this},
         async maybeSingle(){if(filters.some(([k,v])=>data[k]!==v))return {data:null};if(patch)Object.assign(data,patch);return {data:{...data}}}}
     },
-    async rpc(name,args){assert.equal(name,'lumia_oracle_confirm');assert.equal(args.p_capture,captureId);if(!data.paypal_capture_id){data.paypal_capture_id=captureId;data.status='paid';metrics.finalize++}return {data:'paid'}}
+    async rpc(name,args){assert.equal(name,'lumia_oracle_settle');assert.equal(args.p_capture,captureId);if(!data.paypal_capture_id){data.paypal_capture_id=captureId;data.status='paid';metrics.finalize++}return {data:'paid'}}
   }
   async function request(environment,access,method,path){
     assert.equal(environment,'sandbox')

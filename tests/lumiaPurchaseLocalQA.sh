@@ -81,3 +81,30 @@ begin
  raise notice 'Extension registre, achats, cadeau, ancien, idempotence, droits et notifications PASS';
 end $$;
 SQL
+db <<'SQL'
+\i supabase/migrations/20261220080851_lumia_oracle_finance.sql
+do $$ declare t timestamptz:=now();begin
+ assert not has_function_privilege('authenticated','public.lumia_oracle_refund(text,text,integer,integer,timestamptz)','execute');
+ assert not has_table_privilege('anon','lumia_oracle_refunds','select');
+ perform lumia_oracle_settle(id,paypal_order_id,paypal_capture_id,shipping,2000,143,t) from lumia_oracle_orders;
+ assert (select count(*)=3 from lumia_oracle_orders where vat_bps=2000 and dispatch_notice_at is not null);
+ assert lumia_oracle_settle(md5('order1')::uuid,'ORDER-ONE','CAPTURE-ONE','{}',0,1,t)='paid';
+ assert (select vat_bps=2000 and paypal_fee_cents=143 from lumia_oracle_orders where id=md5('order1')::uuid);
+ assert lumia_oracle_refund('CAPTURE-ONE','REFUND01',1100,0,t)='partial';
+ assert lumia_oracle_refund('CAPTURE-ONE','REFUND01',1100,0,t)='replay';
+ begin
+  perform lumia_oracle_refund('CAPTURE-ONE','REFUND02',2370,0,t);
+  raise exception 'excess accepted';
+ exception when raise_exception then assert sqlerrm='refund_exceeds_sale';end;
+ assert lumia_oracle_refund('CAPTURE-ONE','REFUND02',2369,0,t)='refunded';
+ assert (select sum(net_cents)=2891 from lumia_oracle_refunds);
+ assert (select suspended_at is null from lumia_collector_access where serial=501);
+ assert lumia_oracle_refund('CAPTURE-TWO','REFUND03',3469,null,t)='refunded';
+ assert (select suspended_at is not null from lumia_collector_access where serial=501);
+ assert (select count(*)=0 from lumia_match_email(repeat('a',64),md5('alice')::uuid));
+ perform lumia_manage_with_source(md5('owner')::uuid,'b@example.invalid',repeat('c',64),'grant','legacy');
+ assert lumia_oracle_refund('CAPTURE-THREE','REFUND04',3469,143,t)='refunded';
+ assert (select suspended_at is null from lumia_collector_access where serial=502);
+ raise notice 'Tax snapshot, partial/full refunds, replay, independent access, RLS PASS';
+end $$;
+SQL

@@ -1,3 +1,4 @@
+import {oracleRows} from '../../lib/oracleExport.js'
 import { useEffect, useMemo, useState } from 'react'
 import DailyPayments from './DailyPayments.jsx'
 import ChequeDepositsPanel from './ChequeDepositsPanel.jsx'
@@ -194,6 +195,21 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
   const [chronosphereCents, setChronosphereCents] = useState(0)
   const [chronosphereData, setChronosphereData] = useState(null)
   const monthRange = useMemo(() => monthBounds(month), [month])
+  const [oracleReport,setOracleReport]=useState(null)
+  const oracleExpected=import.meta.env.VITE_SUPABASE_URL==='https://wnbwhnqiulsdjcvkuwos.supabase.co'||import.meta.env.VITE_LUMIA_ACCOUNTING==='true'
+  const oracleKey=month+'-'+(session?.user?.id||'')
+  const oracle=oracleReport?.key===oracleKey?oracleReport.data:null
+  const incompleteOracle=oracleExpected&&(oracleReport?.key!==oracleKey||oracle?.error)
+  useEffect(()=>{
+    if(!session?.access_token||!oracleExpected)return
+    const controller=new AbortController()
+    const params=new URLSearchParams({action:'oracle-finance',from:monthRange.from,to:monthRange.to})
+    fetch('/api/rdv-admin?'+params,{headers:authHeader(session),signal:controller.signal,cache:'no-store'})
+      .then(async r=>r.status===403?null:r.ok?r.json():{error:true})
+      .then(data=>{if(!controller.signal.aborted)setOracleReport({key:oracleKey,data})})
+      .catch(()=>{if(!controller.signal.aborted)setOracleReport({key:oracleKey,data:{error:true}})})
+    return ()=>controller.abort()
+  },[session,oracleKey,monthRange,oracleExpected])
   const activityGeneratedCents = Number(data?.activity_generated_cents || 0) + chronosphereCents
   const kdpRoyaltyCents = Number(kdp.royalty_cents || 0)
   const kdpEstimatedSocialCents = Math.round(kdpRoyaltyCents * ARTIST_AUTHOR_EFFECTIVE_RATE)
@@ -205,7 +221,8 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
   }, [month])
 
   function exportCsv() {
-    if (!entries.length && !chronosphereData?.daily_products?.length) return
+    if(incompleteOracle)return
+    if (!entries.length && !chronosphereData?.daily_products?.length && !oracle?.lines?.length) return
     const rows = [
       ['Date encaissement', 'Client', 'Prestation', 'Type', 'Moyen de paiement', 'TTC', 'HT', 'TVA', 'Date rendez-vous', 'Référence paiement'],
       ...entries.map(entry => [
@@ -222,6 +239,11 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
       ]),
     ]
     rows.push(...chronosphereCsvRows(rows[0], chronosphereData))
+    if(oracle?.lines?.length){
+      rows[0].push('Frais PayPal Oracle')
+      for(const row of rows.slice(1))row.push('')
+      rows.push(...oracleRows(oracle.lines,dateTime,oracle.sandbox))
+    }
     const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -254,7 +276,7 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
           <button
             type="button"
             onClick={exportCsv}
-            disabled={(!entries.length && !chronosphereData?.daily_products?.length) || loading}
+            disabled={incompleteOracle||(!entries.length && !chronosphereData?.daily_products?.length && !oracle?.lines?.length) || loading}
             className="rounded-xl bg-deep px-4 py-2 font-georgia text-xs text-gold transition-colors hover:bg-deep/90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Télécharger CSV (Excel)
@@ -338,6 +360,12 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
             </div>
           ) : null}
 
+          {oracle?.error&&<p role="alert">Données Oracle indisponibles · export incomplet</p>}
+          {oracle?.lines&&<div className="mt-5 rounded-xl border border-gold/25 p-4">
+            <h3 className="font-georgia">Oracle {oracle.sandbox?'· Sandbox uniquement · hors recettes réelles':'· PayPal'}</h3>
+            <p>{oracle.lines.length} mouvement(s) · TTC {money(oracle.gross)} · HT {oracle.net==null?'à vérifier':money(oracle.net)} · TVA {oracle.vat==null?'à vérifier':money(oracle.vat)}</p>
+            <p>Frais PayPal {oracle.fee==null?'à vérifier':money(oracle.fee)} · Net versé {oracle.fee==null?'à vérifier':money(oracle.gross-oracle.fee)}</p>
+          </div>}
           <ChronosphereIncome session={session} from={monthRange.from} to={monthRange.to} onTotal={(cents, body) => { setChronosphereCents(cents); setChronosphereData(body) }} />
 
           {entries.length === 0 ? (

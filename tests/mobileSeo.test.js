@@ -14,7 +14,7 @@ test('mobile guardian keeps a smaller non-intrusive footprint', () => {
 test('homepage metadata describes the whole MediumIA ecosystem', () => {
   const html = read('index.html')
   assert.match(html, /MediumIA — Médiumnité, formation, consultations & réseau/)
-  assert.match(html, /Chronosphère, Oracle Au-delà de l’Âme et réseau de praticiens/)
+  assert.match(html, /Chronosphère, Oracle Au-de-l’Âme et réseau de praticiens/)
   assert.match(html, /rel="canonical" href="https:\/\/mediumia\.fr\/"/)
   assert.match(html, /application\/ld\+json/)
   assert.doesNotMatch(html, /https:\/\/www\.mediumia\.fr/)

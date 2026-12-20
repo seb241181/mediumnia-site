@@ -156,8 +156,8 @@ oracleApi = replaceRequired(
 
 oracleApi = replaceRequired(
   oracleApi,
-  "      <p style=\"margin:0 0 24px;color:#786f84;\">Oracle Au-delà de l'Âme — guidance par Lumïa</p>",
-  "      <p style=\"margin:0 0 8px;color:#786f84;\">Oracle Au-delà de l'Âme — guidance par Lumïa</p>\n      <p style=\"margin:0 0 24px;color:#c9a84c;font-size:14px;\">${escapeHtml(spread.name)}</p>",
+  "      <p style=\"margin:0 0 24px;color:#786f84;\">Oracle Au-de-l’Âme — guidance par Lumïa</p>",
+  "      <p style=\"margin:0 0 8px;color:#786f84;\">Oracle Au-de-l’Âme — guidance par Lumïa</p>\n      <p style=\"margin:0 0 24px;color:#c9a84c;font-size:14px;\">${escapeHtml(spread.name)}</p>",
   'Oracle email spread name',
 )
 
@@ -194,8 +194,8 @@ oracleApi = replaceRequired(
 
 oracleApi = replaceRequired(
   oracleApi,
-  "Voici un tirage de 3 cartes de l'Oracle Au-delà de l'Âme (structure : Ombre / Passage / Guérison) :\n${cardLines}",
-  "Voici un tirage de 3 cartes de l'Oracle Au-delà de l'Âme.\nMode choisi : ${spread.name}\n${spread.shortDescription}\n\n${cardLines}\n\n${isFreeSpread ? \"Il s'agit d'un tirage libre fidèle au jeu physique. N'attribue aucun rôle prédéfini aux cartes. Commence par le sens propre de chacune, puis observe leur résonance, leurs tensions et leur mouvement d'ensemble.\" : \"Il s'agit d'un tirage guidé numérique proposé par Lumïa. Interprète chaque carte selon le sens précis de sa position, puis relie les trois cartes dans une lecture cohérente.\"}",
+  "Voici un tirage de 3 cartes de l'Oracle Au-de-l’Âme (structure : Ombre / Passage / Guérison) :\n${cardLines}",
+  "Voici un tirage de 3 cartes de l'Oracle Au-de-l’Âme.\nMode choisi : ${spread.name}\n${spread.shortDescription}\n\n${cardLines}\n\n${isFreeSpread ? \"Il s'agit d'un tirage libre fidèle au jeu physique. N'attribue aucun rôle prédéfini aux cartes. Commence par le sens propre de chacune, puis observe leur résonance, leurs tensions et leur mouvement d'ensemble.\" : \"Il s'agit d'un tirage guidé numérique proposé par Lumïa. Interprète chaque carte selon le sens précis de sa position, puis relie les trois cartes dans une lecture cohérente.\"}",
   'Oracle API spread prompt header',
 )
 

@@ -9,6 +9,7 @@ import { markAgendaNoShow } from '../lib/rdvNoShow.js'
 import { setAgendaSessionOutcome } from '../lib/rdvSessionOutcomes.js'
 import { getReviewRequestStats } from '../lib/rdvReviewRequestStats.js'
 import { getPilotageConferenceStats } from '../lib/pilotageConference.js'
+import { oracleIncome } from '../lib/oracleIncome.js'
 import { getChronosphereIncome } from '../lib/chronosphereFinance.js'
 import { setFicheAssistantPublic } from '../lib/publicAssistant.js'
 import { cancelSlotOffer, createSlotOffer, listSlotOffers, updateSlotOfferContact } from '../lib/rdvSlotOffers.js'
@@ -1062,6 +1063,12 @@ export default async function handler(req, res) {
       else if (req.method === 'POST' && req.body?.op === 'cancel') result = await cancelSlotOffer({ db: supabase, userId, input: req.body })
       else if (req.method === 'POST' && req.body?.op === 'contact') result = await updateSlotOfferContact({ db: supabase, userId, input: req.body })
       else result = { status: 400, body: { error: 'invalid_request' } }
+      return res.status(result.status).json(result.body)
+    }
+    case 'oracle-finance': {
+      if (req.method !== 'GET') return res.status(405).end()
+      const result = await oracleIncome({ supabase, userId, query: req.query })
+      res.setHeader('Cache-Control', 'no-store')
       return res.status(result.status).json(result.body)
     }
     case 'chronosphere-finance': {

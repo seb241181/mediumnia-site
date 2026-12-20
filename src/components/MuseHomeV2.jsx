@@ -115,8 +115,8 @@ export function MuseCreations({ onOpenOracle, onOpenChronosphere }) {
         <p className="mb-5 font-georgia text-sm"><a className="underline underline-offset-4 font-medium" href="/infos">Infos MediumIA — les dernières nouvelles →</a></p>
         <div className="muse-creations__grid">
           <article>
-            <img src="/images/oracle/cover.jpg" alt="Oracle Au-delà de l’Âme" loading="lazy" decoding="async" />
-            <div><h3>Oracle Au-delà de l’Âme</h3><p>Une lecture guidée pour éclairer une question, une période ou un ressenti.</p><a href="/oracle" onClick={openWith(onOpenOracle)}>Découvrir l’oracle →</a></div>
+            <img src="/images/oracle/cover.jpg" alt="Oracle Au-de-l’Âme" loading="lazy" decoding="async" />
+            <div><h3>Oracle Au-de-l’Âme</h3><p>Une lecture guidée pour éclairer une question, une période ou un ressenti.</p><a href="/oracle" onClick={openWith(onOpenOracle)}>Découvrir l’oracle →</a></div>
           </article>
           <article>
             <img src="/images/boutique/chronosphere-999.webp" alt="ChronoSphère et Oracle des Lignes de Temps" loading="lazy" decoding="async" />

@@ -33,7 +33,7 @@ export const boutiqueProducts = [
   },
   {
     id: 'oracle-au-dela-ame',
-    name: "Oracle Au-delà de l'Âme",
+    name: "Oracle Au-de-l’Âme",
     category: 'oracles',
     categoryLabel: 'Oracles',
     eyebrow: 'Ma création originale',
@@ -46,7 +46,7 @@ export const boutiqueProducts = [
     artwork: 'oracle',
     featured: true,
     availability: 'available',
-    purchaseUrl: 'https://www.paypal.com/ncp/payment/7B25CPZQBT9SJ',
+    purchaseUrl: '/oracle#oracle-commande',
     href: '/oracle',
   },
   {

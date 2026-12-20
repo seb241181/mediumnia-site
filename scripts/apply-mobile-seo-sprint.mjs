@@ -37,7 +37,7 @@ let html = fs.readFileSync(indexPath, 'utf8')
 html = html
   .replace(
     '<meta name="description" content="Mediumia — Accompagnement à la Médiumnité Consciente par Sébastien Seguin. 25 modules, application mobile, coach IA personnel." />',
-    '<meta name="description" content="MediumIA réunit formation à la médiumnité, consultations, Chronosphère, Oracle Au-delà de l’Âme et réseau de praticiens du spirituel et du bien-être." />',
+    '<meta name="description" content="MediumIA réunit formation à la médiumnité, consultations, Chronosphère, Oracle Au-de-l’Âme et réseau de praticiens du spirituel et du bien-être." />',
   )
   .replace(
     '<title>Mediumia — Accompagnement à la Médiumnité Consciente</title>',

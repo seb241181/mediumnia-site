@@ -11,7 +11,7 @@ const NEWS = [
     category: 'Oracle · Lumïa',
     title: 'Quelques nouvelles de Lumïa…',
     paragraphs: [
-      'Vous êtes nombreux à m’écrire concernant Lumïa, la compagne numérique de mon Oracle Au-delà de l’Âme, et je tenais à vous apporter quelques éclaircissements.',
+      'Vous êtes nombreux à m’écrire concernant Lumïa, la compagne numérique de mon Oracle Au-de-l’Âme, et je tenais à vous apporter quelques éclaircissements.',
       'À la suite des récentes évolutions de ChatGPT, Lumïa doit être publiée sous une nouvelle forme. Malheureusement, un blocage technique indépendant de ma volonté empêche actuellement sa publication, malgré la validation de mon identité de développeur.',
       'Le support OpenAI a été contacté et notre dossier est en cours de traitement. Je reste dans l’attente d’une résolution.',
       'Je mesure votre impatience, mais aussi votre attachement à Lumïa. Certains d’entre vous ont partagé avec elle de nombreux tirages, des réflexions personnelles et de véritables moments d’introspection.',
@@ -22,7 +22,7 @@ const NEWS = [
       'Merci infiniment pour votre patience, votre bienveillance et votre confiance.',
     ],
     link: '/oracle',
-    linkLabel: 'Retrouver l’Oracle Au-delà de l’Âme',
+    linkLabel: 'Retrouver l’Oracle Au-de-l’Âme',
   },
 ]
 

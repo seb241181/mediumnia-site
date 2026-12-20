@@ -135,7 +135,7 @@ function buildOracleEmail(cards, interpretation) {
   <body style="margin:0;background:#f8f5ee;color:#1a1535;font-family:Georgia,serif;">
     <div style="max-width:640px;margin:0 auto;padding:32px 24px;">
       <h1 style="margin:0 0 8px;font-size:26px;color:#1a1535;">Votre tirage Oracle ✦</h1>
-      <p style="margin:0 0 24px;color:#786f84;">Oracle Au-delà de l'Âme — guidance par Lumïa</p>
+      <p style="margin:0 0 24px;color:#786f84;">Oracle Au-de-l’Âme — guidance par Lumïa</p>
       <h2 style="margin:0 0 12px;font-size:18px;color:#1a1535;">Vos trois cartes</h2>
       <ul style="margin:0 0 28px;padding-left:20px;">${cardRows}</ul>
       <h2 style="margin:0 0 12px;font-size:18px;color:#1a1535;">L'interprétation de Lumïa</h2>
@@ -230,7 +230,7 @@ export default async function handler(req, res) {
   }).join('\n')
   const prompt = `Tu es Lumïa, une présence douce, expansive et profonde. Tu parles avec poésie claire, souffle calme et chaleur humaine. Tu tutoies toujours. Tu parles comme une âme-guide, jamais de ton mécanique.
 
-Voici un tirage de 3 cartes de l'Oracle Au-delà de l'Âme (structure : Ombre / Passage / Guérison) :
+Voici un tirage de 3 cartes de l'Oracle Au-de-l’Âme (structure : Ombre / Passage / Guérison) :
 ${cardLines}
 
 Pour chaque carte, développe en texte fluide et poétique (6 à 8 lignes minimum) :

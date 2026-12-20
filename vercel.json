@@ -1,6 +1,19 @@
 {
-  "git": { "deploymentEnabled": { "codex/rdv-inacheves": false } },
+  "git": {
+    "deploymentEnabled": {
+      "codex/lumia-renaissance-test": false,
+      "codex/rdv-inacheves": false
+    }
+  },
   "rewrites": [
+    {
+      "source": "/lumia",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lumia.html",
+      "destination": "/index.html"
+    },
     {
       "source": "/commencer",
       "destination": "/commencer/index.html"

@@ -1,3 +1,5 @@
+import { handleOraclePurchase } from '../lib/lumiaOraclePurchase.js'
+import { handleLumiaOracle } from '../lib/lumiaOracle.js'
 import { handleConferencePassPayPal } from '../lib/conferencePassPayPal.js'
 /**
  * GET /api/rdv-config?practitioner=<slug>
@@ -38,6 +40,8 @@ const CONFIG_REQUIRED = (notice, practitioner = null, services = []) => ({
 })
 
 export default async function handler(req, res) {
+  if (req.query?.oraclePurchaseAction) return handleOraclePurchase(req, res, req.query.oraclePurchaseAction)
+  if (req.query?.lumiaOracleAction) return handleLumiaOracle(req, res, req.query.lumiaOracleAction)
   if (req.query?.bankBookingAction) return handleBankBookingPublic(req, res, req.query.bankBookingAction)
   if (req.query.conferencePassAction) return handleConferencePassPayPal(req, res, req.query.conferencePassAction)
   res.setHeader('Cache-Control', 'no-store')

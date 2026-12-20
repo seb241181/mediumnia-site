@@ -59,7 +59,7 @@ export function MentionsLegales({ onBack, onNavigate }) {
           Ils ne remplacent pas l'avis d'un professionnel de santé ou de tout autre professionnel qualifié.
         </p>
         <p>
-          L'Oracle Au-delà de l'Âme est un outil d'accompagnement personnel et d'introspection.
+          L'Oracle Au-de-l’Âme est un outil d'accompagnement personnel et d'introspection.
           Les tirages et interprétations ne constituent pas des prédictions et ne garantissent aucun résultat.
         </p>
       </Section>
@@ -164,6 +164,19 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
           désinscription en un clic ; vous pouvez aussi écrire à
           <a href="mailto:contact@mediumia.fr" className="text-gold hover:underline"> contact@mediumia.fr</a>.
         </p>
+      </Section>
+
+      <Section title="Lumïa — accompagnement de l’Oracle">
+        <p>Ton compte vérifié et une empreinte de ton adresse permettent de reconnaître ton accès.
+          Tes messages, les cartes, des extraits de la conversation et les repères que tu choisis
+          de conserver sont transmis à OpenAI pour répondre. Évite de partager des données sensibles.</p>
+        <p>Sans conservation, MediumIA ne sauvegarde pas le texte de cet échange dans ton historique.
+          Les conversations enregistrées et les repères sont deux choix séparés. Ils restent liés à ton compte
+          jusqu’à leur suppression ou à celle du compte. Dans le menu Lumïa, tu peux exporter une conversation,
+          l’effacer et consulter, rectifier ou supprimer tes repères. Effacer un fil ne retire pas les repères communs.</p>
+        <p>Des données techniques de suivi des appels et des quotas sont enregistrées séparément.
+          La conservation des réponses API est désactivée. OpenAI peut conserver des journaux de sécurité
+          jusqu’à 30 jours par défaut, sauf exceptions décrites dans sa <a href="https://developers.openai.com/api/docs/guides/your-data" className="underline">documentation</a>.</p>
       </Section>
 
       <Section title="Données collectées — Oracle (tirage gratuit)">
@@ -431,11 +444,11 @@ export function ConditionsRdv({ onBack, onNavigate }) {
 }
 
 /* ─────────────────────────────────────
-   CGV — ORACLE AU-DELÀ DE L'ÂME
+   CGV — ORACLE Au-de-l’Âme
    ───────────────────────────────────── */
 export function CgvOracle({ onBack, onNavigate }) {
   return (
-    <LegalShell onBack={onBack} onNavigate={onNavigate} title="Conditions générales de vente — Oracle Au-delà de l'Âme">
+    <LegalShell onBack={onBack} onNavigate={onNavigate} title="Conditions générales de vente — Oracle Au-de-l’Âme">
 
       <Section title="1. Vendeur">
         <p>
@@ -450,14 +463,14 @@ export function CgvOracle({ onBack, onNavigate }) {
 
       <Section title="2. Objet">
         <p>
-          Les présentes Conditions Générales de Vente régissent la vente à distance de l'Oracle Au-delà de l'Âme,
+          Les présentes Conditions Générales de Vente régissent la vente à distance de l'Oracle Au-de-l’Âme,
           produit physique proposé sur le site mediumia.fr.
         </p>
       </Section>
 
       <Section title="3. Produit">
         <p>
-          Oracle Au-delà de l'Âme — Jeu de 45 Cartes d'Éveil Intuitif.<br />
+          Oracle Au-de-l’Âme — Jeu de 45 Cartes d'Éveil Intuitif.<br />
           Format : 7 × 12 cm — Papier 350 g haute qualité — Impression recto-verso brillante — Illustrations haute résolution.<br />
           Chaque carte comporte une phrase d'activation et un QR code donnant accès à Lumïa (guide IA intégrée) et à des méditations.<br />
           Création originale française de Sébastien Seguin.
@@ -549,7 +562,7 @@ export function CgvOracle({ onBack, onNavigate }) {
 
       <Section title="12. Responsabilité">
         <p>
-          L'Oracle Au-delà de l'Âme est un outil d'accompagnement personnel et d'introspection.
+          L'Oracle Au-de-l’Âme est un outil d'accompagnement personnel et d'introspection.
           Les tirages et interprétations ne constituent pas des prédictions et ne garantissent aucun résultat.
           Ils ne remplacent pas l'avis d'un professionnel de santé, juridique ou financier.
         </p>
@@ -584,7 +597,7 @@ export function CgvOracle({ onBack, onNavigate }) {
           <p className="italic text-mist/70">(À remplir et à renvoyer uniquement si vous souhaitez exercer votre droit de rétractation)</p>
           <p>À l'attention de : Sébastien Seguin — <a href="mailto:contact@mediumia.fr" className="text-gold hover:underline">contact@mediumia.fr</a></p>
           <p>Je notifie par la présente ma rétractation du contrat portant sur la vente du bien ci-dessous :</p>
-          <p>Produit : Oracle Au-delà de l'Âme</p>
+          <p>Produit : Oracle Au-de-l’Âme</p>
           <p>Commandé le : _______________</p>
           <p>Reçu le : _______________</p>
           <p>Nom du consommateur : _______________</p>
@@ -834,7 +847,7 @@ export function Retractation({ onBack, onNavigate }) {
       <LegalShell onBack={onBack} onNavigate={onNavigate} title="Droit de rétractation">
         <Section title="Récapitulatif de votre demande">
           <div className="bg-white/60 border border-gold/20 rounded-xl p-6 space-y-3">
-            <p><strong className="text-deep">Produit :</strong> Oracle Au-delà de l'Âme</p>
+            <p><strong className="text-deep">Produit :</strong> Oracle Au-de-l’Âme</p>
             <p><strong className="text-deep">Prénom :</strong> {form.prenom}</p>
             <p><strong className="text-deep">Nom :</strong> {form.nom}</p>
             <p><strong className="text-deep">Email pour l'accusé :</strong> {form.email}</p>
@@ -843,7 +856,7 @@ export function Retractation({ onBack, onNavigate }) {
             <p><strong className="text-deep">Date d'achat :</strong> {form.dateAchat}</p>
           </div>
           <p className="italic mt-4">
-            Je vous informe de ma décision de me rétracter du contrat portant sur l'Oracle Au-delà de l'Âme identifié par les informations ci-dessus.
+            Je vous informe de ma décision de me rétracter du contrat portant sur l'Oracle Au-de-l’Âme identifié par les informations ci-dessus.
           </p>
         </Section>
         {apiError && (
@@ -942,7 +955,7 @@ export function Retractation({ onBack, onNavigate }) {
 
           <div>
             <label className={labelCls}>Produit</label>
-            <input type="text" value="Oracle Au-delà de l'Âme" disabled className={`${inputCls} bg-cream/80 text-mist cursor-not-allowed`} />
+            <input type="text" value="Oracle Au-de-l’Âme" disabled className={`${inputCls} bg-cream/80 text-mist cursor-not-allowed`} />
           </div>
 
           <button

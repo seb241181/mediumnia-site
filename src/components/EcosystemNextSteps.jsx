@@ -35,7 +35,7 @@ const PATHS = {
     {
       key: 'oracle',
       eyebrow: 'Expérimenter autrement',
-      title: "Oracle Au-delà de l'Âme",
+      title: "Oracle Au-de-l’Âme",
       body: 'Un tirage offert pour ouvrir une autre porte symbolique, sans engagement.',
       action: 'Faire le tirage offert',
       handler: 'onOpenOracle',

@@ -83,6 +83,7 @@ end $$;
 SQL
 db <<'SQL'
 \i supabase/migrations/20261220080851_lumia_oracle_finance.sql
+\i supabase/migrations/20261220190200_lumia_receipts.sql
 do $$ declare t timestamptz:=now();begin
  assert not has_function_privilege('authenticated','public.lumia_oracle_refund(text,text,integer,integer,timestamptz)','execute');
  assert not has_table_privilege('anon','lumia_oracle_refunds','select');
@@ -140,3 +141,34 @@ begin
  raise notice 'Import, rollback, claim, replay, suspension PASS';
 end $$;
 SQL
+db <<'SQL'
+do $$ begin
+ assert not has_table_privilege('authenticated','public.lumia_oracle_receipts','select');
+ assert not has_function_privilege('service_role','public.lumia_oracle_confirm(uuid,text,text,jsonb)','execute');
+ assert not has_table_privilege('service_role','public.lumia_oracle_mode','update');
+ begin
+   update lumia_oracle_mode set environment='live';
+   perform lumia_oracle_settle(id,paypal_order_id,paypal_capture_id,shipping,2000,143,now()) from lumia_oracle_orders;
+   raise exception 'cross_environment';
+ exception when others then assert sqlerrm='invalid_settlement'; end;
+end $$;
+set role service_role;
+insert into lumia_oracle_receipts(environment,event_id,kind,resource_id)
+ select 'sandbox','QA-EVENT','PAYMENT.CAPTURE.COMPLETED','CAPTURE01' from generate_series(1,2) on conflict do nothing;
+SQL
+db -c "select count(*) from lumia_oracle_receipts" |grep -x 1
+PGAPPNAME=claimA db -c "begin; update lumia_oracle_receipts set attempts=1 where attempts=0 returning event_id; select pg_sleep(1);commit" > "$d/claim" &
+a=$!
+for i in {1..30}; do
+ if [[ $(db -c "select count(*) from pg_stat_activity where application_name='claimA' and wait_event='PgSleep'") == 1 ]]; then break; fi
+ sleep .03
+done
+PGAPPNAME=claimB db -c "update lumia_oracle_receipts set attempts=1 where attempts=0 returning event_id" > "$d/second" &
+b=$!
+sleep .2
+db -c "select a.pid,b.pid,b.wait_event_type from pg_stat_activity a,pg_stat_activity b where a.application_name='claimA' and b.application_name='claimB' and a.pid=any(pg_blocking_pids(b.pid))"|grep Lock
+wait "$a";wait "$b"
+grep -x QA-EVENT "$d/claim"
+test ! -s "$d/second"
+pg_ctl -D "$d/db" -m fast -w restart -l "$d/log" >/dev/null
+db -c "select event_id from lumia_oracle_receipts where attempts=1 and not finished" |grep QA-EVENT

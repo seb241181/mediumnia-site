@@ -199,7 +199,7 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
   const oracleKey=month+'-'+(session?.user?.id||'')
   const oracle=oracleReport?.key===oracleKey?oracleReport.data:null
   useEffect(()=>{
-    if(!session?.access_token||!import.meta.env.VITE_SUPABASE_URL?.startsWith('https://wnbwhnqiulsdjcvkuwos.supabase.co'))return
+    if(!session?.access_token||(import.meta.env.VITE_SUPABASE_URL!=='https://wnbwhnqiulsdjcvkuwos.supabase.co'&&import.meta.env.VITE_LUMIA_ACCOUNTING!=='true'))return
     const controller=new AbortController()
     const params=new URLSearchParams({action:'oracle-finance',from:monthRange.from,to:monthRange.to})
     fetch('/api/rdv-admin?'+params,{headers:authHeader(session),signal:controller.signal,cache:'no-store'})
@@ -358,8 +358,8 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
           ) : null}
 
           {oracle?.error&&<p role="alert">Données Oracle indisponibles · export incomplet</p>}
-          {oracle?.sandbox&&<div className="mt-5 rounded-xl border border-gold/25 p-4">
-            <h3 className="font-georgia">Oracle · Sandbox uniquement · hors recettes réelles</h3>
+          {oracle?.lines&&<div className="mt-5 rounded-xl border border-gold/25 p-4">
+            <h3 className="font-georgia">Oracle {oracle.sandbox?'· Sandbox uniquement · hors recettes réelles':'· PayPal'}</h3>
             <p>{oracle.lines.length} mouvement(s) · TTC {money(oracle.gross)} · HT {oracle.net==null?'à vérifier':money(oracle.net)} · TVA {oracle.vat==null?'à vérifier':money(oracle.vat)}</p>
             <p>Frais PayPal {oracle.fee==null?'à vérifier':money(oracle.fee)} · Net versé {oracle.fee==null?'à vérifier':money(oracle.gross-oracle.fee)}</p>
           </div>}

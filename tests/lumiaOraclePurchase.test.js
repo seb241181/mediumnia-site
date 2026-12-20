@@ -12,10 +12,14 @@ const order=(status='COMPLETED')=>({id:orderId,status,purchase_units:[{reference
   amount:{value:'34.69',currency_code:'EUR'},shipping:{name:{full_name:'Fictif'},address:{country_code:'FR',postal_code:'75001'}},
   payments:{captures:status==='COMPLETED'?[{id:captureId,status:'COMPLETED',create_time:'2026-12-19T13:00:00Z',amount:{currency_code:'EUR',value:'34.69'}}]:[]}}]})
 function response(){return {setHeader(){},status(s){this.s=s;return this},json(b){this.b=b;return this}}}
+import {queueFixture} from './oracleQueueFixture.js'
 function fixture(){
+  const queue=queueFixture()
   const data={...row},metrics={capture:0,finalize:0,signature:0};let state='APPROVED'
   const db={
-    from(){let patch=null,filters=[]
+    from(table){
+      if(table==='lumia_oracle_receipts')return queue.from()
+      let patch=null,filters=[]
       return {select(){return this},eq(k,v){filters.push([k,v]);return this},is(k,v){filters.push([k,v]);return this},update(v){patch=v;return this},
         async maybeSingle(){if(filters.some(([k,v])=>data[k]!==v))return {data:null};if(patch)Object.assign(data,patch);return {data:{...data}}}}
     },
@@ -59,11 +63,11 @@ test('unapproved order creates no entitlement, uncertainty and simultaneous conf
 })
 test('unsigned webhook refused, authentic repeated event reconciles once without capture',async()=>{
   const f=fixture();f.setState('COMPLETED')
-  const event={event_type:'PAYMENT.CAPTURE.COMPLETED',resource:{id:captureId,supplementary_data:{related_ids:{order_id:orderId}}}}
+  const event={id:'WH-TEST-1',event_type:'PAYMENT.CAPTURE.COMPLETED',resource:{id:captureId,supplementary_data:{related_ids:{order_id:orderId}}}}
   assert.equal((await f.run('webhook',event)).s,401)
   const headers=Object.fromEntries(['auth-algo','cert-url','transmission-id','transmission-sig','transmission-time'].map(k=>['paypal-'+k,'mock']))
   assert.equal((await f.run('webhook',event,headers)).b.status,'paid')
-  assert.equal((await f.run('webhook',event,headers)).b.status,'paid')
+  assert.equal((await f.run('webhook',event,headers)).b.state,'idle')
   assert.equal(f.metrics.capture,0);assert.equal(f.metrics.finalize,1)
 })
 test('notification is single-claim even in parallel, TEST disables actual provider',async()=>{
@@ -124,7 +128,7 @@ test('checkout creation binds the selected beneficiary and refuses tampering or 
 test('verified approval webhook and browser return can overlap without a second capture',async()=>{
   const f=fixture()
   const headers=Object.fromEntries(['auth-algo','cert-url','transmission-id','transmission-sig','transmission-time'].map(k=>['paypal-'+k,'mock']))
-  const event={event_type:'CHECKOUT.ORDER.APPROVED',resource:{id:orderId}}
+  const event={id:'WH-TEST-1',event_type:'CHECKOUT.ORDER.APPROVED',resource:{id:orderId}}
   const results=await Promise.all([f.run('webhook',event,headers),f.run('confirm')])
   assert.ok(results.some(r=>r.b?.status==='paid'))
   assert.equal(f.metrics.capture,1);assert.equal(f.metrics.finalize,1)

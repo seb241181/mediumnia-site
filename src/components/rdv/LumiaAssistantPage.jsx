@@ -79,7 +79,7 @@ function OracleAccessPanel({ session }) {
       </form>
       <p role="status" className="mt-3 text-sm">{status}</p>
       <button type="button" className="mt-3 rounded-lg border border-gold px-3 py-2 text-sm" disabled={busy} onClick={refresh}>Actualiser le registre</button>
-      {import.meta.env?.VITE_SUPABASE_URL==="https://wnbwhnqiulsdjcvkuwos.supabase.co"&&<OracleCsv request={request}/>}
+      {(import.meta.env?.VITE_SUPABASE_URL==="https://wnbwhnqiulsdjcvkuwos.supabase.co"||import.meta.env?.VITE_LUMIA_IMPORT==="true")&&<OracleCsv request={request}/> }
       {inventory&&<div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
         <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.issued}</strong>Enregistrés</div>
         <div className="rounded-xl bg-cream p-2"><strong className="block text-lg">{inventory.activated}</strong>Rattachés</div>

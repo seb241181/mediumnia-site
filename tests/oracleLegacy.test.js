@@ -25,3 +25,15 @@ test('Oracle export with refund and missing fee',()=>{
  assert.deepEqual(rows[0].slice(5),['34,69','28,91','5,78','','REF','1,43'])
  assert.deepEqual(rows[1].slice(5),['-34,69','-28,91','-5,78','','À vérifier','À vérifier'])
 })
+
+import {legacyBatch} from '../lib/oracleLegacyCsv.js'
+test('preview ticket binds actor, content, environment and deadline',async()=>{
+ const db={from(){return this},select(){return this},in(){return {data:[]}},rpc(){return {data:{created:1}}}}
+ const input={body:{csv:header+line},hash:x=>x,key:'x'.repeat(32),actor:'a',now:1,db,real:false}
+ const {batch,digest,expires}=await legacyBatch(input)
+ const body={...input.body,batch,digest,expires,confirm:true}
+ const commit={...input,body,commit:true}
+ for(const change of [{actor:'b'},{real:true},{now:expires},{body:{...body,confirm:false}},{body:{...body,csv:header+line.replace('A1','B2')}}])
+   await assert.rejects(legacyBatch({...commit,...change}))
+ assert.equal((await legacyBatch(commit)).created,1)
+})

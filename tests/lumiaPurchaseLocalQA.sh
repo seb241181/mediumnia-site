@@ -108,3 +108,35 @@ do $$ declare t timestamptz:=now();begin
  raise notice 'Tax snapshot, partial/full refunds, replay, independent access, RLS PASS';
 end $$;
 SQL
+db <<'SQL'
+\i supabase/migrations/20261220190100_lumia_legacy_import.sql
+do $$
+declare a uuid:=md5('owner')::uuid; b uuid:=md5('lot')::uuid; h text:=repeat('d',64);
+ r jsonb:=jsonb_build_object('email','old@example.invalid','origin','etsy','ref','E1','h',h,'d','2025-01-01');
+ rows jsonb:=jsonb_build_array(r,r||'{"ref":"E2"}',r||jsonb_build_object('ref','E5','email','extra@example.invalid','h',repeat('1',64))); res jsonb;
+ notification_count int:=(select count(*) from lumia_access_notifications);
+begin
+ assert not has_function_privilege('authenticated','public.lumia_import_legacy(uuid,uuid,text,jsonb)','execute');
+ begin
+ perform lumia_import_legacy(md5('alice')::uuid,b,h,rows); raise exception 'wrong owner allowed';
+ exception when others then assert sqlerrm='forbidden';end;
+ res:=lumia_import_legacy(a,b,h,rows);
+ assert res='{"created":1,"linked":3}'::jsonb;
+ assert lumia_import_legacy(a,b,h,rows)=res;
+ assert lumia_import_legacy(a,md5('lot2')::uuid,h,rows)='{"created":0,"linked":0}'::jsonb;
+ assert (select count(*)=notification_count from lumia_access_notifications);
+ assert (select count(*)=2 from auth.users);
+ assert (select count(*)=1 from lumia_collector_access where email_hash=h);
+ begin
+ perform lumia_import_legacy(a,md5('lot3')::uuid,h,jsonb_build_array(
+ r||jsonb_build_object('ref','E3','email','new@example.invalid','h',repeat('f',64)),
+ r||jsonb_build_object('ref','E4','email','a@example.invalid','h',repeat('a',64))));
+ raise exception 'suspended accepted';
+ exception when others then assert sqlerrm='rights_review';end;
+ assert not exists(select from lumia_legacy_refs where reference='E3');
+ assert not exists(select from lumia_collector_access where email_hash=repeat('f',64));
+ insert into auth.users values(md5('old')::uuid,'old@example.invalid',now());
+ assert (select count(*)=1 from lumia_match_email(h,md5('old')::uuid));
+ raise notice 'Import, rollback, claim, replay, suspension PASS';
+end $$;
+SQL

@@ -3,8 +3,8 @@ import '../styles/site-nav.css'
 import SiteNavAccount from './SiteNavAccount.jsx'
 
 // Navigation principale de la vitrine, identique sur l'accueil et les pages clés.
-// Ordre validé : Se former · Consulter · Tirages & ChronoSphère · Conférences · Boutique ·
-// Trouver un praticien. À droite : « Espace pro » (professionnels du Réseau,
+// Ordre validé : Se former · Consulter · Tirages & ChronoSphère · Lumïa · Conférences ·
+// Boutique · Trouver un praticien. À droite : « Espace pro » (professionnels du Réseau,
 // /agents) puis « Espace élèves », hors de la liste des rubriques, et enfin
 // « Mon espace » (espace client : rendez-vous, profil, déconnexion).
 // Sur téléphone : un vrai menu (bouton « Menu »), pas de barre latérale.
@@ -14,6 +14,7 @@ export const SITE_NAV_ITEMS = [
   { id: 'quiz-sensibilite', label: 'Test gratuit', href: '/quiz-sensibilite' },
   { id: 'consulter', label: 'Consulter', href: '/#consulter' },
   { id: 'decouvrir', label: 'Tirages & ChronoSphère', href: '/#decouvrir' },
+  { id: 'lumia', label: 'Lumïa', href: '/lumia' },
   { id: 'conferences', label: 'Conférences', href: '/conferences' },
   { id: 'boutique', label: 'Boutique', href: '/#boutique' },
   { id: 'reseau', label: 'Trouver un praticien', href: '/reseau' },

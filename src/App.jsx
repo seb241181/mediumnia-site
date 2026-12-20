@@ -31,7 +31,7 @@ import PageRail from './components/PageRail'
 import DiscoverSection from './components/DiscoverSection'
 import VideosPage from './components/VideosPage'
 import PractitionersBand from './components/PractitionersBand'
-import { MuseIntent, MusePresence, MuseConsultationFormats, MuseCreations, MuseConferences, MuseClosing } from './components/MuseHomeV2'
+import { MuseIntent, MusePresence, MuseConsultationFormats, MuseCreations, MuseLumia, MuseConferences, MuseClosing } from './components/MuseHomeV2'
 
 function Nav({ onOpenPro, onOpenFormation, onOpenReseauDir, onOpenConferences }) {
   return <SiteNav current="home" onOpenFormation={onOpenFormation} onOpenConferences={onOpenConferences} onOpenReseauDir={onOpenReseauDir} />
@@ -159,6 +159,9 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
         <ReviewsHighlight />
 
         <MuseCreations onOpenOracle={onOpenOracle} onOpenChronosphere={onOpenChronosphere} />
+
+        {/* ── Lumïa, compagne de l'Oracle : accès des propriétaires ── */}
+        <MuseLumia />
 
         {/* ── Se former à la médiumnité ── */}
         <section id="formation" className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-16">

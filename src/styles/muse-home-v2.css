@@ -101,6 +101,18 @@
 .muse-button--gold { background: #e4c77a; color: var(--muse-ink); }
 .muse-button--outline { border: 1px solid #e4c77a; color: var(--muse-cream); }
 .muse-mobile-bar { display: none; }
+.muse-lumia { background: radial-gradient(120% 90% at 15% 20%, #2a2452 0%, var(--muse-night) 62%); color: var(--muse-cream); }
+.muse-lumia__grid { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); align-items: center; gap: clamp(2rem, 5vw, 4.5rem); }
+.muse-lumia__cards { position: relative; height: 300px; }
+.muse-lumia__cards img { position: absolute; top: 50%; left: 50%; width: 150px; aspect-ratio: 2 / 3; object-fit: cover; border: 1px solid rgba(228,199,122,.55); border-radius: .8rem; box-shadow: 0 18px 40px rgba(0,0,0,.4); }
+.muse-lumia__cards img:nth-child(1) { transform: translate(-112%, -50%) rotate(-11deg); }
+.muse-lumia__cards img:nth-child(2) { z-index: 1; transform: translate(-50%, -54%); }
+.muse-lumia__cards img:nth-child(3) { transform: translate(12%, -50%) rotate(11deg); }
+.muse-lumia .muse-kicker { color: #e4c77a; }
+.muse-home .muse-lumia h2 { color: var(--muse-cream); letter-spacing: .02em; }
+.muse-lumia__voice { margin: 0 0 .6rem; color: #e4c77a; font: italic 1.3rem/1.4 Georgia, serif; }
+.muse-lumia__text p { max-width: 52ch; color: #e1dacb; line-height: 1.7; }
+.muse-lumia__owners { margin: 1.1rem 0 1.6rem; padding-left: 1rem; border-left: 2px solid #c9a44c; font-size: .95rem; }
 
 @media (max-width: 760px) {
   .muse-home .muse-wrap { width: min(100% - 2rem, 540px); }
@@ -116,7 +128,13 @@
   .muse-home .cosmic-library__portrait img { min-height: 0; height: 135px; }
   .muse-home .cosmic-library__actions { grid-column: 1; grid-row: 4; justify-content: center; width: 100%; }
   .muse-home .muse-hero__formation-link { grid-column: 1; grid-row: 5; justify-self: center; }
-  .muse-intent__choices, .muse-presence__grid, .muse-creations__grid, .muse-conferences__grid { grid-template-columns: 1fr; }
+  .muse-intent__choices, .muse-presence__grid, .muse-creations__grid, .muse-conferences__grid, .muse-lumia__grid { grid-template-columns: 1fr; }
+  .muse-lumia__cards { height: 210px; }
+  .muse-lumia__cards img { width: 108px; }
+  .muse-lumia__text { text-align: center; }
+  .muse-lumia__text p { margin-inline: auto; }
+  .muse-lumia__owners { padding-left: 0; padding-top: .9rem; border-left: 0; border-top: 1px solid rgba(201,164,76,.6); }
+  .muse-lumia .muse-button { width: 100%; }
   .muse-intent__choices button { min-height: 0; }
   .muse-formats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .muse-home #avis { padding-inline: 1rem; }

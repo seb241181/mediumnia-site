@@ -11,6 +11,7 @@ test('main navigation: validated order, real links, Espace pro and Espace élèv
     ['Se former', '/formation'],
     ['Consulter', '/#consulter'],
     ['Tirages & ChronoSphère', '/#decouvrir'],
+    ['Lumïa', '/lumia'],
     ['Conférences', '/conferences'],
     ['Boutique', '/#boutique'],
     ['Trouver un praticien', '/reseau'],

@@ -68,7 +68,11 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { setError('Indiquez une adresse e-mail valide.'); return null }
     return address
   }
-  const switchMode = (next) => { setMode(next); setError(''); setResetSentTo('') }
+  const switchMode = (next) => {
+    if(lumia && ['code','password'].includes(next)){
+      try{localStorage.setItem('lumia.login.mode',next)}catch{ /* Navigation privée */ }
+    }
+    setMode(next); setError(''); setResetSentTo('') }
   const startCodeFlow = (createAccount) => {
     setCodePurpose(createAccount ? 'create' : 'signin')
     setStage('email')
@@ -216,7 +220,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
             {resendIn > 0 ? `Renvoyer mon code (dans ${resendIn} s)` : 'Renvoyer mon code'}
           </button>
           <p className="font-georgia text-xs leading-relaxed text-mist" role="status">
-            Toujours rien ? Vérifiez l’orthographe de votre adresse. Si elle est correcte, écrivez-nous à <a className="underline" href={`mailto:${MEDIUMIA_CONTACT_EMAIL}`}>{MEDIUMIA_CONTACT_EMAIL}</a>. Votre rendez-vous reste enregistré même sans espace client.
+            Toujours rien ? Vérifiez l’orthographe de votre adresse. Si elle est correcte, écrivez-nous à <a className="underline" href={`mailto:${MEDIUMIA_CONTACT_EMAIL}`}>{MEDIUMIA_CONTACT_EMAIL}</a>. {!lumia&&'Votre rendez-vous reste enregistré même sans espace client.'}
           </p>
           <button type="button" disabled={busy} onClick={() => { setStage('email'); setError(''); setDeliveryIssue('') }} className="w-full py-2 font-georgia text-sm text-mist underline hover:text-deep">
             Utiliser une autre adresse
@@ -235,7 +239,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
         <p className="text-center font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Votre espace personnel MediumIA</p>
         <h1 className="mt-2 text-center font-georgia text-2xl font-medium leading-snug">Bienvenue dans votre espace</h1>
         <p className="mt-3 text-center font-georgia text-sm leading-relaxed text-mist">
-          Créez gratuitement votre espace pour retrouver vos rendez-vous, vos règlements et vos coordonnées. Aucune réservation préalable n’est nécessaire.
+          {lumia?'Retrouvez Lumïa avec l’adresse associée à votre Oracle Au-de-l’Âme.':'Créez gratuitement votre espace pour retrouver vos rendez-vous, vos règlements et vos coordonnées. Aucune réservation préalable n’est nécessaire.'}
         </p>
         <div className="mt-6 space-y-3">
           <button type="button" onClick={() => startCodeFlow(true)} className={primary}>Créer mon espace gratuit</button>
@@ -243,7 +247,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
           <button type="button" onClick={() => switchMode('password')} className={secondary}>Me connecter avec mon mot de passe</button>
         </div>
         <p className="mt-5 text-center font-georgia text-xs leading-relaxed text-mist">
-          Gratuit et facultatif : vous pouvez toujours réserver sans compte. Vos données sont traitées selon notre{' '}
+          {!lumia&&'Gratuit et facultatif : vous pouvez toujours réserver sans compte.'} Vos données sont traitées selon notre{' '}
           <a href="/confidentialite" className="text-gold underline">politique de confidentialité</a>.
         </p>
       </section>
@@ -268,7 +272,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
         <div className="mt-5 flex gap-2" role="tablist" aria-label="Moyen de connexion">
           {[['password', 'Mot de passe'], ['code', 'Code par e-mail']].map(([id, text]) => (
             <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { if (id === 'code') setCodePurpose(lumia?'create':'signin'); switchMode(id) }}
-              className={`flex-1 rounded-xl px-3 py-2.5 font-georgia text-sm font-bold transition-colors ${mode === id ? 'bg-deep text-gold' : 'border border-gold/35 bg-white/60 text-deep hover:bg-gold/10'}`}>
+              className={`flex-1 rounded-xl px-3 py-2.5 font-georgia text-sm font-bold transition-colors ${mode === id ? (lumia?'bg-[#17438B] text-white':'bg-deep text-gold') : 'border border-gold/35 bg-white/60 text-deep hover:bg-gold/10'}`}>
               {text}
             </button>
           ))}
@@ -319,11 +323,11 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
           </>
         )}
       </form>
-      <button type="button" disabled={busy} onClick={returnToChoices} className="mt-4 w-full py-1 font-georgia text-xs text-mist underline hover:text-deep">
-        {lumia?'Créer un compte ou revenir aux choix':'Retour aux choix'}
+      <button type="button" disabled={busy} onClick={lumia?()=>switchMode(mode==='code'?'password':'code'):returnToChoices} className="mt-4 w-full py-1 font-georgia text-xs text-mist underline hover:text-deep">
+        {lumia?(mode==='code'?'Utiliser mon mot de passe':'Première connexion à Lumïa ? Recevoir un code'):'Retour aux choix'}
       </button>
       <p className="mt-5 text-center font-georgia text-xs leading-relaxed text-mist">
-        Gratuit et facultatif : vous pouvez toujours réserver sans compte. Vos données sont traitées selon notre{' '}
+        {!lumia&&'Gratuit et facultatif : vous pouvez toujours réserver sans compte.'} Vos données sont traitées selon notre{' '}
         <a href="/confidentialite" className="text-gold underline">politique de confidentialité</a>.
       </p>
     </section>
@@ -540,7 +544,7 @@ export default function AccountPage() {
       <p className="mt-1 break-all font-georgia text-sm text-mist">{user.email}</p>
 
       <a href="/lumia" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/45 bg-deep p-4 text-gold">
-        <span><span className="block font-georgia text-lg">Lumïa — Au-delà de l’Âme</span><span className="block text-xs">{lumiaStatus?.token===token&&lumiaStatus.active?'Votre accès Lumïa est disponible.':'Activer mon oracle ou retrouver mes échanges privés.'}</span></span>
+        <span><span className="block font-georgia text-lg">Lumïa — Au-de-l’Âme</span><span className="block text-xs">{lumiaStatus?.token===token&&lumiaStatus.active?'Votre accès Lumïa est disponible.':'Activer mon oracle ou retrouver mes échanges privés.'}</span></span>
         <span aria-hidden="true">→</span>
       </a>
 

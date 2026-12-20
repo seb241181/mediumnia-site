@@ -85,7 +85,7 @@ export const STATIC_PAGES = [
   { path: '/infos', title: 'Infos MediumIA — Actualités et annonces', description: 'Les informations et annonces de Sébastien Seguin sur MediumIA, ses créations et Lumïa.' },
   { path: '/mentions', title: 'Mentions légales — MediumIA', description: 'Mentions légales du site MediumIA : éditeur, hébergement, propriété intellectuelle et contact.' },
   { path: '/confidentialite', title: 'Politique de confidentialité — MediumIA', description: 'Comment MediumIA collecte, utilise et protège vos données personnelles, et comment exercer vos droits.' },
-  { path: '/cgv-oracle', title: 'Conditions générales de vente — Oracle | MediumIA', description: 'Conditions générales de vente de l’Oracle Au-delà de l’Âme et des tirages MediumIA.' },
+  { path: '/cgv-oracle', title: 'Conditions générales de vente — Oracle | MediumIA', description: 'Conditions générales de vente de l’Oracle Au-de-l’Âme et des tirages MediumIA.' },
   { path: '/cgv-chronosphere', title: 'Conditions générales de vente — ChronoSphère | MediumIA', description: 'Conditions générales de vente des lectures ChronoSphère 999 et ChronoSphère MAX.' },
   { path: '/retractation', title: 'Droit de rétractation — MediumIA', description: 'Exercer votre droit de rétractation auprès de MediumIA : délais, conditions et formulaire en ligne.' },
   { path: '/formation/parcours', title: 'Mon parcours Formation — MediumIA', description: 'Suivez et gérez votre parcours progressif de la Formation MediumIA.', robots: 'noindex,nofollow' },

@@ -44,7 +44,7 @@ export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
               <div className="flex flex-col rounded-2xl border border-gold/25 p-5" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                <p className="font-georgia text-[11px] uppercase tracking-[0.16em] text-gold">Oracle Au-delà de l’Âme</p>
+                <p className="font-georgia text-[11px] uppercase tracking-[0.16em] text-gold">Oracle Au-de-l’Âme</p>
                 <h3 className="mt-2 font-georgia text-xl font-medium text-cream">Tirage test offert</h3>
                 <p className="mt-2 flex-1 font-georgia text-sm leading-relaxed text-cream/80">
                   Tirez une carte et découvrez une première lecture guidée gratuitement.

@@ -77,7 +77,7 @@ export async function drawOracleStoryImage(canvas, cards = []) {
   ctx.fillStyle = GOLD
   ctx.font = '30px Georgia, serif'
   if ('letterSpacing' in ctx) ctx.letterSpacing = '9px'
-  ctx.fillText('ORACLE AU-DELÀ DE L’ÂME', W / 2, 380)
+  ctx.fillText('ORACLE Au-de-l’Âme', W / 2, 380)
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
 
   ctx.fillStyle = CREAM
@@ -149,7 +149,7 @@ export async function drawOracleStoryImage(canvas, cards = []) {
 
 export function oracleStoryText(cards = []) {
   const names = cards.slice(0, 3).map((card) => card?.name).filter(Boolean)
-  return `✦ Mon tirage Oracle Au-delà de l’Âme : ${names.join(' · ')}\nTirage test offert sur ${storyAttributionUrl('oracle')}`
+  return `✦ Mon tirage Oracle Au-de-l’Âme : ${names.join(' · ')}\nTirage test offert sur ${storyAttributionUrl('oracle')}`
 }
 
 export function canvasToOracleFile(canvas) {

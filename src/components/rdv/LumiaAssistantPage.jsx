@@ -64,7 +64,7 @@ function OracleAccessPanel({ session }) {
   }
   return <section className="mx-auto max-w-3xl mb-5 px-4">
     <details className="rounded-2xl border border-gold/30 bg-white p-5 text-deep">
-      <summary className="cursor-pointer font-georgia font-semibold">Oracle Au-delà de l’Âme — accès acheteurs
+      <summary className="cursor-pointer font-georgia font-semibold">Oracle Au-de-l’Âme — accès acheteurs
         {unread>0&&<span role="status"> · {unread} commande(s) à consulter</span>}
         {unread===-1&&<span> · notifications à vérifier</span>}
       </summary>

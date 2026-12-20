@@ -310,7 +310,7 @@ function OracleInvite({ onOpenOracle }) {
           className="mx-auto h-40 w-auto rounded-xl shadow-md sm:mx-0"
         />
         <div className="text-center sm:text-left">
-          <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Oracle Au-delà de l’Âme · offert</p>
+          <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Oracle Au-de-l’Âme · offert</p>
           <h2 id="oracle-invite-title" className="mt-2 font-georgia text-2xl font-medium leading-tight text-deep">Envie d’un premier tirage, sans rien payer ?</h2>
           <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">
             Tirez une carte de l’Oracle et recevez une première lecture guidée par Lumïa, gratuitement.

@@ -32,7 +32,7 @@ async function api(token,action,body={}) {
   return data
 }
 function download(turns){
-  const file='Lumïa — Au-delà de l’Âme\n\n'+turns.map(t=>'Cartes : '+t.cards.join(', ')+'\n\nToi : '+t.message+'\n\nLumïa : '+t.answer).join('\n\n--------------------\n\n')
+  const file='Lumïa — Au-de-l’Âme\n\n'+turns.map(t=>'Cartes : '+t.cards.join(', ')+'\n\nToi : '+t.message+'\n\nLumïa : '+t.answer).join('\n\n--------------------\n\n')
   const url=URL.createObjectURL(new Blob([file],{type:'text/plain;charset=utf-8'}))
   const a=document.createElement('a');a.href=url;a.download='mon-echange-lumia.txt';a.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
@@ -55,7 +55,7 @@ function Shell({children}){
       <header className="py-6 text-center">
         <p className="text-[11px] uppercase tracking-[.2em] text-[#8A6514]">Oracle physique · Édition originale</p>
         <h1 className="mt-2 font-georgia text-[2.6rem] font-normal leading-none tracking-[.12em] text-[#8A6514] sm:text-6xl">LUMÏA</h1>
-        <p className="mt-3 font-georgia text-xl">Au-delà de l’Âme</p>
+        <p className="mt-3 font-georgia text-xl">Au-de-l’Âme</p>
         <p className="mt-2 text-sm text-[#5E5874]">Un espace de rencontre entre tes cartes et ton chemin intérieur.</p>
       </header>
       {children}
@@ -409,7 +409,7 @@ function CollectorSpace({session,user,signOut}) {
       <div className="mx-auto flex h-14 max-w-3xl items-center gap-0.5 pl-3.5 pr-1 min-[360px]:gap-1 min-[360px]:pl-4 min-[360px]:pr-1.5">
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-georgia text-[19px] leading-none tracking-[.1em] text-[#8A6514] min-[380px]:text-[21px] min-[380px]:tracking-[.14em]">LUMÏA</h1>
-          <p className="mt-0.5 hidden truncate text-[11px] leading-[1.35] text-[#5E5874] min-[400px]:block">Au-delà de l’Âme</p>
+          <p className="mt-0.5 hidden truncate text-[11px] leading-[1.35] text-[#5E5874] min-[400px]:block">Au-de-l’Âme</p>
         </div>
         {playlist&&<a href={playlist} target="_blank" rel="noopener noreferrer" className="mr-0.5 flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#C9A84C]/70 bg-[#C9A84C]/10 px-2.5 text-[13px] font-medium text-[#8A6514] min-[360px]:mr-1 min-[360px]:px-3 min-[380px]:text-sm" aria-label="Méditations guidées (nouvel onglet)"><span className="hidden min-[360px]:inline-flex">{Icon.play}</span><span>Méditations</span></a>}
         <button type="button" className={iconButton} onClick={newConversation} disabled={busy} aria-label="Nouvelle conversation" title="Nouvelle conversation">{Icon.compose}</button>
@@ -509,6 +509,7 @@ function CollectorSpace({session,user,signOut}) {
       <div aria-hidden="true" className="absolute inset-0 z-40 bg-[#1A1535]/30" onClick={closeMenu}/>
       <aside id="lumia-drawer" ref={drawerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Historique et compte" className="lumia-drawer absolute inset-y-0 right-0 z-50 flex w-[min(88%,380px)] flex-col bg-[#FFFFFF] shadow-[-12px_0_40px_rgba(26,21,53,.14)] outline-none">
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#C9A84C]/30 pl-4 pr-1.5"><h2 className="font-georgia text-lg text-[#8A6514]">Mes conversations</h2><button type="button" className={iconButton} onClick={closeMenu} aria-label="Fermer le menu">{Icon.close}</button></div>
+        <button type="button" className="mx-4 my-2 min-h-[44px] shrink-0 rounded-xl border border-[#C9A84C]/55 text-sm font-semibold text-[#1A1535]" disabled={busy} onClick={()=>signOut()}>Se déconnecter</button>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
           <button type="button" className={menuItem+' text-[#8A6514]'} onClick={newConversation} disabled={busy}>{Icon.compose}<span>Nouvelle conversation</span></button>
           <LumiaMemory call={call} disabled={busy} onChange={setMemoryOn}/>
@@ -534,7 +535,6 @@ function CollectorSpace({session,user,signOut}) {
         </div>
         <div className="shrink-0 border-t border-[#C9A84C]/30 px-4 pt-3" style={{paddingBottom:'max(14px, env(safe-area-inset-bottom))'}}>
           <p className="truncate text-xs text-[#6B6580]">{user.email}</p>
-          <button type="button" className="mt-2 min-h-[44px] w-full rounded-xl border border-[#C9A84C]/55 text-sm text-[#8A6514]" disabled={busy} onClick={signOut}>Se déconnecter</button>
         </div>
       </aside>
     </>}
@@ -545,7 +545,7 @@ export default function LumiaCollectorPage(){
   const auth=useAuth()
   const [recovery,setRecovery]=useState(()=>isPasswordRecoveryUrl(window.location.hash,window.location.search))
   useEffect(()=>{
-    document.title='Lumïa · Au-delà de l’Âme — MediumIA'
+    document.title='Lumïa · Au-de-l’Âme — MediumIA'
     const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,nofollow';document.head.append(robots)
     if(new URLSearchParams(window.location.hash.slice(1)).has('code'))window.history.replaceState(null,'',window.location.pathname+window.location.search)
     const {data:listener}=supabase?.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setRecovery(true)})||{}
@@ -554,6 +554,11 @@ export default function LumiaCollectorPage(){
   if(isSupabaseConfigured()&&!auth.loading&&auth.user&&auth.session&&!recovery)
     return <CollectorSpace key={auth.user.id} session={auth.session} user={auth.user} signOut={auth.signOut}/>
   return <Shell>
-    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Connecte-toi une première fois avec ton compte MediumIA. Laisse « Rester connecté sur cet appareil » coché sur ton téléphone personnel pour retrouver Lumïa sans ressaisir tes identifiants.</p><SignIn initialMode="code" sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>}
+    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Retrouve Lumïa et tes conversations enregistrées avec ton compte MediumIA.</p><SignIn initialMode={lumiaLoginMode} sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>}
   </Shell>
+}
+
+function lumiaLoginMode(){
+  try{return localStorage.getItem('lumia.login.mode')==='code'?'code':'password'}
+  catch{return 'password'}
 }

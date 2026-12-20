@@ -11,9 +11,9 @@ import { ownerNotificationRecipient } from '../lib/mediumiaOwnerEmail.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_LEN  = { short: 200, ref: 100 }
-const PRODUCT  = 'Oracle Au-delà de l’Âme'
+const PRODUCT  = 'Oracle Au-de-l’Âme'
 const OWNER_EMAIL = 'contact@mediumia.fr'
-const DECLARATION = 'Je vous informe de ma décision de me rétracter du contrat portant sur l’Oracle Au-delà de l’Âme identifié par les informations ci-dessus.'
+const DECLARATION = 'Je vous informe de ma décision de me rétracter du contrat portant sur l’Oracle Au-de-l’Âme identifié par les informations ci-dessus.'
 
 function validateField(val, max) {
   if (typeof val !== 'string') return { value: '', over: false }

@@ -22,15 +22,15 @@ app = replaceRequired(
 const routeSeoHelpers = `const ROUTE_META = {
   home: {
     title: 'MediumIA — Médiumnité, formation, consultations & réseau',
-    description: 'MediumIA réunit formation à la médiumnité, consultations, Chronosphère, Oracle Au-delà de l’Âme et réseau de praticiens du spirituel et du bien-être.',
+    description: 'MediumIA réunit formation à la médiumnité, consultations, Chronosphère, Oracle Au-de-l’Âme et réseau de praticiens du spirituel et du bien-être.',
   },
   formation: {
     title: 'Formation à la médiumnité consciente — MediumIA',
     description: 'Découvrez l’accompagnement MediumIA : 25 modules, 84 exercices guidés, assistant personnel et 12 mois d’accès pour structurer votre pratique médiumnique.',
   },
   oracle: {
-    title: 'Oracle Au-delà de l’Âme — Tirage offert | MediumIA',
-    description: 'Découvrez l’Oracle Au-delà de l’Âme et réalisez un tirage test offert avec interprétation personnalisée par Lumïa.',
+    title: 'Oracle Au-de-l’Âme — Tirage offert | MediumIA',
+    description: 'Découvrez l’Oracle Au-de-l’Âme et réalisez un tirage test offert avec interprétation personnalisée par Lumïa.',
   },
   chronosphere: {
     title: 'ChronoSphère 999 — Cycles, lignes de temps & thème astral | MediumIA',

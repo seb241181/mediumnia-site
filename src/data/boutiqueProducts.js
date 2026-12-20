@@ -33,7 +33,7 @@ export const boutiqueProducts = [
   },
   {
     id: 'oracle-au-dela-ame',
-    name: "Oracle Au-delà de l'Âme",
+    name: "Oracle Au-de-l’Âme",
     category: 'oracles',
     categoryLabel: 'Oracles',
     eyebrow: 'Ma création originale',

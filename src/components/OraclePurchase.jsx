@@ -55,7 +55,7 @@ export default function OraclePurchase(){
   }
   return <section id="oracle-commande" className="mx-auto max-w-xl rounded-2xl border border-gold/40 bg-white p-5 text-left text-deep">
     <h2 className="font-georgia text-xl font-bold">Commander l’Oracle</h2>
-    <p className="mt-2 text-sm">Votre Oracle Au-delà de l'Âme inclut un accès à Lumïa, votre accompagnatrice interactive. Indiquez l'adresse e-mail que vous souhaitez utiliser pour accéder à cet espace.</p>
+    <p className="mt-2 text-sm">Votre Oracle Au-de-l’Âme inclut un accès à Lumïa, votre accompagnatrice interactive. Indiquez l'adresse e-mail que vous souhaitez utiliser pour accéder à cet espace.</p>
     <p className="mt-2 font-semibold">34,69 € TTC · livraison en France métropolitaine comprise</p>
     {!enabled&&<p role="status" className="mt-4">La commande MediumIA est momentanément indisponible.</p>}
     {enabled&&!paid&&<form onSubmit={create} className="mt-4 grid gap-3">

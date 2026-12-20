@@ -10,7 +10,7 @@ export default function OraclePage({ onBack, onNavigate }) {
 
       {/* ── Nav ── */}
       <PublicPageNav current="decouvrir" onHome={onBack}>
-        <span className="font-georgia text-deep tracking-[0.15em] text-sm font-semibold">Oracle Au-delà de l'Âme</span>
+        <span className="font-georgia text-deep tracking-[0.15em] text-sm font-semibold">Oracle Au-de-l’Âme</span>
         <a href="#oracle-commande"
           className="font-georgia text-xs md:text-sm tracking-wide px-4 py-2.5 md:px-5 rounded-lg bg-gold text-deep font-bold">
           Commander et payer — 34,69 € TTC →
@@ -32,14 +32,14 @@ export default function OraclePage({ onBack, onNavigate }) {
             <div className="shrink-0 flex justify-center md:justify-start w-full md:w-auto">
               <img
                 src="/images/oracle/cover.jpg"
-                alt="Oracle Au-delà de l'Âme — Sébastien Seguin"
+                alt="Oracle Au-de-l’Âme — Sébastien Seguin"
                 className="w-56 md:w-72 rounded-2xl border-2 shadow-lg"
                 style={{ borderColor: '#C9A84C' }}
               />
             </div>
             <div className="flex-1">
               <p className="font-georgia text-gold tracking-[0.24em] text-xs uppercase mb-3">Ma création originale</p>
-              <h1 className="font-georgia font-medium text-3xl md:text-5xl leading-tight mb-2">Oracle Au-delà de l'Âme</h1>
+              <h1 className="font-georgia font-medium text-3xl md:text-5xl leading-tight mb-2">Oracle Au-de-l’Âme</h1>
               <p className="font-georgia text-mist text-base mb-1">Jeu de 45 Cartes d'Éveil Intuitif</p>
               <p className="font-georgia text-xs text-gold italic mb-6">Guidance · Développement personnel · Connexion intérieure</p>
               <div className="flex items-baseline gap-3 mb-1">
@@ -144,7 +144,7 @@ export default function OraclePage({ onBack, onNavigate }) {
             <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold mb-2">Après la carte, le temps</p>
             <h2 className="font-georgia font-medium text-2xl text-deep leading-tight mb-3">Envie d’explorer le moment autour de votre naissance ?</h2>
             <p className="font-georgia text-sm text-mist leading-relaxed mb-5">
-              L’Oracle Au-delà de l’Âme reste le dialogue avec vos cartes physiques. ChronoSphère ouvre une autre porte : date, heure, lieu de naissance, énergie actuelle et lignes de temps. Deux expériences distinctes, reliées par le même langage symbolique.
+              L’Oracle Au-de-l’Âme reste le dialogue avec vos cartes physiques. ChronoSphère ouvre une autre porte : date, heure, lieu de naissance, énergie actuelle et lignes de temps. Deux expériences distinctes, reliées par le même langage symbolique.
             </p>
             <a href="/chronosphere" className="font-georgia text-sm font-bold text-deep hover:text-gold">
               Entrer dans ChronoSphère →

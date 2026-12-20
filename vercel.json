@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "codex/lumia-renaissance-test": false,
       "codex/rdv-inacheves": false
     }
   },

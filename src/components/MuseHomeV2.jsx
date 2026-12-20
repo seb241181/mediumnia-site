@@ -132,6 +132,28 @@ export function MuseCreations({ onOpenOracle, onOpenChronosphere }) {
   )
 }
 
+export function MuseLumia() {
+  return (
+    <section id="lumia" className="muse-section muse-lumia" aria-labelledby="muse-lumia-title">
+      <div className="muse-wrap muse-lumia__grid">
+        <div className="muse-lumia__cards" aria-hidden="true">
+          <img src="/images/oracle/thumbs/12.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/images/oracle/thumbs/0.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/images/oracle/thumbs/33.webp" alt="" loading="lazy" decoding="async" />
+        </div>
+        <div className="muse-lumia__text">
+          <p className="muse-kicker">Compagne de l’Oracle Au-de-l’Âme</p>
+          <h2 id="muse-lumia-title">Lumïa — La Renaissance</h2>
+          <p className="muse-lumia__voice">Votre oracle retrouve sa voix.</p>
+          <p>Prolongez vos tirages, explorez vos symboles et retrouvez votre espace de guidance.</p>
+          <p className="muse-lumia__owners">Déjà propriétaire de l’Oracle Au-de-l’Âme ? Retrouvez Lumïa sans supplément, avec votre adresse e-mail d’achat.</p>
+          <a className="muse-button muse-button--gold" href="/lumia">Retrouver Lumïa</a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function MuseConferences({ onOpenConferences }) {
   return (
     <section id="rencontres" className="muse-section muse-conferences" aria-labelledby="muse-conferences-title">

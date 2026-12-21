@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { reportRenderError } from '../lib/errorMonitoring.js'
 
 function CrashNotice() {
   return (
@@ -32,6 +33,7 @@ export default class AppErrorBoundary extends Component {
   }
 
   componentDidCatch(error) {
+    reportRenderError(error)
     console.error('[MediumIA] render error:', error)
   }
 

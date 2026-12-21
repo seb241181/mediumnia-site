@@ -1,7 +1,26 @@
 # Surveillance MediumIA — activation en attente
 
 Cette branche prépare Sentry côté navigateur et quatre moniteurs Better Stack.
-Aucun compte n'a été créé et aucune collecte n'est activée par défaut.
+La collecte reste désactivée par défaut dans le code sans drapeau et DSN.
+
+## État de configuration au 21 décembre 2026
+
+- Organisation Sentry `mediumia`, projet React `mediumia-site`, région UE.
+- Plan Developer, aucune information de facturation ni moyen de paiement.
+  Une période Business gratuite de 14 jours a été accordée automatiquement ;
+  aucun service Seer ni rechargement automatique n'est activé.
+- Filtrage serveur actif, stockage IP désactivé, règle de suppression `user.geo`,
+  récupération des sources désactivée, TLS vérifié, origines limitées à MediumIA.
+- DSN public et drapeau d'activation ajoutés à Vercel Production ; un nouveau
+  déploiement contenant ce code est nécessaire pour activer le suivi.
+- Test synthétique final `46b912ccb6cc40bf90e536cbec153b8b` reçu et inspecté :
+  `user.ip_address=null`, aucune géographie, requête, donnée supplémentaire ni breadcrumb.
+  Les premiers tests ont révélé un enrichissement automatique de géographie,
+  corrigé avant toute activation du site. Aucune donnée client n'a été envoyée.
+- Le filtre conserve explicitement `sdk.settings.infer_ip=never` et utilise
+  l'adresse non identifiante `0.0.0.0`, retirée par le filtre serveur. Omettre
+  entièrement `user` laissait Sentry enrichir l'événement malgré le SDK configuré.
+- Better Stack : connexion du propriétaire encore nécessaire, aucun moniteur créé.
 
 ## Sentry
 

@@ -20,6 +20,12 @@ export function sanitizeTechnicalEvent(event) {
   return {
     ...(typeof event.event_id === 'string' && /^[a-f0-9]{32}$/.test(event.event_id) ? { event_id: event.event_id } : {}),
     platform: 'javascript', level: 'error', environment: 'production',
+    // Keep this protocol control even when replacing the rest of the SDK data:
+    // omitting it lets the ingestion server infer an IP and enrich geography.
+    sdk: { name: 'sentry.javascript.react', version: '11.29.0', settings: { infer_ip: 'never' } },
+    // Explicit, non-identifying unspecified IP prevents automatic geolocation.
+    // The project's server-side IP scrubber removes this constant on ingestion.
+    user: { ip_address: '0.0.0.0' },
     exception: { values }, tags: { application: 'mediumia-site' },
   }
 }

@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "codex/lumia-renaissance-test": false,
-      "codex/rdv-inacheves": false
+      "codex/rdv-inacheves": false,
+      "codex/monitoring-tools-20261221": false
     }
   },
   "rewrites": [

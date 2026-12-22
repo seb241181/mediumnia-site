@@ -45,10 +45,10 @@ test('long pages get a discreet « Sur cette page » rail on wide screens only',
   assert.match(app, /<PageRail items=\{HOME_RAIL\} \/>/)
 })
 
-test('home order: Sébastien, intentions, consultations, avis, découvertes, formation and boutique', async () => {
+test('home order: Sébastien, consultations, avis, découvertes, formation and boutique', async () => {
   const app = await read('src/App.jsx')
   const home = app.slice(app.indexOf('function PublicPlatformHome('))
-  const order = ['<CosmicLibraryHero', '<MuseIntent', '<MusePresence', '<ConsultationSection id="consulter" compact', '<ReviewsHighlight />', '<QuizInvite', '<MuseCreations', '<section id="formation"', '<DiscoverSection id="decouvrir"', '<MuseConferences', '<section id="boutique"', '<PractitionersBand', '<MuseClosing']
+  const order = ['<CosmicLibraryHero', '<MusePresence', '<ConsultationSection id="consulter" compact', '<ReviewsHighlight />', '<QuizInvite', '<section id="formation"', '<DiscoverSection id="decouvrir"', '<MuseLumia', '<MuseConferences', '<section id="boutique"', '<PractitionersBand', '<MuseClosing']
   const positions = order.map((marker) => home.indexOf(marker))
   assert.ok(positions.every((p) => p > 0), JSON.stringify(positions))
   assert.deepEqual([...positions].sort((a, b) => a - b), positions)
@@ -106,7 +106,7 @@ test('Formation first screen: promise, audience, human-first positioning and Dis
   assert.doesNotMatch(page, /4X|6X|12X|24X/)
   // Details kept but folded.
   assert.match(page, /INCLUS\.map\(\(item\) => \(\n\s+<details/)
-  assert.match(page, /POINTS\.map\(\(p\) => \(\n\s+<details/)
+  assert.match(page, /POINTS_APPROCHE\.map\(\(p\) => \(\n\s+<details/)
   assert.match(page, /<NiveauxAccordion \/>/)
   assert.match(page, /<FAQAccordion \/>/)
   assert.match(page, /<SiteNav current="formation"/)

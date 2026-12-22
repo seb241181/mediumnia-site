@@ -159,7 +159,7 @@ function EchoFeesBanner() {
   )
 }
 
-export default function BoutiqueEcommerce({ id = 'boutique', onOpenOracle, onOpenFormation }) {
+export default function BoutiqueEcommerce({ id = 'boutique', compact = false, onOpenOracle, onOpenFormation }) {
   const [activeCategory, setActiveCategory] = useState('all')
   const [selectedProduct, setSelectedProduct] = useState(null)
   const [notice, setNotice] = useState('')
@@ -171,8 +171,10 @@ export default function BoutiqueEcommerce({ id = 'boutique', onOpenOracle, onOpe
   const inCategory = activeCategory === 'all'
     ? publicProducts
     : publicProducts.filter(p => p.category === activeCategory)
-  const spotlight = inCategory.find(p => p.spotlight)
-  const visibleProducts = inCategory.filter(p => !p.spotlight)
+  // Accueil (compact) : la Formation a déjà son encadré plus haut, elle reste
+  // première de la grille, au même format que les autres créations.
+  const spotlight = compact ? null : inCategory.find(p => p.spotlight)
+  const visibleProducts = compact ? inCategory : inCategory.filter(p => !p.spotlight)
 
   // Les filtres n'aident qu'à partir d'un vrai catalogue.
   const showFilters = publicProducts.length >= 6 && publicCategories.length > 2
@@ -193,7 +195,7 @@ export default function BoutiqueEcommerce({ id = 'boutique', onOpenOracle, onOpe
   }
 
   return (
-    <section id={id} className="px-6 py-14 max-w-6xl mx-auto">
+    <section id={id} className={`px-6 max-w-6xl mx-auto ${compact ? 'pt-6 pb-14' : 'py-14'}`}>
 
       {/* Filtres */}
       {showFilters && (
@@ -221,7 +223,7 @@ export default function BoutiqueEcommerce({ id = 'boutique', onOpenOracle, onOpe
       {spotlight && <SpotlightCard product={spotlight} onOpenFormation={onOpenFormation} />}
 
       {/* Grille produits */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={compact ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'}>
         {visibleProducts.map(product => (
           <ProductCard
             key={product.id}

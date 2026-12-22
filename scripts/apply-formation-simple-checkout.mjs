@@ -43,9 +43,9 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
   { id: 'rencontres', label: 'Visios 2027' },
   { id: 'formation-exercices-gratuits', label: 'Exercices offerts' },
   { id: 'formation-apercu-reel', label: 'Aperçu' },
+  { id: 'offre', label: 'Tarifs et inscription' },
   { id: 'formateur', label: 'À propos' },
   { id: 'faq', label: 'FAQ' },
-  { id: 'offre', label: 'Tarifs et inscription' },
 ]
 
 `, 'sections')
@@ -160,7 +160,7 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
             <div className="mb-7 text-center">
               <p className="font-georgia text-gold tracking-[0.2em] uppercase text-xs mb-2">Choisir son rythme</p>
               <h2 className="font-georgia text-3xl md:text-4xl font-medium text-deep mb-3">Choisissez votre formule MediumIA</h2>
-              <p className="font-georgia text-sm md:text-base text-mist max-w-2xl mx-auto">Après avoir exploré la méthode, choisissez le rythme qui vous convient. Les trois formules sont présentées ici, à la fin de la page.</p>
+              <p className="font-georgia text-sm md:text-base text-mist max-w-2xl mx-auto">Après avoir exploré la méthode, choisissez le rythme qui vous convient. Les trois formules sont présentées ici.</p>
             </div>
             <div id="formation-progressive" className="scroll-mt-40 mb-7 rounded-2xl border-2 border-gold/60 bg-gold/10 p-5 md:p-7">
               <p className="font-georgia text-xs uppercase tracking-[0.2em] text-gold mb-2">Option à découvrir en premier</p>
@@ -220,7 +220,7 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
   page = replaceOnce(page, rencontresMarkup, '', 'remove old rencontres position')
   page = replaceOnce(page, '        <FormationExerciseLead />\n', `${rencontresMarkup}\n        <FormationExerciseLead />\n`, 'visios directly before free exercises')
 
-  // ── Tarifs en fin de page, après programme, aperçu, assistant, approche et FAQ ──
+  // ── Tarifs après la méthode (programme, avis, aperçu), avant l’assistant et la FAQ ──
   const offerMarker = '        <section id="offre"'
   const offerStart = page.indexOf(offerMarker)
   if (offerStart < 0 || page.indexOf(offerMarker, offerStart + 1) >= 0) {
@@ -231,7 +231,7 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
   if (offerEnd < 0) throw new Error('Formation simple checkout patch drift: fin tarifs')
   const offerMarkup = page.slice(offerStart, offerEnd + offerClosing.length)
   page = replaceOnce(page, offerMarkup, '', 'remove early tariffs')
-  page = replaceOnce(page, '        <section className="px-6 py-14 text-center border-t border-gold/20">', `${offerMarkup}\n        <section className="px-6 py-14 text-center border-t border-gold/20">`, 'append tariffs after FAQ')
+  page = replaceOnce(page, '        <details id="essayer"', `${offerMarkup}\n        <details id="essayer"`, 'tariffs after the method preview')
 
   // ── Accordéon de l'assistant : l'outil seul ──
   page = replaceOnce(page, 'Ouvrir uniquement si vous souhaitez essayer l’outil complémentaire ou recevoir les exercices offerts.', 'Ouvrir pour essayer l’outil complémentaire : 5 messages offerts, sans inscription.', 'assistant summary')

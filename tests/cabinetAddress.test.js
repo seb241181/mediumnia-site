@@ -11,13 +11,13 @@ import { buildAppointmentReminderEmail } from '../lib/rdvAppointmentReminders.js
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')
 
 test('adresse centralisée : constantes et bouton d\u2019itin\u00e9raire', () => {
-  assert.equal(CABINET_ADDRESS.line1, '1, impasse des Capucines')
+  assert.equal(CABINET_ADDRESS.line1, '1, chemin des Capucines')
   assert.equal(CABINET_ADDRESS.city, '59143 Lederzeele')
-  assert.ok(CABINET_ADDRESS.hint.includes('tout au bout de l\u2019impasse'))
-  assert.equal(CABINET_LOCATION, '1, impasse des Capucines, 59143 Lederzeele')
+  assert.ok(CABINET_ADDRESS.hint.includes('tout au bout du chemin'))
+  assert.equal(CABINET_LOCATION, '1, chemin des Capucines, 59143 Lederzeele')
   assert.equal(CABINET_PRACTITIONER_SLUG, 'sebastien-seguin')
   assert.ok(CABINET_DIRECTIONS_URL.startsWith('https://www.google.com/maps/dir/?api=1&destination='))
-  assert.ok(CABINET_DIRECTIONS_URL.includes(encodeURIComponent('1, impasse des Capucines, 59143 Lederzeele')))
+  assert.ok(CABINET_DIRECTIONS_URL.includes(encodeURIComponent('1, chemin des Capucines, 59143 Lederzeele')))
 })
 
 test('isCabinetAppointment : vrai seulement pour Sébastien en présence', () => {
@@ -33,12 +33,12 @@ test('isCabinetAppointment : vrai seulement pour Sébastien en présence', () =>
 test('blocs e-mail : contenu attendu et pas d\u2019autre adresse introduite', () => {
   const html = cabinetAddressEmailHtml()
   const text = cabinetAddressEmailText()
-  assert.ok(html.includes('1, impasse des Capucines'))
+  assert.ok(html.includes('1, chemin des Capucines'))
   assert.ok(html.includes('59143 Lederzeele'))
   assert.ok(html.includes('Obtenir l\u2019itin\u00e9raire'))
   assert.ok(html.includes('background:#1A1535'))      // nuit
   assert.ok(html.includes('color:#C9A84C'))           // or
-  assert.ok(text.includes('1, impasse des Capucines'))
+  assert.ok(text.includes('1, chemin des Capucines'))
   assert.ok(text.includes('Itinéraire : https://www.google.com/maps/dir/'))
   assert.ok(!html.includes('<script'), 'aucun script dans un e-mail')
 })
@@ -49,22 +49,22 @@ test('e-mail arrhes : adresse présente seulement en présentiel chez Sébastien
     servicePriceCents: 8000, depositCents: 2000, cancelUrl: 'https://example.invalid/cancel',
   }
   const presentiel = buildRdvDepositConfirmation({ ...base, practitionerSlug: 'sebastien-seguin', modality: 'in-person' })
-  assert.ok(presentiel.html.includes('1, impasse des Capucines'))
-  assert.ok(presentiel.text.includes('1, impasse des Capucines'))
+  assert.ok(presentiel.html.includes('1, chemin des Capucines'))
+  assert.ok(presentiel.text.includes('1, chemin des Capucines'))
   const visio = buildRdvDepositConfirmation({ ...base, practitionerSlug: 'sebastien-seguin', modality: 'video', visio: 'Visio — WhatsApp' })
-  assert.ok(!visio.html.includes('1, impasse des Capucines'))
-  assert.ok(!visio.text.includes('1, impasse des Capucines'))
+  assert.ok(!visio.html.includes('1, chemin des Capucines'))
+  assert.ok(!visio.text.includes('1, chemin des Capucines'))
   const autreCab = buildRdvDepositConfirmation({ ...base, practitionerSlug: 'autre-praticien', modality: 'in-person' })
-  assert.ok(!autreCab.html.includes('1, impasse des Capucines'))
+  assert.ok(!autreCab.html.includes('1, chemin des Capucines'))
 })
 
 test('e-mail rappel J-3 : adresse présente seulement en présentiel chez Sébastien', () => {
   const base = { firstName: 'Marc', serviceTitle: 'Guidance — En présence', startsAt: '2027-01-08T14:00:00Z' }
   const presentiel = buildAppointmentReminderEmail({ ...base, practitionerSlug: 'sebastien-seguin', modality: 'in-person' })
-  assert.ok(presentiel.html.includes('1, impasse des Capucines'))
-  assert.ok(presentiel.text.includes('1, impasse des Capucines'))
+  assert.ok(presentiel.html.includes('1, chemin des Capucines'))
+  assert.ok(presentiel.text.includes('1, chemin des Capucines'))
   const visio = buildAppointmentReminderEmail({ ...base, practitionerSlug: 'sebastien-seguin', modality: 'video', visio: 'Visio — WhatsApp' })
-  assert.ok(!visio.html.includes('1, impasse des Capucines'))
+  assert.ok(!visio.html.includes('1, chemin des Capucines'))
 })
 
 test('composant partagé : branchement dans parcours + validation + espace client + Infos', () => {

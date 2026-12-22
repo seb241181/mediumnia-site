@@ -137,6 +137,6 @@ test('every public page keeps the main navigation (no more lone « ← Accueil �
     assert.match(await read(path), /<SiteNav current=/, path)
   }
   // Business actions kept in the context line.
-  assert.match(await read('src/components/OraclePage.jsx'), /Commander et payer — 34,69 € TTC/)
+  assert.match(await read('src/components/OraclePage.jsx'), /Disponibilité de l’Oracle/)
   assert.match(await read('src/components/PractitionerProfile.jsx'), /← Tous les praticiens/)
 })

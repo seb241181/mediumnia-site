@@ -65,9 +65,18 @@ test('Chronosphere only proposes next doors inside a completed result', async ()
 
 test('Oracle keeps its purchase journey first and offers the ecosystem afterwards', async () => {
   const { oracle } = await readSources()
-  const finalPurchase = oracle.lastIndexOf('Commander et payer — 34,69 € TTC')
+  const finalPurchase = oracle.lastIndexOf('Disponibilité de l’Oracle')
   const pathways = oracle.indexOf('context="oracle"')
   assert.ok(finalPurchase >= 0)
   assert.ok(pathways > finalPurchase)
   assert.match(oracle, /onOpenChronosphere=\{onOpenChronosphere\}/)
+})
+
+
+test('free discovery opens the offered draw directly', async () => {
+  const { component, oracle } = await readSources()
+  assert.ok(component.includes("window.location.assign('/oracle#tirage-gratuit')"))
+  assert.ok(oracle.includes('id="tirage-gratuit"'))
+  assert.ok(oracle.includes("window.location.hash !== '#tirage-gratuit'"))
+  assert.ok(oracle.includes("scrollIntoView({ block: 'start' })"))
 })

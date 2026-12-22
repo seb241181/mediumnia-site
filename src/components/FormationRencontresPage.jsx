@@ -132,6 +132,7 @@ function AdminSession({ session, busy, onUpdate, onMark }) {
           <button type="button" aria-label="Ajouter une place" disabled={busy || session.capacity >= 100} onClick={() => onUpdate(session, { capacity: session.capacity + 1 })} className="h-8 w-8 rounded-lg border border-deep/20 font-georgia text-deep disabled:opacity-40">+</button>
         </div>
       )}
+      {session.participants.length === 0 && <p className="mt-4 border-t border-gold/15 pt-3 font-georgia text-sm text-mist">Aucun inscrit pour l’instant.</p>}
       {session.participants.length > 0 && (
         <ul className="mt-4 divide-y divide-gold/15 border-t border-gold/15">
           {session.participants.map((p) => (
@@ -147,6 +148,16 @@ function AdminSession({ session, busy, onUpdate, onMark }) {
         </ul>
       )}
     </li>
+  )
+}
+
+function StudentView({ folded, children }) {
+  if (!folded) return <>{children}</>
+  return (
+    <details className="rounded-2xl border border-gold/30 bg-white/70">
+      <summary className="cursor-pointer px-5 py-4 font-georgia text-sm font-bold text-deep">Voir la page comme un élève</summary>
+      <div className="space-y-6 px-4 pb-5 md:px-5">{children}</div>
+    </details>
   )
 }
 
@@ -203,32 +214,33 @@ export default function FormationRencontresPage({ onBack, onNavigate }) {
         <p className="mt-4 font-georgia text-base leading-relaxed text-mist">Cinq rencontres pédagogiques en petit groupe, le samedi de 10 h à 12 h (heure de Paris), incluses dans la formation complète. Choisissez celles qui correspondent à vos acquis : un thème pour lequel vous n’êtes pas encore prêt pourra être suivi lors d’une prochaine programmation.</p>
 
         <div className="mt-8 space-y-6">
+          {/* Propriétaire : ses inscrits d'abord, la vue élève repliée en dessous. */}
+          {adminData && (
+            <section aria-labelledby="rencontres-admin" className="rounded-3xl bg-deep/[0.04] p-5 md:p-6">
+              <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Administration · visible par vous seul</p>
+              <h2 id="rencontres-admin" className="mt-1 font-georgia text-2xl text-deep">Vos inscrits</h2>
+              {message && <p role={message.tone === 'error' ? 'alert' : 'status'} className="mt-3 rounded-xl border border-gold/30 bg-white px-4 py-3 font-georgia text-sm text-deep">{message.text}</p>}
+              <ol className="mt-4 space-y-3">{adminData.sessions.map((s) => <AdminSession key={s.id} session={s} busy={busy} onUpdate={update} onMark={mark} />)}</ol>
+            </section>
+          )}
           {loading ? <p className="font-georgia text-sm text-mist">Chargement…</p>
             : !token ? <Login />
             : !data ? <p className="font-georgia text-sm text-mist">{message?.text || 'Chargement de vos rencontres…'}</p>
             : (
-              <>
+              <StudentView folded={Boolean(adminData)}>
                 {data.rights.eligible
                   ? <p className="rounded-2xl border border-gold/30 bg-gold/10 px-5 py-4 font-georgia text-sm text-deep">Vos droits aux rencontres courent jusqu’au <strong>{shortDate(data.rights.until)}</strong>. Une participation est incluse pour chacun des cinq thèmes ; vous pouvez annuler jusqu’à {data.cancelHours} heures avant une rencontre. Au-delà, une absence non prévenue compte comme une participation. <a href="/cgv-formation.html" target="_blank" rel="noopener noreferrer" className="underline">Voir les conditions</a></p>
                   : <div className="rounded-2xl border border-gold/30 bg-white/85 px-5 py-4 font-georgia text-sm text-deep"><p>Les rencontres sont incluses dans la formation complète (597 €). La Découverte seule n’y donne pas accès. Si vous suivez le parcours progressif, elles s’ouvriront dès que votre parcours sera complet.</p><a href="/formation/parcours" className="mt-2 inline-block font-bold text-gold underline">Voir mon parcours</a></div>}
 
-                {message && <p role={message.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 font-georgia text-sm ${message.tone === 'error' ? 'border border-red-700/30 bg-red-50 text-red-900' : 'border border-emerald-700/30 bg-emerald-50 text-emerald-900'}`}>{message.text}</p>}
+                {message && !adminData && <p role={message.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 font-georgia text-sm ${message.tone === 'error' ? 'border border-red-700/30 bg-red-50 text-red-900' : 'border border-emerald-700/30 bg-emerald-50 text-emerald-900'}`}>{message.text}</p>}
 
                 {data.sessions.length
                   ? <ol className="space-y-3">{data.sessions.map((s) => <SessionCard key={s.id} session={s} busy={busy} onBook={book} onCancel={cancel} />)}</ol>
                   : <p className="font-georgia text-sm text-mist">Aucune rencontre programmée pour le moment.</p>}
 
                 <p className="font-georgia text-xs leading-relaxed text-mist">Le lien privé de la visio est communiqué aux seuls participants inscrits. Il est personnel : merci de ne pas le transmettre.</p>
-              </>
+              </StudentView>
             )}
-
-          {adminData && (
-            <section aria-labelledby="rencontres-admin" className="rounded-3xl bg-deep/[0.04] p-5 md:p-6">
-              <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Administration · visible par vous seul</p>
-              <h2 id="rencontres-admin" className="mt-1 font-georgia text-2xl text-deep">Suivi des rencontres</h2>
-              <ol className="mt-4 space-y-3">{adminData.sessions.map((s) => <AdminSession key={s.id} session={s} busy={busy} onUpdate={update} onMark={mark} />)}</ol>
-            </section>
-          )}
         </div>
       </main>
       <LegalFooter onNavigate={onNavigate} />

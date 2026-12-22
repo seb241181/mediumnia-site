@@ -45,7 +45,9 @@ export function useAuth() {
 
   const signOut = useCallback(async () => {
     if (!supabase) return { error: null }
-    return supabase.auth.signOut()
+    // Cet appareil et ce site seulement : l'espace élève, qui partage le même
+    // compte, et les autres appareils restent connectés.
+    return supabase.auth.signOut({ scope: 'local' })
   }, [])
 
   // Connexion sans mot de passe : un code (et un lien) envoyé par e-mail.

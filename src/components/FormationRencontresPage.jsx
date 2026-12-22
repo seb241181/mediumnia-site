@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import LegalFooter from './LegalFooter'
 import '../styles/formation-page.css'
-import { supabase } from '../lib/supabase.js'
+import StudentLogin from './StudentLogin.jsx'
 import { useAuth } from '../lib/useAuth.js'
 
 // /formation/rencontres : « Mes rencontres » — réserver les visios incluses dans la
@@ -26,13 +26,6 @@ const ERRORS = {
   auth_required: 'Votre session a expiré : reconnectez-vous.',
 }
 const errorText = (code) => ERRORS[code] || 'Une erreur est survenue. Réessayez dans un instant.'
-const loginErrorText = (error) => {
-  if (error?.status === 429 || ['over_email_send_rate_limit', 'over_request_rate_limit'].includes(error?.code)) {
-    return 'Trop de liens de connexion ont été demandés. L’envoi d’e-mails est temporairement limité : réessayez plus tard.'
-  }
-  return 'Impossible d’envoyer le lien de connexion pour le moment. Vérifiez l’adresse de votre compte élève et réessayez plus tard.'
-}
-
 const PARTICIPANT_STATUS = { booked: 'Inscrit', attended: 'Présent', absent: 'Absent', released: 'Rattrapage accordé' }
 
 function Header({ onBack }) {
@@ -43,29 +36,6 @@ function Header({ onBack }) {
         <a href="/formation" className="font-georgia text-xs text-mist hover:text-deep">La formation</a>
       </div>
     </header>
-  )
-}
-
-function Login() {
-  const [email, setEmail] = useState('')
-  const [status, setStatus] = useState('')
-  async function submit(event) {
-    event.preventDefault()
-    if (!supabase) { setStatus('Connexion indisponible pour le moment.'); return }
-    setStatus('…')
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: `${window.location.origin}/formation/rencontres`, shouldCreateUser: false } })
-    setStatus(error ? loginErrorText(error) : 'sent')
-  }
-  if (status === 'sent') return <p role="status" className="rounded-2xl border border-gold/30 bg-white/80 p-5 font-georgia text-sm text-deep">Un lien de connexion vient de vous être envoyé à {email}. Ouvrez-le sur cet appareil pour revenir ici.</p>
-  return (
-    <form onSubmit={submit} className="rounded-3xl border border-gold/30 bg-white/80 p-6">
-      <h2 className="font-georgia text-xl text-deep">Connexion</h2>
-      <p className="mt-1 font-georgia text-sm text-mist">Indiquez l’adresse e-mail de votre espace élève : vous recevez un lien de connexion, sans mot de passe.</p>
-      <label htmlFor="rencontres-email" className="sr-only">Adresse e-mail</label>
-      <input id="rencontres-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Votre e-mail" className="mt-4 w-full rounded-xl border border-gold/30 bg-white px-4 py-3 font-georgia text-sm text-deep" />
-      <button type="submit" className="mt-3 w-full rounded-xl bg-deep px-5 py-3 font-georgia text-sm font-bold text-gold">Recevoir mon lien de connexion</button>
-      {status && status !== '…' && <p role="alert" className="mt-3 font-georgia text-xs text-red-700">{status}</p>}
-    </form>
   )
 }
 
@@ -224,7 +194,7 @@ export default function FormationRencontresPage({ onBack, onNavigate }) {
             </section>
           )}
           {loading ? <p className="font-georgia text-sm text-mist">Chargement…</p>
-            : !token ? <Login />
+            : !token ? <StudentLogin returnPath="/formation/rencontres" />
             : !data ? <p className="font-georgia text-sm text-mist">{message?.text || 'Chargement de vos rencontres…'}</p>
             : (
               <StudentView folded={Boolean(adminData)}>

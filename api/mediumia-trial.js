@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto'
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js'
 import { GUARDIAN_SYSTEM } from '../lib/guardianKnowledge.js'
 import { sendEmail, escapeHtml } from '../lib/transactionalEmail.js'
+import { textFromOpenAIResponse, usableOpenAIModel } from '../lib/openaiText.js'
 
 const HOURLY_LIMIT = 10
 const DAILY_LIMIT = 30
@@ -64,22 +65,6 @@ async function checkRateLimit(supabase, ipHash, endpoint, hourly, daily) {
   return data
 }
 
-function textFromOpenAIResponse(data) {
-  if (typeof data?.output_text === 'string' && data.output_text.trim()) {
-    return data.output_text.trim()
-  }
-  const parts = []
-  for (const item of data?.output || []) {
-    if (item?.type === 'message') {
-      for (const part of item.content || []) {
-        if ((part?.type === 'output_text' || part?.type === 'text') && part.text) {
-          parts.push(part.text)
-        }
-      }
-    }
-  }
-  return parts.join('\n').trim()
-}
 
 async function handleGuardian(req, res) {
   const { history } = req.body || {}
@@ -142,7 +127,7 @@ async function handleGuardian(req, res) {
     return res.status(503).json({ error: 'Le Gardien est temporairement indisponible.' })
   }
 
-  const model = process.env.OPENAI_GUARDIAN_MODEL || process.env.OPENAI_AGENT_MODEL || 'gpt-5-mini'
+  const model = usableOpenAIModel(process.env.OPENAI_GUARDIAN_MODEL, process.env.OPENAI_AGENT_MODEL)
 
   try {
     const response = await fetch('https://api.openai.com/v1/responses', {
@@ -162,7 +147,8 @@ async function handleGuardian(req, res) {
     })
 
     if (!response.ok) {
-      console.error('[guardian] OpenAI error', 'status=' + response.status)
+      const detail = await response.json().catch(() => ({}))
+      console.error('[guardian] OpenAI error', 'status=' + response.status, 'code=' + (detail?.error?.code || 'unknown'), 'model=' + model)
       return res.status(502).json({ error: 'Le Gardien est momentanément indisponible. Réessayez dans quelques instants.' })
     }
 

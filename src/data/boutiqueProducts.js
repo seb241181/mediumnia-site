@@ -40,7 +40,7 @@ export const boutiqueProducts = [
     coverImage: '/images/oracle/cover.jpg',
     // Le total payé comprend la livraison (4,79 €) : on l'annonce dès la carte.
     priceLabel: '29,90 € + livraison',
-    summary: "J’ai créé 45 cartes d’éveil intuitif pour la guidance, le développement personnel et la connexion intérieure. Lumïa reste un guide facultatif accessible par QR code.",
+    summary: "J’ai créé 45 cartes d’éveil intuitif pour la guidance, le développement personnel et la connexion intérieure. Lumïa, votre guide facultative, est réservée à ceux qui ont le jeu.",
     description: "J’ai conçu cet oracle pour ouvrir l’intuition, éclairer les choix et accompagner l’évolution intérieure. Chaque carte porte une vibration, un message et un symbole précis ; Lumïa peut ensuite accompagner le tirage si vous souhaitez l’utiliser.",
     highlights: ['45 cartes format 7 × 12 cm', 'Papier 350g haute qualité', 'Lumïa — guide IA via QR code', 'Création originale française'],
     artwork: 'oracle',

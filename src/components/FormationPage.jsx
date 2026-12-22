@@ -35,6 +35,10 @@ const POINTS = [
   { titre: "Un assistant facultatif, formé sur la méthode", texte: "MediumIA n'est pas la formation et ne me remplace pas. C'est un outil facultatif, formé sur le contenu de mes 25 modules et la vision du parcours, disponible uniquement si vous souhaitez vous en servir." },
 ]
 
+// Les trois autres points sont déjà présentés en haut de page (« Ce qui rend
+// cette méthode particulière ») : on ne les répète pas dans « Mon approche ».
+const POINTS_APPROCHE = [POINTS[2], POINTS[4]]
+
 // Once the parcours is open, this answer describes it (closed: unchanged).
 const FAQ_PAY_QUESTION = 'Puis-je payer en plusieurs fois ?'
 const FAQ = [
@@ -664,7 +668,7 @@ export default function FormationPage({ onBack, onNavigate }) {
             <div className="mt-12 max-w-3xl mx-auto">
               <h3 className="font-georgia font-medium text-2xl text-center mb-6">Ce qui rend MediumIA différente</h3>
               <div className="space-y-2">
-                {POINTS.map((p) => (
+                {POINTS_APPROCHE.map((p) => (
                   <details key={p.titre} className="group rounded-xl border-2 border-gold/20 bg-white/50 open:border-gold/45">
                     <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 font-georgia text-deep font-medium [&::-webkit-details-marker]:hidden">
                       <span className="text-gold shrink-0" aria-hidden="true">✦</span>

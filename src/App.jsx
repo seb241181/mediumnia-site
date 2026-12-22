@@ -32,7 +32,7 @@ import PageRail from './components/PageRail'
 import DiscoverSection from './components/DiscoverSection'
 import VideosPage from './components/VideosPage'
 import PractitionersBand from './components/PractitionersBand'
-import { MuseIntent, MusePresence, MuseConsultationFormats, MuseCreations, MuseLumia, MuseConferences, MuseClosing } from './components/MuseHomeV2'
+import { MusePresence, MuseConsultationFormats, MuseLumia, MuseConferences, MuseClosing } from './components/MuseHomeV2'
 
 function Nav({ onOpenPro, onOpenFormation, onOpenReseauDir, onOpenConferences }) {
   return <SiteNav current="home" onOpenFormation={onOpenFormation} onOpenConferences={onOpenConferences} onOpenReseauDir={onOpenReseauDir} />
@@ -73,7 +73,7 @@ function FeaturedAccompagnement({ onOpen }) {
         </a>
       </div>
       <div className="shrink-0 md:w-72">
-        <div className="mb-3 overflow-hidden rounded-2xl border border-gold/30 bg-cream p-3 shadow-[0_18px_34px_rgba(0,0,0,.2)]">
+        <div className="mb-3 hidden overflow-hidden rounded-2xl border border-gold/30 bg-cream p-3 md:block shadow-[0_18px_34px_rgba(0,0,0,.2)]">
           <img
             src="/images/brand/MEDIUMIA_logo_maitre_2026-08-16.png"
             alt="MediumIA, accompagnement à la médiumnité consciente"
@@ -124,32 +124,6 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
           onOpenRdv={onOpenRdv}
         />
 
-        <figure className="mx-auto max-w-3xl px-6 pt-10 text-center md:pt-14">
-          <div className="border-y border-gold/25 py-7 md:py-9">
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 240 72" className="mx-auto mb-4 h-14 w-48 text-gold md:h-16" fill="none" stroke="currentColor" strokeWidth="0.8">
-              <g opacity="0.7">
-                <circle cx="120" cy="36" r="13" />
-                <circle cx="133" cy="36" r="13" />
-                <circle cx="126.5" cy="47.26" r="13" />
-                <circle cx="113.5" cy="47.26" r="13" />
-                <circle cx="107" cy="36" r="13" />
-                <circle cx="113.5" cy="24.74" r="13" />
-                <circle cx="126.5" cy="24.74" r="13" />
-                <circle cx="120" cy="36" r="29" opacity="0.45" />
-                <path d="M16 36 H80 M160 36 H224" opacity="0.55" />
-              </g>
-            </svg>
-            <blockquote className="font-georgia text-2xl italic leading-relaxed text-deep md:text-3xl">
-              « J’ouvre des portes.<br />
-              Vous choisissez d’y entrer. »
-            </blockquote>
-            <figcaption className="mt-4 font-georgia text-sm font-medium tracking-wide text-mist">
-              Sébastien Seguin
-            </figcaption>
-          </div>
-        </figure>
-
-        <MuseIntent onOpenQuiz={onOpenQuiz} onOpenFormation={onOpenFormation} />
         <MusePresence />
 
         {/* ── Consulter : priorité à la prise de rendez-vous ── */}
@@ -159,11 +133,6 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
         {/* ── Avis publiés et validés, proches des consultations ── */}
         <ReviewsHighlight />
 
-        <MuseCreations onOpenOracle={onOpenOracle} onOpenChronosphere={onOpenChronosphere} />
-
-        {/* ── Lumïa, compagne de l'Oracle : accès des propriétaires ── */}
-        <MuseLumia />
-
         {/* ── Se former à la médiumnité ── */}
         <section id="formation" className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-16">
           <FeaturedAccompagnement onOpen={onOpenFormation} />
@@ -171,6 +140,9 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
 
         {/* ── ChronoSphère : directement sous la formation ── */}
         <DiscoverSection id="decouvrir" onOpenChronosphere={onOpenChronosphere} />
+
+        {/* ── Lumïa, compagne de l'Oracle : accès des propriétaires ── */}
+        <MuseLumia />
 
         <MuseConferences onOpenConferences={onOpenConferences} />
 
@@ -182,7 +154,7 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
               Créations &amp; sélection
             </h2>
           </div>
-          <BoutiqueEcommerce id="boutique-grid" onOpenOracle={onOpenOracle} onOpenFormation={onOpenFormation} />
+          <BoutiqueEcommerce id="boutique-grid" compact onOpenOracle={onOpenOracle} onOpenFormation={onOpenFormation} />
         </section>
 
         {/* ── Praticiens : réseau et Espace Pro ── */}

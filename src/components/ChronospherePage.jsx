@@ -858,7 +858,27 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
             </p>
           </div>
 
-          <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-gold/35 bg-white/85 p-5 shadow-[0_10px_30px_rgba(26,21,53,.05)] md:p-7">
+          {/* L'exemple d'abord : voir une lecture avant toute explication. */}
+          <div className="on-dark mx-auto mt-6 max-w-3xl rounded-2xl border border-gold/40 p-6 text-center md:p-8" style={{ background: 'linear-gradient(135deg, #1A1535 0%, #243762 100%)' }}>
+            <p className="font-georgia text-[11px] uppercase tracking-[0.15em] text-gold">Avant d'acheter · exemple fictif</p>
+            <ol className="mx-auto mt-5 grid max-w-xl grid-cols-3 gap-2 md:gap-4" aria-label="Les trois cartes de l'exemple">
+              {[['17', 'L’Ouverture'], ['31', 'La Bifurcation'], ['44', 'L’Alignement']].map(([num, name]) => (
+                <li key={num} className="rounded-xl border border-gold/35 bg-white/[0.06] px-2 py-4">
+                  <span className="block font-georgia text-2xl text-gold">{num}</span>
+                  <span className="mt-1 block font-georgia text-xs text-cream md:text-sm">{name}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-5 font-georgia text-lg italic leading-relaxed text-cream md:text-xl">
+              « Une ouverture se présente, mais elle demande un choix clair plutôt qu'un simple espoir. »
+            </p>
+            <a href="/chronosphere/exemple" className="mt-5 inline-flex min-h-[48px] items-center rounded-full bg-gold px-6 font-georgia text-sm font-bold text-deep transition-colors hover:bg-gold/90">
+              Voir un exemple complet avant de remplir →
+            </a>
+            <p className="mt-3 font-georgia text-xs text-cream/75">Extrait adapté de notre démonstration, et non d'un tirage client.</p>
+          </div>
+
+          <div className="mx-auto mt-5 max-w-3xl rounded-2xl border border-gold/35 bg-white/85 p-5 shadow-[0_10px_30px_rgba(26,21,53,.05)] md:p-7">
             <p className="font-georgia text-[11px] uppercase tracking-[0.15em] text-gold">Ce que vous recevez</p>
             <h2 className="mt-2 font-georgia text-xl font-medium leading-snug text-deep md:text-2xl">
               Une lecture complète, avec des pistes concrètes
@@ -904,19 +924,6 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               </button>
             </div>
           )}
-
-          <div className="mx-auto mt-5 max-w-3xl rounded-2xl border border-gold/35 bg-white/75 p-5 md:flex md:items-center md:justify-between md:gap-6">
-            <div>
-              <p className="font-georgia text-[11px] uppercase tracking-[0.13em] text-gold">Avant d'acheter · exemple fictif</p>
-              <p className="mt-2 font-georgia text-base leading-relaxed text-deep">
-                « Une ouverture se présente, mais elle demande un choix clair plutôt qu'un simple espoir. »
-              </p>
-              <p className="mt-2 font-georgia text-xs text-mist">Extrait adapté de notre démonstration fictive, et non d'un tirage client.</p>
-            </div>
-            <a href="/chronosphere/exemple" className="mt-4 inline-flex shrink-0 rounded-lg border border-gold/60 px-4 py-3 font-georgia text-sm font-bold text-deep transition-colors hover:bg-gold/10 md:mt-0">
-              Voir une lecture exemple →
-            </a>
-          </div>
 
           <details className="mx-auto mt-4 max-w-3xl rounded-2xl border border-gold/25 bg-white/55">
             <summary className="cursor-pointer px-5 py-4 font-georgia text-sm font-semibold text-deep">

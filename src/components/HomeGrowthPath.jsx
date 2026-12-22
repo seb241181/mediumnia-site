@@ -11,7 +11,7 @@ function openWith(onOpen, metric) {
   }
 }
 
-// Une seule porte d'entrée gratuite : trois expériences distinctes dans un même
+// Une seule porte d'entrée gratuite : le quiz, puis trois liens courts, dans un même
 // encadré bleu, plutôt que des rubriques concurrentes sur la page d'accueil.
 export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
   return (
@@ -22,7 +22,7 @@ export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
       >
         <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-gold/10 blur-3xl" aria-hidden="true" />
         <div className="relative">
-          <p className="font-georgia text-[11px] uppercase tracking-[0.25em] text-gold">Trois expériences gratuites · à votre rythme</p>
+          <p className="font-georgia text-[11px] uppercase tracking-[0.25em] text-gold">Gratuit · à votre rythme</p>
           <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
             <div className="flex flex-col items-start justify-center">
               <p className="font-georgia text-xs uppercase tracking-[0.2em] text-gold">Quiz gratuit</p>
@@ -42,28 +42,23 @@ export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
               <p className="mt-3 font-georgia text-xs text-cream/70">Sans inscription · résultat immédiat</p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              <div className="flex flex-col rounded-2xl border border-gold/25 p-5" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                <p className="font-georgia text-[11px] uppercase tracking-[0.16em] text-gold">Oracle Au-de-l’Âme</p>
-                <h3 className="mt-2 font-georgia text-xl font-medium text-cream">Tirage test offert</h3>
-                <p className="mt-2 flex-1 font-georgia text-sm leading-relaxed text-cream/80">
-                  Tirez une carte et découvrez une première lecture guidée gratuitement.
-                </p>
-                <a href="/oracle" onClick={openWith(onOpenOracle, 'oracle')} className="mt-4 inline-flex min-h-[44px] items-center self-start font-georgia text-sm font-bold text-gold underline decoration-gold/40 underline-offset-4 hover:text-cream">
-                  Faire un tirage offert →
-                </a>
-              </div>
-              <div className="flex flex-col rounded-2xl border border-gold/25 p-5" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                <p className="font-georgia text-[11px] uppercase tracking-[0.16em] text-gold">Défi Intuition · 2 minutes</p>
-                <h3 className="mt-2 font-georgia text-xl font-medium text-cream">Exercice d’intuition du jour</h3>
-                <p className="mt-2 flex-1 font-georgia text-sm leading-relaxed text-cream/80">
-                  Cinq cartes, une étoile à retrouver. Écoutez votre premier ressenti.
-                </p>
-                <a href="/defi-intuition" className="mt-4 inline-flex min-h-[44px] items-center self-start font-georgia text-sm font-bold text-gold underline decoration-gold/40 underline-offset-4 hover:text-cream">
-                  Faire l’exercice →
-                </a>
-              </div>
-            </div>
+            <ul className="divide-y divide-gold/20 border-y border-gold/20 lg:self-center">
+              {[
+                { title: 'Tirage test offert', text: 'Une carte de l’Oracle et une première lecture.', href: '/oracle', onClick: openWith(onOpenOracle, 'oracle') },
+                { title: 'Exercice d’intuition du jour', text: 'Cinq cartes, une étoile à retrouver, deux minutes.', href: '/defi-intuition' },
+                { title: 'Mes 3 exercices par e-mail', text: 'Pour commencer à pratiquer ma méthode.', href: '/commencer' },
+              ].map((item) => (
+                <li key={item.href}>
+                  <a href={item.href} onClick={item.onClick} className="group flex min-h-[64px] items-center gap-4 py-3">
+                    <span className="flex-1">
+                      <span className="block font-georgia text-lg text-cream">{item.title}</span>
+                      <span className="block font-georgia text-sm text-cream/75">{item.text}</span>
+                    </span>
+                    <span className="text-gold transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </article>

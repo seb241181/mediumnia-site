@@ -6,6 +6,20 @@ import CabinetAddress from './rdv/CabinetAddress.jsx'
 
 const NEWS = [
   {
+    id: 'lumia-2026-12-22',
+    date: '2026-12-22',
+    category: 'Oracle · Lumïa',
+    title: 'Lumïa est de retour',
+    paragraphs: [
+      'La panne est terminée : Lumïa, la compagne numérique de mon Oracle Au-de-l’Âme, est de nouveau disponible.',
+      'Vous la retrouvez ici, dans l’univers MediumIA. Si vous avez déjà l’Oracle, votre accès est compris, sans supplément. Connectez-vous avec l’adresse e-mail de votre achat.',
+      'Si vous n’arrivez pas à vous connecter, écrivez-moi à contact@mediumia.fr.',
+      'Merci à toutes celles et ceux qui ont patienté.',
+    ],
+    link: '/lumia',
+    linkLabel: 'Retrouver Lumïa',
+  },
+  {
     id: 'lumia-2026-12-15',
     date: '2026-12-15',
     category: 'Oracle · Lumïa',

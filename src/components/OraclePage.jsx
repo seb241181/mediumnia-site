@@ -75,7 +75,7 @@ export default function OraclePage({ onBack, onNavigate }) {
               Un outil sacré conçu pour ouvrir votre intuition, éclairer vos choix et accompagner votre évolution intérieure. Les cartes portent une vibration claire, un message profond, et un symbole précis pour guider votre regard intérieur.
             </p>
             <p className="font-georgia text-base text-deep/80 leading-relaxed max-w-2xl">
-              <strong className="text-deep">Lumïa, votre guide IA intégrée</strong>, a été conçue pour vous accompagner dans l’interprétation de vos tirages. Son accès public est temporairement indisponible.
+              <strong className="text-deep">Lumïa, votre guide IA intégrée</strong>, a été conçue pour vous accompagner dans l’interprétation de vos tirages. Elle est de retour, dans votre espace MediumIA.
             </p>
           </div>
         </section>
@@ -92,7 +92,7 @@ export default function OraclePage({ onBack, onNavigate }) {
                   'Impression recto-verso brillante',
                   'Illustrations haute résolution',
                   "Phrases d'activation sur chaque carte",
-                  'QR codes → Lumïa (accès public temporairement indisponible) & méditations',
+                  'QR codes → Lumïa & méditations',
                   'Création originale française',
                 ].map((item, i) => (
                   <li key={i} className="flex gap-3 items-start font-georgia text-sm text-deep/80">
@@ -110,7 +110,7 @@ export default function OraclePage({ onBack, onNavigate }) {
                   'Éclairage émotionnel',
                   'Méditation sur la carte',
                   'Travail intérieur',
-                  'Accompagnement via Lumïa (actuellement indisponible)',
+                  'Accompagnement avec Lumïa',
                 ].map((item, i) => (
                   <li key={i} className="flex gap-3 items-start font-georgia text-sm text-deep/80">
                     <span className="text-gold shrink-0 mt-0.5">✦</span>{item}
@@ -126,7 +126,7 @@ export default function OraclePage({ onBack, onNavigate }) {
           {/* Lumïa */}
           <div className="mt-6 border-2 border-gold/30 rounded-2xl p-7 bg-deep/[0.03]">
             <p className="font-georgia font-medium text-deep text-base mb-1">Lumïa — Votre Guide IA Intégrée</p>
-            <p className="font-georgia text-xs text-mist italic mb-4">Via QR code sur chaque carte · Accès public temporairement indisponible</p>
+            <p className="font-georgia text-xs text-mist italic mb-4">Accès inclus avec l’Oracle, dans votre espace MediumIA · <a href="/lumia" className="text-gold underline underline-offset-4">Retrouver Lumïa</a></p>
             <div className="grid sm:grid-cols-2 gap-x-8 gap-y-2 mb-4">
               {['Interpréter vos tirages', 'Approfondir le symbolisme', 'Clarifier les messages', 'Accompagner votre évolution', 'Offrir un éclairage personnalisé'].map((item, i) => (
                 <div key={i} className="flex gap-2 items-start font-georgia text-sm text-deep/80">

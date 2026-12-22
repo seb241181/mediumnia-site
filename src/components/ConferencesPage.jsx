@@ -8,6 +8,55 @@ const EVENT_SLUG = 'premiere-conference-mediumia'
 const CONFERENCE_API = CONFERENCE_PUBLIC_API
 const RAFFLE_RULES_URL = '/reglement-tirage-conference-mediumia-22-10-2026.html'
 
+// Fin de la conférence du 22 octobre et date limite de demande du Pass (heure de Paris).
+const EVENT_END = Date.parse('2026-10-22T20:00:00+02:00')
+const PASS_REQUEST_DEADLINE = Date.parse('2026-11-21T23:59:59+01:00')
+
+const NEXT_DOORS = [
+  { eyebrow: 'Offert', title: 'Trois exercices pour commencer', text: 'Explorez l’intention, la perception et le discernement, chez vous et à votre rythme.', href: '/commencer', label: 'Recevoir mes 3 exercices' },
+  { eyebrow: 'En vidéo', title: 'Ma façon de travailler', text: 'Mon interview d’1 h 23 : la médiumnité, le déroulé d’une séance et une canalisation en direct.', href: '/videos', label: 'Voir les vidéos' },
+  { eyebrow: 'Élèves de la formation', title: 'Les rencontres en visio 2027', text: 'Cinq rencontres en petit groupe, un samedi matin par mois, de janvier à mai.', href: '/formation#rencontres', label: 'Voir les dates' },
+]
+
+// Affichée entre deux conférences : aucune date inventée, aucune offre expirée.
+function BetweenConferences({ onBack, onNavigate }) {
+  return (
+    <div className="cosmic-page cosmic-page--conferences min-h-screen bg-cream text-deep">
+      <PublicPageNav current="conferences" onHome={onBack} />
+      <main>
+        <section
+          className="relative isolate overflow-hidden px-6 py-20 text-cream md:py-28"
+          style={{
+            backgroundImage: "linear-gradient(90deg, rgba(9,15,40,.92), rgba(17,22,56,.76) 50%, rgba(9,15,40,.9)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center 42%',
+          }}
+        >
+          <div className="relative mx-auto max-w-4xl text-center">
+            <p className="font-georgia text-[11px] uppercase tracking-[0.28em] text-gold">Conférences MediumIA</p>
+            <h1 className="mx-auto mt-5 font-georgia text-4xl font-medium leading-[1.1] md:text-6xl">La prochaine date est à venir</h1>
+            <p className="mx-auto mt-6 max-w-2xl font-georgia text-base leading-relaxed text-cream/80 md:text-lg">La première conférence MediumIA a eu lieu le 22 octobre 2026. Merci à vous qui étiez là.</p>
+            <p className="mx-auto mt-3 max-w-2xl font-georgia text-base leading-relaxed text-cream/80 md:text-lg">La prochaine rencontre sera annoncée sur cette page et dans les Infos MediumIA.</p>
+            <a href="/infos" className="mt-8 inline-flex rounded-full border border-[#d9ac56]/60 bg-[#101938]/75 px-8 py-4 font-georgia text-sm font-bold text-cream">Lire les Infos MediumIA</a>
+          </div>
+        </section>
+        <section className="mx-auto max-w-6xl px-6 py-16 md:py-20">
+          <h2 className="mb-8 font-georgia text-3xl font-medium md:text-4xl">En attendant, trois portes ouvertes</h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            {NEXT_DOORS.map((door) => (
+              <FeatureCard key={door.href} eyebrow={door.eyebrow} title={door.title}>
+                {door.text}
+                <a href={door.href} className="mt-5 block font-bold text-deep underline decoration-gold/50 underline-offset-4">{door.label} →</a>
+              </FeatureCard>
+            ))}
+          </div>
+        </section>
+      </main>
+      <LegalFooter onNavigate={onNavigate} />
+    </div>
+  )
+}
+
 function Step({ number, title, children }) {
   return <div className="rounded-2xl border border-gold/20 bg-white/65 p-5"><div className="mb-4 flex h-9 w-9 items-center justify-center rounded-full border border-gold/35 bg-gold/10 font-georgia text-sm font-semibold text-gold">{number}</div><h3 className="font-georgia text-lg font-medium text-deep">{title}</h3><p className="mt-2 font-georgia text-sm leading-relaxed text-mist">{children}</p></div>
 }
@@ -66,7 +115,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
   }
 
   // Une conférence passée ne doit plus accepter d'inscriptions, même si son statut historique n'a pas encore été clôturé.
-  const conferenceEnded = Boolean(event?.endsAt && new Date(event.endsAt).getTime() <= Date.now())
+  const conferenceEnded = (event?.endsAt ? new Date(event.endsAt).getTime() : EVENT_END) <= Date.now()
   const registrationOpen = event?.registrationOpen === true && !conferenceEnded
   const title = event?.title || 'Et si la médiumnité devenait accessible ?'
   const eventDate = event?.startsAt
@@ -76,6 +125,8 @@ export default function ConferencesPage({ onBack, onNavigate }) {
   const prizeValue = raffle?.prizeValueCents
     ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: raffle.currency || 'EUR', maximumFractionDigits: 0 }).format(raffle.prizeValueCents / 100)
     : '597 €'
+
+  if (conferenceEnded) return <BetweenConferences onBack={onBack} onNavigate={onNavigate} />
 
   return (
     <div className="cosmic-page cosmic-page--conferences min-h-screen bg-cream text-deep">
@@ -113,17 +164,6 @@ export default function ConferencesPage({ onBack, onNavigate }) {
           </div>
         </section>
 
-        {conferenceEnded && (
-          <section className="mx-auto max-w-6xl px-6 pt-12">
-            <div className="rounded-3xl border border-gold/35 bg-deep px-7 py-8 text-center text-cream md:px-10">
-              <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Conférence du 22 octobre terminée</p>
-              <h2 className="mt-3 font-georgia text-2xl font-medium md:text-3xl">Vous étiez inscrit(e) ? Votre Pass participant est disponible.</h2>
-              <p className="mx-auto mt-3 max-w-2xl font-georgia text-sm leading-relaxed text-cream/80">Retrouvez la formation MediumIA complète à 499 € au lieu de 597 €. Demandez votre lien personnel avant le 21 novembre 2026, avec l’adresse utilisée lors de votre inscription.</p>
-              <a href="/pass/mediumia/premiere-conference-mediumia" className="mt-5 inline-flex rounded-xl bg-gold px-6 py-3 font-georgia text-sm font-bold text-deep">Demander mon Pass participant →</a>
-            </div>
-          </section>
-        )}
-
         <section id="inscription" className="mx-auto max-w-6xl px-6 py-16 md:py-20">
           <div className="overflow-hidden rounded-[2rem] border border-gold/35 bg-[#fffefa]/90 shadow-[0_24px_70px_rgba(16,25,56,.13)] backdrop-blur-xl">
             <div className="grid md:grid-cols-[1.45fr_.75fr]">
@@ -149,11 +189,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
                 }}
               >
                 <p className="font-georgia text-[10px] uppercase tracking-[0.2em] text-gold">INSCRIPTIONS</p>
-                {conferenceEnded ? <>
-                  <p className="mt-3 font-georgia text-2xl font-medium">Conférence terminée</p>
-                  <p className="mt-3 font-georgia text-sm leading-relaxed text-cream/75">Les inscriptions pour le 22 octobre sont closes. Si vous étiez inscrit(e), vous pouvez demander votre Pass personnel à 499 €.</p>
-                  <a href="/pass/mediumia/premiere-conference-mediumia" className="mt-5 inline-flex rounded-xl bg-gold px-5 py-3 font-georgia text-sm font-bold text-deep">Demander mon Pass →</a>
-                </> : registrationOpen ? <>
+                {registrationOpen ? <>
                   <p className="mt-3 font-georgia text-2xl font-medium">Réserver ma place</p>
                   <form onSubmit={submitRegistration} className="mt-5 space-y-3">
                     <input required maxLength={80} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} placeholder="Votre prénom" className="w-full rounded-xl border border-gold/25 bg-cream/95 px-4 py-3 font-georgia text-sm text-deep outline-none placeholder:text-mist/70" />
@@ -278,9 +314,11 @@ export default function ConferencesPage({ onBack, onNavigate }) {
           </div>
         </section>
 
+        {Date.now() <= PASS_REQUEST_DEADLINE && (
         <section className="mx-auto max-w-6xl px-6 py-16 md:py-20">
           <div className="rounded-[2rem] border border-gold/30 bg-[#fffefa]/90 px-7 py-10 text-center shadow-[0_20px_60px_rgba(16,25,56,.1)] backdrop-blur-xl"><p className="font-georgia text-[10px] uppercase tracking-[0.2em] text-gold">APRÈS LA CONFÉRENCE DU 22 OCTOBRE</p><h2 className="mt-3 font-georgia text-3xl font-medium">Vous étiez inscrit(e) ? Demandez votre Pass participant.</h2><p className="mx-auto mt-4 max-w-2xl font-georgia text-sm leading-relaxed text-mist">Jusqu’au 21 novembre 2026, les personnes inscrites à la conférence peuvent demander leur Pass personnel : la formation MediumIA complète à <strong className="text-deep">499 €</strong> au lieu de 597 €, soit 98 € d’économie. Chaque Pass est lié à l’e-mail d’inscription, utilisable une seule fois et valable 30 jours ; ce tarif n’est pas cumulable avec la Découverte à 29 € ni avec le parcours au mois. Paiement en plusieurs fois possible avec PayPal, sous réserve d’éligibilité et selon les conditions proposées lors du règlement.</p><a href="/pass/mediumia/premiere-conference-mediumia" className="mt-6 inline-flex rounded-xl bg-deep px-6 py-3 font-georgia text-sm font-bold text-gold">Demander mon Pass participant →</a></div>
         </section>
+        )}
       </main>
 
       <LegalFooter onNavigate={onNavigate} />

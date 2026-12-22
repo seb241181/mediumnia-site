@@ -37,7 +37,7 @@ export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
           </div>
 
           <div className="lg:self-center">
-            <p className="font-georgia text-lg font-medium text-deep">Offerts aussi</p>
+            <p className="font-georgia text-lg font-medium text-deep">Également offerts</p>
             <ul className="mt-3 divide-y divide-gold/25 border-y border-gold/25">
               <li>
                 <a href="/oracle" onClick={openWith(onOpenOracle, 'oracle')} className="group flex min-h-[68px] items-center gap-4 py-3">

@@ -48,12 +48,12 @@ const FAQ = [
   { q: 'Est-ce que ce parcours est lié à une religion ?', r: "Non. MediumIA n'est rattachée à aucune religion ni à aucun dogme. L'approche est laïque, fondée sur l'expérience directe, le discernement et le respect de votre liberté. Quelles que soient vos croyances, vous restez souverain de votre chemin." },
   { q: "Puis-je suivre ce parcours depuis l'étranger ?", r: "Oui. L'application, l'assistant intégré et les modules PDF sont accessibles en ligne. Après confirmation du paiement, votre accès est activé sur l'adresse e-mail utilisée avec PayPal." },
   { q: FAQ_PAY_QUESTION, r: "Oui. La Formation MediumIA est à 597 € TTC. Paiement en plusieurs fois disponible avec PayPal selon éligibilité." },
-  { q: 'Les rencontres en visio sont-elles comprises dans la formation ?', r: "Oui. Le premier cycle de cinq rencontres pédagogiques en visio, le samedi de 10 h à 12 h (heure de Paris), de janvier à mai 2027, est prévu sans supplément pour les élèves ayant acquis la formation complète (597 €), en une fois ou au terme du parcours progressif. La Découverte à 29 € seule n'y donne pas accès. Vous y participez selon votre progression : un thème pour lequel vous n'êtes pas encore prêt pourra être retrouvé lors d'une prochaine programmation. Les réservations ouvriront prochainement depuis l'espace élève, en petits groupes de 5 places au lancement ; la date d'ouverture et les conditions de réservation seront communiquées aux élèves." },
+  { q: 'Les rencontres en visio sont-elles comprises dans la formation ?', r: "Oui. Le premier cycle de cinq rencontres pédagogiques en visio, le samedi de 10 h à 12 h (heure de Paris), de janvier à mai 2027, est prévu sans supplément pour les élèves ayant acquis la formation complète (597 €), en une fois ou au terme du parcours progressif. La Découverte à 29 € seule n'y donne pas accès. Vous y participez selon votre progression : un thème pour lequel vous n'êtes pas encore prêt pourra être retrouvé lors d'une prochaine programmation. Les réservations sont ouvertes, en petits groupes de 5 places : le bouton « Réserver ma place » se trouve dans la partie Visios 2027 de cette page." },
 ]
 
 const RENCONTRES_INFOS = [
   { titre: 'À votre rythme', texte: "Vous avancez dans les modules à votre rythme. Chaque rencontre correspond à une étape du parcours : vous participez à celles qui correspondent à vos acquis. Si vous n'êtes pas encore prêt pour un thème, vous le retrouverez lors d'une prochaine programmation." },
-  { titre: 'Réservation', texte: "Les réservations ouvriront prochainement, depuis votre espace élève. Chaque rencontre se déroule en petit groupe : 5 places au lancement. La date d'ouverture et les conditions de réservation seront communiquées aux élèves ; le lien privé de la visio sera envoyé uniquement aux participants inscrits." },
+  { titre: 'Réservation', texte: "Vous réservez en ligne avec l'e-mail de votre espace élève. Chaque rencontre se déroule en petit groupe : 5 places au lancement. Vous pouvez annuler jusqu'à 24 heures avant ; une absence non prévenue compte comme une participation. Le lien privé de la visio est envoyé uniquement aux participants inscrits." },
   { titre: 'Prochains cycles', texte: "Les cinq thèmes seront reprogrammés lors de prochains cycles, pour les élèves qui commencent plus tard ou qui manquent une rencontre. Les nouvelles dates seront annoncées sur cette page." },
 ]
 
@@ -471,7 +471,7 @@ export default function FormationPage({ onBack, onNavigate }) {
             <div className="rounded-2xl border-2 border-gold/40 bg-white/85 shadow-[0_16px_46px_rgba(26,21,53,0.07)] overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold/20 bg-gold/10 px-5 py-4 md:px-7">
                 <p className="font-georgia text-sm font-bold text-deep">Le samedi, de 10 h à 12 h (heure de Paris)</p>
-                <span className="rounded-full border border-deep/20 bg-white/80 px-3 py-1 font-georgia text-[11px] uppercase tracking-[0.14em] text-deep">Réservations : ouverture prochainement</span>
+                <span className="rounded-full border border-deep/20 bg-white/80 px-3 py-1 font-georgia text-[11px] uppercase tracking-[0.14em] text-deep">Réservations ouvertes</span>
               </div>
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 font-georgia text-sm font-bold text-deep [&::-webkit-details-marker]:hidden md:px-7">
@@ -488,6 +488,10 @@ export default function FormationPage({ onBack, onNavigate }) {
                 ))}
                 </ol>
               </details>
+              <div className="border-t border-gold/20 px-5 py-5 text-center md:px-7">
+                <a href="/formation/rencontres" className="inline-flex min-h-[48px] items-center rounded-lg bg-deep px-7 py-3 font-georgia text-sm font-bold text-gold">Réserver ma place →</a>
+                <p className="mt-3 font-georgia text-xs text-mist">Réservé aux élèves de la formation complète. Connexion avec l'e-mail de votre espace élève.</p>
+              </div>
             </div>
 
             <details className="group mt-3 rounded-xl border border-gold/25 bg-white/60">

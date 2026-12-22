@@ -52,12 +52,13 @@ export function MuseLumia() {
           <img src="/images/oracle/thumbs/33.webp" alt="" loading="lazy" decoding="async" />
         </div>
         <div className="muse-lumia__text">
-          <p className="muse-kicker">Compagne de l’Oracle Au-de-l’Âme</p>
+          <p className="muse-kicker">Réservée aux propriétaires de l’Oracle Au-de-l’Âme</p>
           <h2 id="muse-lumia-title">Lumïa — La Renaissance</h2>
           <p className="muse-lumia__voice">Votre oracle retrouve sa voix.</p>
           <p>Prolongez vos tirages, explorez vos symboles et retrouvez votre espace de guidance.</p>
-          <p className="muse-lumia__owners">Déjà propriétaire de l’Oracle Au-de-l’Âme ? Retrouvez Lumïa sans supplément, avec votre adresse e-mail d’achat.</p>
-          <a className="muse-button muse-button--gold" href="/lumia">Retrouver Lumïa</a>
+          <p className="muse-lumia__owners">Lumïa accompagne le jeu de cartes : son accès est réservé à celles et ceux qui l’ont acheté, sans supplément, avec l’adresse e-mail de leur achat.</p>
+          <a className="muse-button muse-button--gold" href="/lumia">J’ai l’Oracle : retrouver Lumïa</a>
+          <p className="mt-4 text-sm"><a className="underline" href="/oracle">Pas encore le jeu ? Découvrir l’Oracle</a></p>
         </div>
       </div>
     </section>

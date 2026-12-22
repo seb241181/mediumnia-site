@@ -16,7 +16,7 @@ const CARDS = [
 const ESSENTIALS = [
   { title: 'Un jeu à tenir en main', text: 'Des cartes de 7 × 12 cm, épaisses et brillantes, imprimées recto verso. Une création française.' },
   { title: 'Un message par carte', text: 'Une image, une phrase d’activation, et un QR code vers Lumïa et des méditations.' },
-  { title: 'Lumïa vous accompagne', text: 'Votre guide interactive prolonge chaque tirage. Son accès est inclus.', href: '/lumia', label: 'Retrouver Lumïa' },
+  { title: 'Lumïa vous accompagne', text: 'Votre guide interactive prolonge chaque tirage. Son accès est réservé aux propriétaires du jeu, sans supplément.', href: '/lumia', label: 'Retrouver Lumïa' },
 ]
 
 export default function OraclePage({ onBack, onNavigate }) {

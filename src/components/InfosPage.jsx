@@ -12,7 +12,7 @@ const NEWS = [
     title: 'Lumïa est de retour',
     paragraphs: [
       'La panne est terminée : Lumïa, la compagne numérique de mon Oracle Au-de-l’Âme, est de nouveau disponible.',
-      'Vous la retrouvez ici, dans l’univers MediumIA. Si vous avez déjà l’Oracle, votre accès est compris, sans supplément. Connectez-vous avec l’adresse e-mail de votre achat.',
+      'Vous la retrouvez ici, dans l’univers MediumIA. Lumïa est réservée à celles et ceux qui ont acheté le jeu : votre accès est alors compris, sans supplément. Connectez-vous avec l’adresse e-mail de votre achat.',
       'Si vous n’arrivez pas à vous connecter, écrivez-moi à contact@mediumia.fr.',
       'Merci à toutes celles et ceux qui ont patienté.',
     ],

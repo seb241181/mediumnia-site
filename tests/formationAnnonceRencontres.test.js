@@ -27,16 +27,17 @@ test('annonce : cinq samedis du premier cycle 2027, de 10 h à 12 h heure de Par
   }
 })
 
-test('annonce : réservations présentées comme à venir, sans lien, bouton ni page de réservation', () => {
+test('annonce : réservations ouvertes, un seul lien vers la page de réservation, jamais de lien de visio', () => {
   const source = page()
   assert.match(source, /import \{ RENCONTRES_CYCLE_1 \} from '\.\.\/\.\.\/lib\/formationRencontres\.js'/)
   assert.match(section(), /<time dateTime=\{r\.startsAt\}/)
   assert.match(section(), /Le samedi, de 10 h à 12 h \(heure de Paris\)/)
-  assert.match(section(), /Réservations : ouverture prochainement/)
+  assert.match(section(), /Réservations ouvertes/)
   assert.match(section(), /La Découverte à 29 € seule n'y donne pas accès\./)
-  assert.match(source, /Les réservations ouvriront prochainement, depuis votre espace élève\. Chaque rencontre se déroule en petit groupe : 5 places au lancement\./)
-  assert.doesNotMatch(source, /zoom\.us|meet\.google|teams\.microsoft|\/formation\/rencontres/i)
-  assert.doesNotMatch(section(), /<button|<a |href=|onClick|FormationCheckout|modules? \d/i)
+  assert.match(source, /Chaque rencontre se déroule en petit groupe : 5 places au lancement\. Vous pouvez annuler jusqu'à 24 heures avant/)
+  assert.doesNotMatch(source, /zoom\.us|meet\.google|teams\.microsoft/i)
+  assert.equal((section().match(/href="\/formation\/rencontres"/g) || []).length, 1)
+  assert.doesNotMatch(section(), /<button|onClick|FormationCheckout|modules? \d/i)
 })
 
 test('annonce : les deux paiements restent en place, le menu et la FAQ annoncent les visios', () => {
@@ -48,11 +49,11 @@ test('annonce : les deux paiements restent en place, le menu et la FAQ annoncent
   assert.match(source, /q: 'Les rencontres en visio sont-elles comprises dans la formation \?'/)
 })
 
-test('annonce : l’assistant connaît les cinq dates sans ouvrir de réservation', () => {
+test('annonce : l’assistant connaît les cinq dates et renvoie les élèves vers la page de réservation', () => {
   for (const r of RENCONTRES_CYCLE_1) assert.ok(MEDIUMIA_PUBLIC_CATALOG.includes(`${r.label} (${r.theme.toLowerCase()})`), r.id)
-  assert.match(MEDIUMIA_PUBLIC_CATALOG, /Les réservations ne sont PAS encore ouvertes : elles ouvriront prochainement/)
+  assert.match(MEDIUMIA_PUBLIC_CATALOG, /Les réservations sont ouvertes aux élèves de la Formation complète[^\n]*https:\/\/mediumia\.fr\/formation\/rencontres/)
   assert.match(MEDIUMIA_PUBLIC_CATALOG, /La formule Découverte à 29 € seule ne donne pas accès aux rencontres/)
-  assert.doesNotMatch(MEDIUMIA_PUBLIC_CATALOG, /zoom\.us|meet\.google|teams\.microsoft|\/formation\/rencontres/i)
+  assert.doesNotMatch(MEDIUMIA_PUBLIC_CATALOG, /zoom\.us|meet\.google|teams\.microsoft/i)
 })
 
 test('annonce : en page publiée, les rencontres précèdent immédiatement les trois exercices offerts', () => {

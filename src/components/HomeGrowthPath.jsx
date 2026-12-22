@@ -43,21 +43,33 @@ export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
             </div>
 
             <ul className="divide-y divide-gold/20 border-y border-gold/20 lg:self-center">
-              {[
-                { title: 'Tirage test offert', text: 'Une carte de l’Oracle et une première lecture.', href: '/oracle', onClick: openWith(onOpenOracle, 'oracle') },
-                { title: 'Exercice d’intuition du jour', text: 'Cinq cartes, une étoile à retrouver, deux minutes.', href: '/defi-intuition' },
-                { title: 'Mes 3 exercices par e-mail', text: 'Pour commencer à pratiquer ma méthode.', href: '/commencer' },
-              ].map((item) => (
-                <li key={item.href}>
-                  <a href={item.href} onClick={item.onClick} className="group flex min-h-[64px] items-center gap-4 py-3">
-                    <span className="flex-1">
-                      <span className="block font-georgia text-lg text-cream">{item.title}</span>
-                      <span className="block font-georgia text-sm text-cream/75">{item.text}</span>
-                    </span>
-                    <span className="text-gold transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
-                  </a>
-                </li>
-              ))}
+              <li>
+                <a href="/oracle" onClick={openWith(onOpenOracle, 'oracle')} className="group flex min-h-[64px] items-center gap-4 py-3">
+                  <span className="flex-1">
+                    <span className="block font-georgia text-lg text-cream">Tirage test offert</span>
+                    <span className="block font-georgia text-sm text-cream/75">Une carte de l’Oracle et une première lecture.</span>
+                  </span>
+                  <span className="text-gold transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li>
+                <a href="/defi-intuition" className="group flex min-h-[64px] items-center gap-4 py-3">
+                  <span className="flex-1">
+                    <span className="block font-georgia text-lg text-cream">Exercice d’intuition du jour</span>
+                    <span className="block font-georgia text-sm text-cream/75">Cinq cartes, une étoile à retrouver, deux minutes.</span>
+                  </span>
+                  <span className="text-gold transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li>
+                <a href="/commencer" className="group flex min-h-[64px] items-center gap-4 py-3">
+                  <span className="flex-1">
+                    <span className="block font-georgia text-lg text-cream">Mes 3 exercices par e-mail</span>
+                    <span className="block font-georgia text-sm text-cream/75">Pour commencer à pratiquer ma méthode.</span>
+                  </span>
+                  <span className="text-gold transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+                </a>
+              </li>
             </ul>
           </div>
         </div>

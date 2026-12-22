@@ -78,10 +78,30 @@ body:has([data-site-nav-account]) .global-account-launcher { display: none; }
   #top > header.site-nav nav[aria-label="Navigation principale"] { gap: 0.6rem !important; }
 }
 
-/* Sept entrées : conserver un menu lisible même sur ordinateur compact. */
-@media (min-width: 1041px) {
+/* Ordinateur (22/12/2026) : grandes lettres, jamais coupées ni collées, et la
+   même barre sur toutes les pages. Sous 1280 px, le bouton « Menu » prend le relais. */
+@media (min-width: 1280px) {
+  .cosmic-nav.site-nav > .site-nav__bar,
+  #top.muse-home > header.site-nav > .site-nav__bar { width: min(100%, 1480px); gap: 1rem; padding: .5rem .7rem .5rem 1rem !important; }
   .cosmic-nav.site-nav nav[aria-label="Navigation principale"],
-  #top > header.site-nav nav[aria-label="Navigation principale"] { gap: .75rem !important; }
-  .cosmic-nav .site-nav__bar { max-width: 80rem; }
-  .cosmic-nav nav > a[href="/quiz-sensibilite"] { white-space: nowrap; }
+  #top > header.site-nav nav[aria-label="Navigation principale"] { gap: clamp(.95rem, 1.45vw, 1.7rem) !important; }
+  .cosmic-nav.site-nav nav > a.site-nav__link.site-nav__link {
+    color: #101938;
+    font-size: clamp(.92rem, 1.05vw, 1.05rem) !important;
+    letter-spacing: 0;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .cosmic-nav.site-nav nav > a.site-nav__link.site-nav__link[aria-current="page"],
+  .cosmic-nav.site-nav nav > a.site-nav__link.site-nav__link:hover { color: #8a5608; }
+  .cosmic-nav.site-nav .site-nav__actions > a,
+  .cosmic-nav.site-nav .site-nav__account { padding: .6rem .85rem !important; font-size: .82rem !important; letter-spacing: 0 !important; }
+}
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .cosmic-nav .site-nav__brand-name { display: none; }
+}
+@media (min-width: 1041px) and (max-width: 1279px) {
+  .cosmic-nav.site-nav nav[aria-label="Navigation principale"] { display: none !important; }
+  .cosmic-nav.site-nav .site-nav__toggle { display: inline-flex; }
+  .cosmic-nav.site-nav .site-nav__panel { display: block; }
 }

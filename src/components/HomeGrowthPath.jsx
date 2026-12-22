@@ -11,61 +11,57 @@ function openWith(onOpen, metric) {
   }
 }
 
-// Une seule porte d'entrée gratuite : le quiz, puis trois liens courts, dans un même
-// encadré bleu, plutôt que des rubriques concurrentes sur la page d'accueil.
+// Une seule porte d'entrée gratuite. Fond clair : le bleu est réservé aux offres
+// payantes, et « Gratuit » se lit avant le titre (demande de Sébastien, 22/12/2026).
 export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
   return (
     <section id="quiz" className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-16" aria-labelledby="quiz-invite-title">
-      <article
-        className="on-dark relative overflow-hidden rounded-3xl border border-gold/25 p-7 shadow-lg md:p-10 lg:p-12"
-        style={{ background: 'linear-gradient(135deg, #1A1535 0%, #243762 100%)' }}
-      >
-        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-gold/10 blur-3xl" aria-hidden="true" />
-        <div className="relative">
-          <p className="font-georgia text-[11px] uppercase tracking-[0.25em] text-gold">Gratuit · à votre rythme</p>
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
-            <div className="flex flex-col items-start justify-center">
-              <p className="font-georgia text-xs uppercase tracking-[0.2em] text-gold">Quiz gratuit</p>
-              <h2 id="quiz-invite-title" className="mt-3 font-georgia text-3xl font-medium leading-tight text-cream md:text-4xl">
-                Quel est votre canal de perception&nbsp;?
-              </h2>
-              <p className="mt-4 max-w-xl font-georgia text-base leading-relaxed text-cream/80 md:text-lg">
-                Vous sentez, vous voyez, vous entendez ou vous savez&nbsp;? Quatre situations pour explorer vos habitudes de perception.
-              </p>
-              <a
-                href="/quiz-sensibilite"
-                onClick={openWith(onOpenQuiz, 'quiz')}
-                className="mt-6 inline-flex min-h-[48px] items-center rounded-full bg-gold px-7 font-georgia text-sm font-bold text-deep transition-colors hover:bg-gold/90"
-              >
-                Découvrir mon canal →
-              </a>
-              <p className="mt-3 font-georgia text-xs text-cream/70">Sans inscription · résultat immédiat</p>
-            </div>
+      <article className="rounded-3xl border-2 border-gold/60 bg-white p-7 shadow-[0_16px_44px_rgba(26,21,53,.08)] md:p-10 lg:p-12">
+        <div className="grid gap-9 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
+          <div className="flex flex-col items-start justify-center">
+            <p className="font-georgia text-5xl font-medium leading-none md:text-6xl" style={{ color: '#8a5608' }}>Gratuit</p>
+            <h2 id="quiz-invite-title" className="mt-4 font-georgia text-3xl font-medium leading-tight text-deep md:text-4xl">
+              Quel est votre canal de perception&nbsp;?
+            </h2>
+            <p className="mt-4 max-w-xl font-georgia text-base leading-relaxed text-mist md:text-lg">
+              Vous sentez, vous voyez, vous entendez ou vous savez&nbsp;? Quatre situations pour explorer vos habitudes de perception.
+            </p>
+            <a
+              href="/quiz-sensibilite"
+              onClick={openWith(onOpenQuiz, 'quiz')}
+              className="mt-6 inline-flex min-h-[52px] items-center rounded-full bg-gold px-8 font-georgia text-base font-bold text-deep transition-colors hover:bg-gold/90"
+            >
+              Faire le test →
+            </a>
+            <p className="mt-3 font-georgia text-sm text-deep">Rien à payer, pas d’inscription, résultat immédiat.</p>
+          </div>
 
-            <ul className="divide-y divide-gold/20 border-y border-gold/20 lg:self-center">
+          <div className="lg:self-center">
+            <p className="font-georgia text-lg font-medium text-deep">Offerts aussi</p>
+            <ul className="mt-3 divide-y divide-gold/25 border-y border-gold/25">
               <li>
-                <a href="/oracle" onClick={openWith(onOpenOracle, 'oracle')} className="group flex min-h-[64px] items-center gap-4 py-3">
+                <a href="/oracle" onClick={openWith(onOpenOracle, 'oracle')} className="group flex min-h-[68px] items-center gap-4 py-3">
                   <span className="flex-1">
-                    <span className="block font-georgia text-lg text-cream">Tirage test offert</span>
-                    <span className="block font-georgia text-sm text-cream/75">Une carte de l’Oracle et une première lecture.</span>
+                    <span className="block font-georgia text-lg font-medium text-deep">Tirage test offert</span>
+                    <span className="block font-georgia text-sm text-mist">Trois cartes de l’Oracle et une première lecture.</span>
                   </span>
                   <span className="text-gold transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
                 </a>
               </li>
               <li>
-                <a href="/defi-intuition" className="group flex min-h-[64px] items-center gap-4 py-3">
+                <a href="/defi-intuition" className="group flex min-h-[68px] items-center gap-4 py-3">
                   <span className="flex-1">
-                    <span className="block font-georgia text-lg text-cream">Exercice d’intuition du jour</span>
-                    <span className="block font-georgia text-sm text-cream/75">Cinq cartes, une étoile à retrouver, deux minutes.</span>
+                    <span className="block font-georgia text-lg font-medium text-deep">Exercice d’intuition du jour</span>
+                    <span className="block font-georgia text-sm text-mist">Cinq cartes, une étoile à retrouver, deux minutes.</span>
                   </span>
                   <span className="text-gold transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
                 </a>
               </li>
               <li>
-                <a href="/commencer" className="group flex min-h-[64px] items-center gap-4 py-3">
+                <a href="/commencer" className="group flex min-h-[68px] items-center gap-4 py-3">
                   <span className="flex-1">
-                    <span className="block font-georgia text-lg text-cream">Mes 3 exercices par e-mail</span>
-                    <span className="block font-georgia text-sm text-cream/75">Pour commencer à pratiquer ma méthode.</span>
+                    <span className="block font-georgia text-lg font-medium text-deep">Mes 3 exercices par e-mail</span>
+                    <span className="block font-georgia text-sm text-mist">Pour commencer à pratiquer ma méthode.</span>
                   </span>
                   <span className="text-gold transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
                 </a>

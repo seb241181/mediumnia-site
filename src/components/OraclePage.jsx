@@ -22,7 +22,7 @@ export default function OraclePage({ onBack, onNavigate }) {
         <section aria-labelledby="lumia-info-title" className="max-w-5xl mx-auto px-6 pt-8">
           <div className="rounded-2xl border-2 border-gold/40 bg-white/70 p-5 md:p-7 font-georgia text-deep">
             <h2 id="lumia-info-title" className="text-xl md:text-2xl font-medium mb-3">Votre Oracle avec Lumïa</h2>
-            <p className="text-sm leading-relaxed">L’accès à Lumïa est inclus avec l’Oracle. Après confirmation du paiement, retrouvez votre accompagnatrice interactive depuis votre espace MediumIA, avec l’adresse e-mail choisie lors de la commande.</p>
+            <p className="text-sm leading-relaxed">L’accès à Lumïa est inclus avec l’Oracle, sans supplément. Choisissez l’adresse e-mail qui servira à y accéder, pour vous ou pour la personne à qui vous offrez le coffret. Après confirmation du paiement, connectez-vous à votre espace MediumIA avec cette adresse. Si vous n’avez pas encore de compte, créez votre espace puis vérifiez votre adresse e-mail. Vous retrouverez Lumïa sur mediumia.fr/lumia.</p>
           </div>
         </section>
 

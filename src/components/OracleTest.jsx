@@ -110,9 +110,8 @@ export default function OracleTest() {
 
   return (
     <div className="border-2 border-gold/30 rounded-2xl p-8 bg-white/70">
-      <p className="font-georgia text-lg font-medium text-deep mb-1">Tirage test offert ✦</p>
-      <p className="font-georgia text-sm text-mist italic mb-6 leading-relaxed">
-        Choisissez trois numéros entre 0 et 44. Lumïa vous offrira une interprétation unique et personnelle — envoyée aussi à votre email. Un seul tirage par adresse.
+      <p className="font-georgia text-base text-deep/85 mb-6 leading-relaxed text-center">
+        Pensez à votre question, puis choisissez trois nombres entre 0 et 44. Lumïa vous répond ici et par e-mail. Un tirage par adresse.
       </p>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>

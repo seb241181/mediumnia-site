@@ -47,10 +47,11 @@ oracleTest = replaceRequired(
 
 const formLine = `      <form onSubmit={handleSubmit} className="space-y-5">`
 const spreadPicker = `${formLine}
-        <div className="rounded-2xl border border-gold/25 bg-cream/60 p-4 md:p-5">
-          <p className="font-georgia text-xs text-mist tracking-[0.15em] uppercase mb-4">Choisir la structure du tirage</p>
-
-          <div className="grid gap-3 md:grid-cols-2">
+        <details className="rounded-2xl border border-gold/25 bg-cream/60">
+          <summary className="min-h-12 cursor-pointer px-4 py-3.5 font-georgia text-sm text-deep">
+            Tirage : <strong>{spread.name}</strong> <span className="whitespace-nowrap text-gold underline underline-offset-4">Changer</span>
+          </summary>
+          <div className="grid gap-2 px-4 pb-4 sm:grid-cols-2">
             {ORACLE_SPREADS.map((option) => {
               const active = option.id === spreadId
               return (
@@ -59,40 +60,20 @@ const spreadPicker = `${formLine}
                   type="button"
                   onClick={() => setSpreadId(option.id)}
                   aria-pressed={active}
-                  className={\`rounded-xl border-2 bg-white/75 px-4 py-4 text-left transition-all \${active
-                    ? 'border-gold/60 shadow-sm ring-1 ring-gold/15'
+                  className={\`min-h-11 rounded-xl border-2 bg-white/75 px-4 py-2.5 text-left font-georgia text-sm text-deep transition-all \${active
+                    ? 'border-gold/60 font-semibold'
                     : 'border-gold/20 hover:border-gold/45'
                   }\`}
                 >
-                  <span className="block font-georgia text-sm md:text-base font-semibold text-deep">
-                    {option.name}
-                  </span>
-                  <span className="mt-1 block font-georgia text-xs leading-relaxed text-mist">
-                    {option.shortDescription}
-                  </span>
+                  {option.name}
                 </button>
               )
             })}
           </div>
-
-          {spread.kind === 'free' ? (
-            <div className="mt-5 rounded-xl bg-white/75 px-4 py-4">
-              <p className="font-georgia text-xs font-semibold text-gold">Lecture libre par Lumïa</p>
-              <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">
-                Posez vos trois cartes comme avec l'oracle imprimé. Lumïa respecte leur sens propre, puis observe leur résonance, leurs tensions et leur mouvement d'ensemble, sans leur imposer de rôle prédéfini.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              {spread.positions.map((position, index) => (
-                <div key={position.label} className="rounded-xl bg-white/75 px-4 py-3">
-                  <p className="font-georgia text-xs font-semibold text-gold">{index + 1}. {position.label}</p>
-                  <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">{position.meaning}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>`
+          <p className="px-4 pb-4 font-georgia text-xs leading-relaxed text-mist">
+            {spread.kind === 'free' ? 'Trois cartes lues ensemble, comme avec le jeu imprimé.' : spread.shortDescription}
+          </p>
+        </details>`
 
 oracleTest = replaceRequired(
   oracleTest,

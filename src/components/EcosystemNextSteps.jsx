@@ -139,6 +139,21 @@ export default function EcosystemNextSteps({
     )
   }
 
+  if (context === 'oracle') {
+    return (
+      <nav aria-label="Continuer votre chemin" className={`border-t border-gold/25 pt-8 text-center font-georgia ${className}`}>
+        <p className="text-sm text-mist">Continuer votre chemin</p>
+        <div className="mt-3 flex flex-col items-center gap-1 sm:flex-row sm:justify-center sm:gap-8">
+          {paths.map((path) => (
+            <button key={path.key} type="button" onClick={() => openPath(path)} className="min-h-11 text-sm font-bold text-deep underline decoration-gold/50 underline-offset-4 hover:decoration-gold">
+              {path.action} →
+            </button>
+          ))}
+        </div>
+      </nav>
+    )
+  }
+
   return (
     <section className={`rounded-3xl border border-gold/25 bg-deep px-6 py-8 text-cream shadow-lg md:px-8 md:py-10 ${className}`}>
       <div className="max-w-2xl">

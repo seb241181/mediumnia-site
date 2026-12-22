@@ -20,7 +20,7 @@ export const FEATURED_INTERVIEW = {
 
 export const SOCIAL_LINKS = [
   { id: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=100089857152685' },
-  { id: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/seguinmedium/' },
+  { id: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/sebastien_seguin_medium/' },
   { id: 'tiktok', label: 'TikTok', href: 'https://www.tiktok.com/@sebastien.medium' },
 ]
 

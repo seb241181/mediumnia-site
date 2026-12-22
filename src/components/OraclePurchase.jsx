@@ -54,12 +54,11 @@ export default function OraclePurchase(){
     setAttempt(next);void run('create',next,{buyerEmail:buyer,beneficiaryEmail:gift?beneficiary:buyer,termsAccepted:accepted})
   }
   return <section id="oracle-commande" className="mx-auto max-w-xl rounded-2xl border border-gold/40 bg-white p-5 text-left text-deep">
-    <h2 className="font-georgia text-xl font-bold">Commander l’Oracle</h2>
-    <p className="mt-2 text-sm">Votre Oracle Au-de-l’Âme inclut un accès à Lumïa, votre accompagnatrice interactive. Indiquez l'adresse e-mail que vous souhaitez utiliser pour accéder à cet espace.</p>
-    <p className="mt-2 font-semibold">34,69 € TTC · livraison en France métropolitaine comprise</p>
-    {!enabled&&<p role="status" className="mt-4 font-semibold">Rupture de stock temporaire. Réouverture prévue des ventes le 27 décembre 2026.</p>}
+    <p className="font-georgia text-3xl font-medium">34,69 € TTC</p>
+    <p className="mt-1 text-sm text-mist">29,90 € + 4,79 € de livraison, en France métropolitaine</p>
+    {!enabled&&<p role="status" className="mt-4 rounded-xl bg-gold/10 px-4 py-3 font-semibold">En rupture de stock. Retour des ventes prévu le 27 décembre 2026.</p>}
     {enabled&&!paid&&<form onSubmit={create} className="mt-4 grid gap-3">
-      <label>Votre adresse e-mail<input required type="email" autoComplete="email" className="block w-full rounded border p-3 text-base" value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
+      <label>Votre adresse e-mail, qui ouvrira aussi l’accès à Lumïa<input required type="email" autoComplete="email" className="block w-full rounded border p-3 text-base" value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={gift} onChange={e=>{setGift(e.target.checked);if(e.target.checked)setBeneficiary('')}}/>J’offre l’Oracle à une autre personne</label>
       {gift&&<label>Adresse e-mail du bénéficiaire<input required type="email" autoComplete="off" className="block w-full rounded border p-3 text-base" value={beneficiary} onChange={e=>setBeneficiary(e.target.value)}/></label>}
       <label className="flex items-start gap-2"><input required type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>J’accepte les <a href="/cgv-oracle" className="underline">conditions générales de vente</a>.</span></label>

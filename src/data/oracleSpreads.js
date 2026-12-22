@@ -2,7 +2,7 @@ export const ORACLE_SPREADS = [
   {
     id: 'tirage-libre',
     kind: 'free',
-    name: 'Tirage libre — fidèle au jeu',
+    name: 'Tirage libre',
     shortDescription: 'Posez vos trois cartes comme avec l’oracle imprimé. Lumïa les lit ensemble sans leur imposer de rôle prédéfini.',
     positions: [
       { label: 'Carte 1', meaning: 'Première carte réellement choisie dans votre tirage.' },
@@ -25,7 +25,7 @@ export const ORACLE_SPREADS = [
     id: 'situation-blocage-cle',
     kind: 'guided',
     name: 'Situation · Blocage · Clé',
-    shortDescription: 'Pour éclairer une situation concrète sans prédire à ta place.',
+    shortDescription: 'Pour éclairer une situation concrète sans prédire à votre place.',
     positions: [
       { label: 'Situation', meaning: 'L’énergie ou la dynamique centrale de la situation actuelle.' },
       { label: 'Blocage', meaning: 'Ce qui freine, brouille ou demande à être compris autrement.' },

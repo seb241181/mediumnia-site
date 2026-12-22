@@ -42,7 +42,7 @@ export default function OraclePurchase(){
     call('config').then(r=>{
       setEnabled(r.enabled===true)
       const previous=initial()
-      if(previous&&r.enabled===true&&new URLSearchParams(location.search).has('oracleReturn'))void run('confirm',previous)
+      if(previous&&new URLSearchParams(location.search).has('oracleReturn'))void run('confirm',previous)
     }).catch(()=>{})
     // Only reconcile on the initial return from PayPal; the retry button is explicit.
   },[])
@@ -57,7 +57,7 @@ export default function OraclePurchase(){
     <h2 className="font-georgia text-xl font-bold">Commander l’Oracle</h2>
     <p className="mt-2 text-sm">Votre Oracle Au-de-l’Âme inclut un accès à Lumïa, votre accompagnatrice interactive. Indiquez l'adresse e-mail que vous souhaitez utiliser pour accéder à cet espace.</p>
     <p className="mt-2 font-semibold">34,69 € TTC · livraison en France métropolitaine comprise</p>
-    {!enabled&&<p role="status" className="mt-4">La commande MediumIA est momentanément indisponible.</p>}
+    {!enabled&&<p role="status" className="mt-4 font-semibold">Rupture de stock temporaire. Réouverture prévue des ventes le 27 décembre 2026.</p>}
     {enabled&&!paid&&<form onSubmit={create} className="mt-4 grid gap-3">
       <label>Votre adresse e-mail<input required type="email" autoComplete="email" className="block w-full rounded border p-3 text-base" value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={gift} onChange={e=>{setGift(e.target.checked);if(e.target.checked)setBeneficiary('')}}/>J’offre l’Oracle à une autre personne</label>

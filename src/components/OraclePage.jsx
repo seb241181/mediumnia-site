@@ -13,7 +13,7 @@ export default function OraclePage({ onBack, onNavigate }) {
         <span className="font-georgia text-deep tracking-[0.15em] text-sm font-semibold">Oracle Au-de-l’Âme</span>
         <a href="#oracle-commande"
           className="font-georgia text-xs md:text-sm tracking-wide px-4 py-2.5 md:px-5 rounded-lg bg-gold text-deep font-bold">
-          Commander et payer — 34,69 € TTC →
+          Disponibilité de l’Oracle
         </a>
       </PublicPageNav>
 
@@ -51,7 +51,7 @@ export default function OraclePage({ onBack, onNavigate }) {
               <a href="#oracle-commande"
                 className="inline-block font-georgia px-8 py-4 rounded-lg font-bold hover:opacity-90 transition-opacity"
                 style={{ backgroundColor: '#C9A84C', color: '#1A1535' }}>
-                Commander et payer — 34,69 € TTC
+                Disponibilité de l’Oracle
               </a>
               <p className="font-georgia text-[11px] text-mist mt-2">Livraison comprise en France métropolitaine · Paiement sécurisé via PayPal</p>
               <div className="mt-5"><OraclePurchase /></div>
@@ -163,12 +163,12 @@ export default function OraclePage({ onBack, onNavigate }) {
 
         {/* ── CTA final ── */}
         <section className="px-6 py-12 text-center border-t border-gold/20">
-          <p className="font-georgia text-mist mb-6 text-sm">Convaincu ? Commandez l'oracle complet.</p>
+          <p className="font-georgia text-mist mb-6 text-sm">L’Oracle sera bientôt de retour.</p>
           <p className="font-georgia text-sm text-deep mb-4 px-6">L’accès à Lumïa est inclus après confirmation du paiement.</p>
           <a href="#oracle-commande"
             className="inline-block font-georgia px-10 py-4 rounded-lg font-bold hover:opacity-90 transition-opacity text-lg"
             style={{ backgroundColor: '#C9A84C', color: '#1A1535' }}>
-            Commander et payer — 34,69 € TTC
+            Disponibilité de l’Oracle
           </a>
           <p className="font-georgia text-xs text-mist mt-2">Livraison comprise en France métropolitaine · Paiement sécurisé via PayPal</p>
           <div className="mx-auto mt-3 max-w-xl text-left"><PayPalGuestNotice /></div>

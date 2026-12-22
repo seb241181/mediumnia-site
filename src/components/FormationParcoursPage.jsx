@@ -3,7 +3,7 @@ import LegalFooter from './LegalFooter'
 import PayPalGuestNotice from './PayPalGuestNotice.jsx'
 import '../styles/formation-page.css'
 import StudentLogin from './StudentLogin.jsx'
-import { useAuth } from '../lib/useAuth.js'
+import { forgetClosedSession, useAuth } from '../lib/useAuth.js'
 
 // /formation/parcours : « Mon parcours » — suivre, continuer au mois, tout
 // débloquer ou arrêter. Même connexion que l'espace élève.
@@ -95,7 +95,9 @@ export default function FormationParcoursPage({ onBack, onNavigate }) {
   const refresh = useCallback(async () => {
     if (!token) return
     const { ok, status, data } = await call('status')
-    if (ok) { setState(data); setError('') } else setError(status === 404 ? 'closed' : 'Votre parcours est momentanément indisponible. Réessayez dans quelques minutes.')
+    if (ok) { setState(data); setError('') }
+    else if (status === 401) { setError('expired'); forgetClosedSession() }
+    else setError(status === 404 ? 'closed' : 'Votre parcours est momentanément indisponible. Réessayez dans quelques minutes.')
   }, [token, call])
 
   useEffect(() => { refresh() }, [refresh])
@@ -194,7 +196,8 @@ export default function FormationParcoursPage({ onBack, onNavigate }) {
 
         {loading ? <p className="font-georgia text-sm text-mist">Chargement…</p> : !session ? <StudentLogin returnPath="/formation/parcours" /> : error === 'closed' ? (
           <p className="rounded-2xl border border-gold/30 bg-white/80 p-5 font-georgia text-sm text-deep">Le parcours au mois ouvre très bientôt. Votre accès actuel reste inchangé.</p>
-        ) : error ? <p role="alert" className="font-georgia text-sm text-red-700">{error}</p> : !state ? <p className="font-georgia text-sm text-mist">Chargement de votre parcours…</p> : (
+        ) : error === 'expired' ? <p role="alert" className="font-georgia text-sm text-deep">Votre connexion a été fermée. Rechargez la page, puis reconnectez-vous.</p>
+          : error ? <p role="alert" className="font-georgia text-sm text-red-700">{error}</p> : !state ? <p className="font-georgia text-sm text-mist">Chargement de votre parcours…</p> : (
           <>
             <Progress state={state} />
 

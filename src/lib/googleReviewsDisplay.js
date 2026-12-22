@@ -31,6 +31,14 @@ export function googleReviewDate(review) {
   return review?.when || ''
 }
 
+// Avis d'une élève qui a gagné son accès au tirage de la conférence : le lecteur
+// doit le savoir partout où cet avis est affiché. Le texte de l'avis reste intact.
+export const RAFFLE_CONTEXT = 'Anaïs a découvert la formation grâce au tirage au sort de la conférence.'
+
+export function googleReviewContext(review) {
+  const author = String(review?.author || '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
+  return /^anais a\b/.test(author) && /formation/i.test(review?.text || '') ? RAFFLE_CONTEXT : null
+}
 
 // Imported, consented Google testimonials retain their original wording. The
 // publication context is separate from the quotation and visible even when folded.
@@ -38,7 +46,7 @@ export function formationReviewContent(value, limit = 260) {
   const raw = String(value || '')
   const match = raw.match(/^(?:Extrait de l’avis Google|Avis Google) du ([^\n]+?) — accès à la formation remporté lors d’un tirage au sort\.\r?\n\r?\n([\s\S]+)$/u)
   const body = match ? match[2] : raw
-  const context = match ? 'Accès à la formation remporté lors d’un tirage au sort.' : null
+  const context = match ? RAFFLE_CONTEXT : null
   const source = match ? 'Avis Google du ' + match[1] : null
   const long = body.length > limit
   const excerpt = long ? body.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd() + '…' : body

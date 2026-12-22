@@ -37,7 +37,7 @@
   font: 1rem/1.65 Georgia, serif; text-shadow: none;
 }
 .muse-home .cosmic-library__message p::before { display: none; }
-.muse-home .cosmic-library__message .muse-hero__note { border-left: 2px solid var(--muse-gold); padding-left: 1rem; font-style: italic; }
+.muse-home .cosmic-library__message .muse-hero__note { font-style: italic; }
 .muse-home .cosmic-library__message .muse-hero__reassurance { color: #d3ccba; font-size: .86rem; }
 .muse-home .cosmic-library__portrait {
   grid-column: 2; grid-row: 1 / span 3; align-self: stretch; margin: 0;

@@ -194,3 +194,46 @@ do $$declare hits int; job text:=(select cmd from cron.job);begin
  raise notice 'Scheduler dry run PASS';
 end $$;
 SQL
+db <<'SQL'
+\i supabase/migrations/20261221220000_oracle_stock_guard.sql
+do $$begin
+ assert not has_function_privilege('authenticated','public.lumia_claim_oracle_stock(text,uuid,text)','execute');
+ assert not has_function_privilege('anon','public.lumia_claim_oracle_stock(text,uuid,text)','execute');
+ assert lumia_claim_oracle_stock('sandbox',null,null)='closed';
+end $$;
+insert into lumia_oracle_orders(id,secret_hash,buyer_email,beneficiary_email,beneficiary_hash,environment,paypal_order_id,terms_version)
+select md5(k)::uuid,repeat('e',64),k||'@example.invalid',k||'@example.invalid',md5(k)||md5(k),'sandbox','ORDER'||k,'qa' from unnest(array['qa1','qa2']) k;
+update lumia_oracle_mode set stock_limit=(select count(*)+1 from lumia_oracle_orders where paypal_capture_id is not null or capture_started_at is not null);
+SQL
+PGAPPNAME=stockA db -c "set role service_role; begin; select lumia_claim_oracle_stock('sandbox',md5('qa1')::uuid,'ORDERqa1'); select pg_sleep(2); commit" > "$d/stockA" &
+a=$!
+for i in {1..40}; do
+ if [[ $(db -c "select count(*) from pg_stat_activity where application_name='stockA' and wait_event='PgSleep'") == 1 ]]; then break; fi
+ sleep .03
+done
+PGAPPNAME=stockB db -c "set role service_role; select lumia_claim_oracle_stock('sandbox',md5('qa2')::uuid,'ORDERqa2')" > "$d/stockB" &
+b=$!
+sleep .2
+db -c "select a.pid,b.pid,b.wait_event_type from pg_stat_activity a,pg_stat_activity b where a.application_name='stockA' and b.application_name='stockB' and a.pid=any(pg_blocking_pids(b.pid))"|grep Lock
+wait "$a";wait "$b"
+grep -x claimed "$d/stockA";grep -x closed "$d/stockB"
+db <<'SQL'
+do $$declare old_count int;begin
+ assert lumia_claim_oracle_stock('sandbox',md5('qa1')::uuid,'ORDERqa1')='review';
+ assert lumia_claim_oracle_stock('live',null,null)='closed';
+ update lumia_oracle_mode set stock_limit=stock_limit+1;
+ update lumia_oracle_orders set buyer_email='qa1@example.invalid',beneficiary_email='qa1@example.invalid',beneficiary_hash=md5('qa1')||md5('qa1') where paypal_order_id='ORDERqa2';
+ assert lumia_claim_oracle_stock('sandbox',md5('qa2')::uuid,'ORDERqa2')='duplicate';
+ select count(*) into old_count from lumia_access_notifications;
+ assert lumia_oracle_settle(md5('qa1')::uuid,'ORDERqa1','CAPTUREQA1','{"name":"Fictif","address":{"postal_code":"75001"}}',2000,143,now())='paid';
+ assert lumia_oracle_settle(md5('qa1')::uuid,'ORDERqa1','CAPTUREQA1','{}',2000,143,now())='paid';
+ assert lumia_claim_oracle_stock('sandbox',md5('qa2')::uuid,'ORDERqa2')='duplicate';
+ assert (select shipping->'address'->>'postal_code'='75001' and dispatch_notice_at is not null from lumia_oracle_orders where paypal_order_id='ORDERqa1');
+ assert (select count(*)=old_count+1 from lumia_access_notifications);
+ assert (select owner_id is null from lumia_collector_access where email_hash=md5('qa1')||md5('qa1'));
+ insert into auth.users values(md5('qa1')::uuid,'qa1@example.invalid',now());
+ assert (select count(*)=1 from lumia_match_email(md5('qa1')||md5('qa1'),md5('qa1')::uuid));
+ assert (select count(*)=1 from lumia_match_email(md5('qa1')||md5('qa1'),md5('qa1')::uuid));
+ raise notice 'Stock, replay, delivery and post-purchase signup PASS';
+end $$;
+SQL

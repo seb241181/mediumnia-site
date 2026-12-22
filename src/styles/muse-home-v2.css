@@ -155,7 +155,7 @@
     width: 100%; max-width: 560px; justify-self: center;
   }
 }
-@media (min-width: 1041px) and (max-width: 1359px) {
+@media (min-width: 1041px) and (max-width: 1279px) {
   /* Use the existing accessible menu when the full set of links would
      crowd the account button, rather than clipping or hiding that button. */
   #top.muse-home > header.site-nav nav[aria-label="Navigation principale"] { display: none !important; }

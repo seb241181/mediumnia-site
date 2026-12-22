@@ -20,6 +20,10 @@ export const SITE_NAV_ITEMS = [
   { id: 'reseau', label: 'Trouver un praticien', href: '/reseau' },
 ]
 
+// Barre d'ordinateur : deux intitulés courts pour garder de grandes lettres.
+// Le menu déroulant et les lecteurs d'écran gardent l'intitulé complet.
+const SHORT_LABELS = { decouvrir: 'Tirages', reseau: 'Praticiens' }
+
 export default function SiteNav({ current = 'home', onOpenFormation, onOpenConferences, onOpenReseauDir, onHome }) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
@@ -82,9 +86,10 @@ export default function SiteNav({ current = 'home', onOpenFormation, onOpenConfe
               href={item.href}
               onClick={follow(item)}
               aria-current={current === item.id ? 'page' : undefined}
+              aria-label={SHORT_LABELS[item.id] ? item.label : undefined}
               className="site-nav__link transition-colors hover:text-gold"
             >
-              {item.label}
+              {SHORT_LABELS[item.id] || item.label}
             </a>
           ))}
         </nav>

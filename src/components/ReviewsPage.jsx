@@ -4,7 +4,7 @@ import { useAuth } from '../lib/useAuth.js'
 import PublicPageNav from './PublicPageNav'
 import { SignIn } from './account/AccountPage.jsx'
 import { findPossibleDuplicates } from '../lib/reviewDuplicates.js'
-import { GOOGLE_LINKS, SITE_OFFERINGS, dayLabel, googleReviewDate, isFormationReview, sortGoogleReviews, formationReviewContent } from '../lib/googleReviewsDisplay.js'
+import { GOOGLE_LINKS, SITE_OFFERINGS, dayLabel, googleReviewDate, isFormationReview, sortGoogleReviews, formationReviewContent, googleReviewContext } from '../lib/googleReviewsDisplay.js'
 
 const API = '/api/rdv-config?reviewsAction='
 const BUSINESS_API = '/api/rdv-config?googleBusinessAction='
@@ -104,12 +104,14 @@ export function GoogleReviewButton({ href = GOOGLE_LINKS.writeUrl, className = '
 
 export function GoogleReviewCard({ review }) {
   const date = googleReviewDate(review)
+  const context = googleReviewContext(review)
   return (
     <article className="rounded-2xl border border-gold/25 bg-white/80 p-5 shadow-[0_8px_24px_rgba(26,21,53,.04)]">
       <div className="flex items-center justify-between gap-2">
         {review.rating ? <Stars value={Math.round(review.rating)} /> : <span />}
         <span className="font-georgia text-[10px] uppercase tracking-[0.14em] text-mist">Avis Google</span>
       </div>
+      {context && <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">{context}</p>}
       <p className="mt-3 line-clamp-6 whitespace-pre-line font-georgia text-sm leading-relaxed text-deep/85">{review.text}</p>
       <div className="mt-4 flex items-center gap-2 font-georgia text-xs text-mist">
         {review.photoUrl && <img src={review.photoUrl} alt="" width="24" height="24" loading="lazy" referrerPolicy="no-referrer" className="h-6 w-6 shrink-0 rounded-full" />}

@@ -34,7 +34,7 @@ function ChronosphereFeature({ onOpen }) {
 
 export default function DiscoverSection({ id = 'decouvrir', onOpenChronosphere }) {
   return (
-    <section id={id} className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-12" aria-label="ChronoSphère 999">
+    <section id={id} className="mx-auto max-w-6xl scroll-mt-28 px-6 pb-16 pt-12" aria-label="ChronoSphère 999">
       <ChronosphereFeature onOpen={onOpenChronosphere} />
     </section>
   )

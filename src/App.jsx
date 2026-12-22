@@ -62,7 +62,7 @@ function FeaturedAccompagnement({ onOpen }) {
         </p>
         <div className="mb-7 rounded-2xl border border-gold/30 bg-white/[0.06] p-5 max-w-xl">
           <p className="font-georgia text-gold tracking-[0.18em] text-[10px] uppercase mb-3">Découvrez la méthode avant de choisir votre formule</p>
-          <p className="font-georgia text-cream/80 text-sm leading-relaxed">25 modules, 84 exercices guidés et des rencontres pédagogiques en visio. Les possibilités de paiement, dont le parcours progressif lorsqu'il est ouvert, sont expliquées à la fin de la présentation.</p>
+          <p className="font-georgia text-cream/80 text-sm leading-relaxed">25 modules, 84 exercices guidés et des rencontres pédagogiques en visio. Les possibilités de paiement, dont le parcours progressif lorsqu'il est ouvert, sont expliquées sur la page de la formation.</p>
         </div>
         <a
           href="/formation"

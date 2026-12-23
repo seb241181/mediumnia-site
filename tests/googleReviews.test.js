@@ -27,8 +27,10 @@ function fakeSupabase({ bookings, missingColumn = false }) {
     const q = { filters: [], _update: null }
     const api = {
       select() { return api }, eq(k, v) { q.filters.push([k, v]); return api }, is() { return api }, lte() { return api }, gte() { return api }, limit() { return api }, in() { return api },
+      ilike() { q.dedup = true; return api }, neq() { return api }, not() { return api },
       update(values) { q._update = values; return api },
       maybeSingle() {
+        if (q.dedup) return Promise.resolve({ data: null, error: null })
         const id = q.filters.find(([k]) => k === 'id')?.[1]
         updates.push({ id, ...q._update })
         return Promise.resolve({ data: { id }, error: null })
@@ -41,7 +43,7 @@ function fakeSupabase({ bookings, missingColumn = false }) {
     }
     return api
   }
-  return { from: table, updates }
+  return { from: table, updates, rpc: async (name, args) => { updates.push({ id: args.p_booking_id, rpc: name }); return { data: 'claimed', error: null } } }
 }
 
 test('each finished appointment is claimed once, only for practitioners with a Google profile', async () => {

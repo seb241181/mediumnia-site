@@ -9,11 +9,11 @@ const env={VERCEL_ENV:'preview',SUPABASE_URL:'https://wnbwhnqiulsdjcvkuwos.supab
 const id=randomUUID(),secret=randomUUID(),orderId='ORDER12345',captureId='CAPTURE1234'
 const row={id,secret_hash:createHash('sha256').update(secret).digest('hex'),paypal_order_id:orderId,environment:'sandbox',status:'created',capture_started_at:null,paypal_capture_id:null,buyer_email:'buyer@example.invalid',beneficiary_email:'gift@example.invalid'}
 const order=(status='COMPLETED')=>({id:orderId,status,purchase_units:[{reference_id:'MEDIUMIA_ORACLE_AU_DELA_AME',custom_id:id,payee:{merchant_id:env.PAYPAL_ORACLE_MERCHANT_ID},
-  amount:{value:'34.69',currency_code:'EUR'},shipping:{name:{full_name:'Fictif'},address:{country_code:'FR',postal_code:'75001'}},
+  amount:{value:'34.69',currency_code:'EUR'},shipping:{name:{full_name:'Fictif'},address:{address_line_1:'1 rue Fictive',admin_area_2:'Paris',country_code:'FR',postal_code:'75001'}},
   payments:{captures:status==='COMPLETED'?[{id:captureId,status:'COMPLETED',create_time:'2026-12-19T13:00:00Z',amount:{currency_code:'EUR',value:'34.69'}}]:[]}}]})
 function response(){return {setHeader(){},status(s){this.s=s;return this},json(b){this.b=b;return this}}}
 import {queueFixture} from './oracleQueueFixture.js'
-function fixture({mode='sandbox',config=env,dbMode=mode,verified=true}={}){
+function fixture({mode='sandbox',config=env,dbMode=mode,verified=true,adjust=()=>{}}={}){
   const queue=queueFixture()
   const data={...row,environment:mode},metrics={capture:0,finalize:0,signature:0};let state='APPROVED'
   const db={
@@ -24,13 +24,20 @@ function fixture({mode='sandbox',config=env,dbMode=mode,verified=true}={}){
       return {select(){return this},eq(k,v){filters.push([k,v]);return this},is(k,v){filters.push([k,v]);return this},update(v){patch=v;return this},
         async maybeSingle(){if(filters.some(([k,v])=>data[k]!==v))return {data:null};if(patch)Object.assign(data,patch);return {data:{...data}}}}
     },
-    async rpc(name,args){assert.equal(name,'lumia_oracle_settle');assert.equal(args.p_capture,captureId);if(!data.paypal_capture_id){data.paypal_capture_id=captureId;data.status='paid';metrics.finalize++}return {data:'paid'}}
+    async rpc(name,args){
+      if(name==='lumia_claim_oracle_stock'){
+        if(!args.p_id)return {data:'available'}
+        if(data.capture_started_at)return {data:'review'}
+        data.capture_started_at=new Date().toISOString()
+        return {data:'claimed'}
+      }
+      assert.equal(name,'lumia_oracle_settle');assert.equal(args.p_capture,captureId);if(!data.paypal_capture_id){data.paypal_capture_id=captureId;data.status='paid';metrics.finalize++}return {data:'paid'}}
   }
   async function request(environment,access,method,path){
     assert.equal(environment,mode)
     if(path.includes('verify-webhook-signature')){metrics.signature++;return {ok:true,data:{verification_status:verified?'SUCCESS':'FAILURE'}}}
     if(method==='POST'&&path.endsWith('/capture')){metrics.capture++;state='COMPLETED';return {ok:false,status:0}}
-    return {ok:true,data:order(state)}
+    const result=order(state);adjust(result.purchase_units[0]);return {ok:true,data:result}
   }
   async function run(action,body={id,secret},headers={}){
     const res=response()
@@ -47,7 +54,7 @@ test('isolated Sandbox only and fixed price shipping included',()=>{
 })
 test('completed capture must correspond to exact order, recipient intent, merchant and price',()=>{
   assert.equal(verifiedOracleCapture(order(),row,env.PAYPAL_ORACLE_MERCHANT_ID).id,captureId)
-  for(const change of [d=>d.status='APPROVED',d=>d.purchase_units[0].custom_id=randomUUID(),d=>d.purchase_units[0].payee.merchant_id='OTHER',d=>d.purchase_units[0].payments.captures[0].amount.value='1.00',d=>d.purchase_units[0].payments.captures[0].status='PENDING']) {
+  for(const change of [d=>d.status='APPROVED',d=>d.purchase_units[0].payments.captures[0].amount.currency_code='USD',d=>d.purchase_units[0].payments.captures[0].custom_id=randomUUID(),d=>d.purchase_units[0].custom_id=randomUUID(),d=>d.purchase_units[0].payee.merchant_id='OTHER',d=>d.purchase_units[0].payments.captures[0].amount.value='1.00',d=>d.purchase_units[0].payments.captures[0].status='PENDING']) {
     const d=order();change(d);assert.throws(()=>verifiedOracleCapture(d,row,env.PAYPAL_ORACLE_MERCHANT_ID))
   }
 })
@@ -95,7 +102,7 @@ test('checkout creation binds the selected beneficiary and refuses tampering or 
         update(v){patch=v;return this},async upsert(v){if(!stored)stored={...v,created_at:new Date().toISOString(),paypal_order_id:null};return {}},
         async maybeSingle(){if(!stored||filters.some(([k,v])=>stored[k]!==v))return {data:null};if(patch)Object.assign(stored,patch);return {data:{...stored}}}}
     },
-    async rpc(){return {data:{allowed:true}}}
+    async rpc(name){return {data:name==='lumia_claim_oracle_stock'?'available':{allowed:true}}}
   }
   async function request(environment,access,method,path,body,key){
     assert.equal(environment,'sandbox');assert.equal(method,'POST');assert.equal(path,'/v2/checkout/orders')
@@ -168,4 +175,34 @@ test('server recovery authorizes a retry after a transient reconciliation failur
   assert.equal((await f.run('recover',{}, {authorization:'Bearer '+config.ORACLE_RECOVERY_SECRET})).b.status,'paid')
   assert.equal(f.metrics.capture,0)
   assert.equal(f.metrics.finalize,1)
+})
+test('no capture on missing, foreign, overseas or incomplete shipping; no payment on a pending capture',async()=>{
+  for(const adjust of [u=>delete u.shipping,u=>delete u.shipping.address.address_line_1,
+    u=>u.shipping.address.country_code='BE',u=>u.shipping.address.postal_code='97100',
+    u=>u.payments.captures.push({status:'PENDING'})]){
+    const f=fixture({adjust})
+    assert.ok([409,503].includes((await f.run('confirm')).s))
+    assert.equal(f.metrics.capture,0)
+    assert.equal(f.metrics.finalize,0)
+  }
+})
+test('lost capture response never redirects or captures again; GET resolves the same payment',async()=>{
+  const f=fixture()
+  f.data.capture_started_at=new Date().toISOString()
+  const retry=await f.run('create',{id,secret,buyerEmail:row.buyer_email,beneficiaryEmail:row.beneficiary_email,termsAccepted:true})
+  assert.equal(retry.s,409)
+  assert.equal(retry.b.approval,undefined)
+  assert.equal((await f.run('confirm')).s,503)
+  f.setState('COMPLETED')
+  assert.equal((await f.run('confirm')).b.status,'paid')
+  assert.equal(f.metrics.capture,0)
+  assert.equal(f.metrics.finalize,1)
+})
+test('public availability fails closed without stock, valid TEST mode and authorized config',async()=>{
+  for(const [mode,stock,expected] of [['sandbox','available',true],['sandbox','closed',false],['live','available',false],['sandbox',null,false]]){
+    const res=response()
+    const db={from(){return {select(){return this},eq(){return this},single(){return {data:{environment:mode}}}}},rpc:async()=>({data:stock})}
+    await handleOraclePurchase({method:'GET'},res,'config',{env,db})
+    assert.equal(res.b.enabled,expected)
+  }
 })

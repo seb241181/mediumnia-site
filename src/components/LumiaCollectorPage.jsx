@@ -42,6 +42,7 @@ const Icon={
   play:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9.2"/><path d="M10 8.6v6.8l5.6-3.4z" fill="currentColor" stroke="none"/></svg>,
   compose:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12"/><path d="M17.6 3.6a2 2 0 0 1 2.8 2.8L12 14.8l-3.6.8.8-3.6z"/></svg>,
   menu:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>,
+  back:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>,
   close:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>,
   cards:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><rect x="8.5" y="3.5" width="11" height="16" rx="2" transform="rotate(8 14 11.5)"/><rect x="4" y="4.5" width="11" height="16" rx="2" fill="#FFFFFF"/><path d="M9.5 10.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke="none"/></svg>,
   send:<svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>,
@@ -398,7 +399,7 @@ function CollectorSpace({session,user,signOut}) {
     {!access&&<section className={panel}><p>{busy?'Ouverture de ton espace…':'Impossible de vérifier ton accès.'}</p>{!busy&&<button className={primary+' mt-3'} onClick={refresh}>Réessayer</button>}</section>}
     {access&&!access.active&&<section className={panel}>
       <h2 className="font-georgia text-2xl text-[#8A6514]">Retrouvons ton oracle</h2>
-      <p className="mt-2 text-sm">Ton compte MediumIA est bien connecté. Ton accès Lumïa est associé à l’adresse e-mail de ton achat. Aucun code à conserver.</p>
+      <p className="mt-2 text-sm">Ton compte MediumIA est bien connecté. Lumïa est réservée à ceux qui ont acheté le jeu : l’accès est associé à l’adresse e-mail de ton achat. Aucun code à conserver.</p>
       <p className="mt-3 text-sm">Si tu as déjà acheté l’oracle, vérifie que tu utilises la même adresse e-mail. Si ton accès n’apparaît pas encore, contacte MediumIA : nous retrouverons ta commande.</p>
       <div className="mt-4 flex flex-wrap gap-2"><button className={primary} onClick={refresh} disabled={busy}>Actualiser mon espace</button><a className={secondary} href="/oracle">Découvrir l’oracle</a></div>
     </section>}
@@ -407,6 +408,7 @@ function CollectorSpace({session,user,signOut}) {
   return <ChatView viewRef={viewRef} onViewport={onViewport}>
     <header className="lumia-header relative z-20 shrink-0 border-b border-[#C9A84C]/30 bg-[#FFFFFF]">
       <div className="mx-auto flex h-14 max-w-3xl items-center gap-0.5 pl-3.5 pr-1 min-[360px]:gap-1 min-[360px]:pl-4 min-[360px]:pr-1.5">
+        <a href="/" className="-ml-2 mr-1 flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full text-sm font-medium text-[#8A6514] hover:bg-[#C9A84C]/10 sm:mr-3 sm:border sm:border-[#C9A84C]/55 sm:px-4" aria-label="Retour au site MediumIA" title="Retour au site">{Icon.back}<span className="hidden sm:inline">Retour au site</span></a>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-georgia text-[19px] leading-none tracking-[.1em] text-[#8A6514] min-[380px]:text-[21px] min-[380px]:tracking-[.14em]">LUMÏA</h1>
           <p className="mt-0.5 hidden truncate text-[11px] leading-[1.35] text-[#5E5874] min-[400px]:block">Au-de-l’Âme</p>
@@ -528,6 +530,7 @@ function CollectorSpace({session,user,signOut}) {
           <div className="mt-4 space-y-0.5 border-t border-[#C9A84C]/30 pt-3">
             {playlist&&<a href={playlist} target="_blank" rel="noopener noreferrer" className={menuItem}><span className="flex w-[22px] justify-center">{Icon.play}</span><span>Méditations guidées <span aria-hidden="true">↗</span></span></a>}
             <button type="button" className={menuItem} disabled={!turns.length||busy} onClick={()=>download(turns)}><span aria-hidden="true" className="w-[22px] text-center">⤓</span><span>Exporter cette conversation</span></button>
+            <a href="/" className={menuItem}><span className="flex w-[22px] justify-center">{Icon.back}</span><span>Retour au site</span></a>
             <a href="/mon-espace" className={menuItem}><span aria-hidden="true" className="w-[22px] text-center">◎</span><span>Mon espace MediumIA</span></a>
             <a href="/confidentialite" className={menuItem}><span aria-hidden="true" className="w-[22px] text-center">§</span><span>Confidentialité</span></a>
             {(archive.length>0||memoryOn)&&<button type="button" className={menuItem+' text-[#A3322A]'} disabled={busy} onClick={()=>remove(true)}><span aria-hidden="true" className="w-[22px] text-center">✕</span><span>Supprimer tout mon historique</span></button>}
@@ -554,7 +557,7 @@ export default function LumiaCollectorPage(){
   if(isSupabaseConfigured()&&!auth.loading&&auth.user&&auth.session&&!recovery)
     return <CollectorSpace key={auth.user.id} session={auth.session} user={auth.user} signOut={auth.signOut}/>
   return <Shell>
-    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Retrouve Lumïa et tes conversations enregistrées avec ton compte MediumIA.</p><SignIn initialMode={lumiaLoginMode} sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>}
+    {!isSupabaseConfigured()?<section className={panel}>L’espace Lumïa est momentanément indisponible.</section>:auth.loading?<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>:!auth.user?<section className="rounded-2xl bg-[#f7f2e7] p-4 text-[#251d35]"><p className="mb-3 text-center text-sm">Lumïa est réservée aux propriétaires de l’Oracle Au-de-l’Âme. Connecte-toi avec l’adresse e-mail de ton achat pour la retrouver, avec tes conversations. <a className="underline" href="/oracle">Je n’ai pas encore le jeu</a></p><SignIn initialMode={lumiaLoginMode} sendEmailCode={auth.sendEmailCode} verifyEmailCode={auth.verifyEmailCode} signIn={auth.signIn} requestPasswordReset={auth.requestPasswordReset} returnPath="/lumia"/></section>:recovery?<section className="rounded-2xl bg-[#f7f2e7] p-5 text-[#251d35]"><h2 className="mb-3 font-georgia text-xl">Choisis ton nouveau mot de passe</h2><NewPasswordForm setPassword={auth.setPassword} onDone={()=>setRecovery(false)} idPrefix="lumia-recovery"/></section>:<section className={panel} role="status">Ouverture de ton espace MediumIA…</section>}
   </Shell>
 }
 

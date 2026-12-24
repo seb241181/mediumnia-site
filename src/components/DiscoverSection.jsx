@@ -9,13 +9,6 @@ function openWith(onOpen) {
   }
 }
 
-// Les trois temps d'une lecture, repris de la page ChronoSphère.
-const CHRONO_STEPS = [
-  { step: '1 · Socle', title: 'Empreinte de naissance', text: 'Date, heure et lieu posent la base de votre lecture.' },
-  { step: '2 · Passage', title: 'Énergie actuelle', text: 'La dynamique du moment et vos fenêtres temporelles.' },
-  { step: '3 · Oracle', title: 'Oracle des Lignes de Temps', text: 'Vos trois nombres correspondent à trois cartes de mon Oracle des Lignes de Temps, composé de 58 cartes.' },
-]
-
 function ChronosphereFeature({ onOpen }) {
   return (
     <article
@@ -26,17 +19,7 @@ function ChronosphereFeature({ onOpen }) {
       <div className="relative">
         <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">ChronoSphère 999 · cycles et lignes de temps</p>
         <h3 className="mt-3 font-georgia text-3xl font-medium leading-tight text-cream md:text-4xl">Où en êtes-vous dans votre cycle&nbsp;?</h3>
-        <p className="mt-3 max-w-2xl font-georgia text-lg italic leading-relaxed text-cream/85">« Votre naissance pose le socle ; le moment présent ouvre la fenêtre. »</p>
-        <p className="mt-4 max-w-2xl font-georgia text-sm leading-relaxed text-cream/80"><strong>Pas un tirage aléatoire du logiciel :</strong> ChronoSphère relie mon Oracle des Lignes de Temps à votre thème natal pour explorer plusieurs trajectoires possibles plutôt qu’un avenir figé.</p>
-        <ol className="mt-7 grid gap-3 md:grid-cols-3">
-          {CHRONO_STEPS.map((item) => (
-            <li key={item.step} className="rounded-2xl border border-gold/25 px-4 py-4" style={{ background: 'rgba(255,255,255,.07)' }}>
-              <p className="font-georgia text-[11px] uppercase tracking-[0.16em] text-gold">{item.step}</p>
-              <p className="mt-1 font-georgia font-medium text-cream">{item.title}</p>
-              <p className="mt-1 font-georgia text-sm leading-relaxed text-cream/75">{item.text}</p>
-            </li>
-          ))}
-        </ol>
+        <p className="mt-4 max-w-2xl font-georgia text-base leading-relaxed text-cream/80"><strong>Pas un tirage aléatoire du logiciel :</strong> vous choisissez trois nombres, donc trois cartes de mon Oracle des Lignes de Temps, composé de 58 cartes. ChronoSphère les relie à votre thème natal et au ciel du moment.</p>
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
           <a href="/chronosphere" onClick={openWith(onOpen)} className="inline-flex min-h-[48px] items-center rounded-full bg-gold px-7 font-georgia text-base font-bold text-deep transition-colors hover:bg-gold/90">
             Entrer dans ChronoSphère →
@@ -51,7 +34,7 @@ function ChronosphereFeature({ onOpen }) {
 
 export default function DiscoverSection({ id = 'decouvrir', onOpenChronosphere }) {
   return (
-    <section id={id} className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-12" aria-label="ChronoSphère 999">
+    <section id={id} className="mx-auto max-w-6xl scroll-mt-28 px-6 pb-16 pt-12" aria-label="ChronoSphère 999">
       <ChronosphereFeature onOpen={onOpenChronosphere} />
     </section>
   )

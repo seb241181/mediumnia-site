@@ -37,7 +37,7 @@
   font: 1rem/1.65 Georgia, serif; text-shadow: none;
 }
 .muse-home .cosmic-library__message p::before { display: none; }
-.muse-home .cosmic-library__message .muse-hero__note { border-left: 2px solid var(--muse-gold); padding-left: 1rem; font-style: italic; }
+.muse-home .cosmic-library__message .muse-hero__note { font-style: italic; }
 .muse-home .cosmic-library__message .muse-hero__reassurance { color: #d3ccba; font-size: .86rem; }
 .muse-home .cosmic-library__portrait {
   grid-column: 2; grid-row: 1 / span 3; align-self: stretch; margin: 0;
@@ -51,16 +51,6 @@
 .muse-home .muse-hero__formation-link { grid-column: 1; width: fit-content; color: #e4c77a; font: .9rem Georgia, serif; text-decoration: underline; text-underline-offset: .3em; }
 .muse-home .cosmic-library__quiz { display: none; }
 
-.muse-intent { background: #fffdf8; border-bottom: 1px solid rgba(201,164,76,.25); }
-.muse-intent__choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; margin-top: 1.8rem; }
-.muse-intent__choices button { min-height: 100px; padding: 1.1rem; border: 1.5px solid #dcd1b9; border-radius: 1rem; background: #fff; color: var(--muse-ink); text-align: left; cursor: pointer; }
-.muse-intent__choices button[aria-pressed="true"] { border-color: #a8731c; background: #fff6de; box-shadow: 0 0 0 2px rgba(201,164,76,.15); }
-.muse-intent__choices strong, .muse-intent__choices span { display: block; }
-.muse-intent__choices strong { margin-bottom: .35rem; font: 600 1.05rem Georgia, serif; }
-.muse-intent__choices span { color: var(--muse-muted); font-size: .9rem; line-height: 1.45; }
-.muse-intent__result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1.5rem; margin-top: 1rem; padding: 1.1rem 1.3rem; border-radius: .9rem; background: #f4ede0; }
-.muse-intent__result p { margin: 0; max-width: 58ch; }
-.muse-intent__result a { color: #70480a; font-weight: 700; }
 
 .muse-presence { background: #f7f4ed; }
 .muse-presence__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 5rem); }
@@ -70,9 +60,6 @@
 .muse-presence__values strong, .muse-presence__values span { display: block; }
 .muse-presence__values strong { color: var(--muse-ink); }
 .muse-presence__values span { margin-top: .3rem; color: var(--muse-muted); font-size: .92rem; line-height: 1.55; }
-.muse-presence__steps { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2.5rem !important; border-top: 1px solid rgba(201,164,76,.35); padding-top: 1.2rem; }
-.muse-presence__steps span { flex: 1 1 210px; color: var(--muse-ink); font-size: .9rem; }
-.muse-presence__steps b { margin-right: .55rem; color: #96620d; font-family: Georgia, serif; }
 .muse-formats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; padding-bottom: 3.5rem; }
 .muse-formats div { padding: 1.1rem; border: 1px solid #e5d9c0; border-radius: .9rem; background: #fff; }
 .muse-formats strong { color: var(--muse-ink); }
@@ -80,14 +67,6 @@
 .muse-home #avis { background: #f7f4ed; max-width: none; padding-inline: max(1.5rem, calc((100% - 1120px)/2)); }
 .muse-home .page-rail { padding: .8rem; border: 1px solid #d5bd85; border-radius: .8rem; background: rgba(250,246,234,.97); box-shadow: 0 8px 24px rgba(23,20,47,.16); }
 
-.muse-creations { background: #fffdf8; }
-.muse-creations__grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; margin-top: 2rem; }
-.muse-creations__grid article { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e5d9c0; border-radius: 1rem; background: #fff; }
-.muse-creations__grid img { width: 100%; height: 190px; object-fit: contain; background: linear-gradient(135deg,#252046,#41395c); }
-.muse-creations__grid article > div:last-child { display: flex; flex: 1; flex-direction: column; padding: 1.3rem; }
-.muse-creations__grid h3 { margin: 0; color: var(--muse-ink); font: 500 1.55rem/1.2 'Bodoni Moda', Georgia, serif; }
-.muse-creations__grid p { flex: 1; margin: .6rem 0 1rem; color: var(--muse-muted); font-size: .94rem; line-height: 1.55; }
-.muse-creations__grid a { color: #81540c; font-weight: 700; font-size: .9rem; }
 .muse-conferences { background: #f7f4ed; }
 .muse-conferences__grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 3rem; align-items: center; }
 .muse-conferences p { color: var(--muse-muted); line-height: 1.7; }
@@ -128,14 +107,13 @@
   .muse-home .cosmic-library__portrait img { min-height: 0; height: 135px; }
   .muse-home .cosmic-library__actions { grid-column: 1; grid-row: 4; justify-content: center; width: 100%; }
   .muse-home .muse-hero__formation-link { grid-column: 1; grid-row: 5; justify-self: center; }
-  .muse-intent__choices, .muse-presence__grid, .muse-creations__grid, .muse-conferences__grid, .muse-lumia__grid { grid-template-columns: 1fr; }
+  .muse-presence__grid, .muse-conferences__grid, .muse-lumia__grid { grid-template-columns: 1fr; }
   .muse-lumia__cards { height: 210px; }
   .muse-lumia__cards img { width: 108px; }
   .muse-lumia__text { text-align: center; }
   .muse-lumia__text p { margin-inline: auto; }
   .muse-lumia__owners { padding-left: 0; padding-top: .9rem; border-left: 0; border-top: 1px solid rgba(201,164,76,.6); }
   .muse-lumia .muse-button { width: 100%; }
-  .muse-intent__choices button { min-height: 0; }
   .muse-formats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .muse-home #avis { padding-inline: 1rem; }
   .muse-mobile-bar { position: fixed; z-index: 45; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .65rem max(1rem,env(safe-area-inset-right)) calc(.65rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left)); border-top: 1px solid #d5bd85; background: rgba(250,246,234,.97); backdrop-filter: blur(12px); }
@@ -177,7 +155,7 @@
     width: 100%; max-width: 560px; justify-self: center;
   }
 }
-@media (min-width: 1041px) and (max-width: 1359px) {
+@media (min-width: 1041px) and (max-width: 1279px) {
   /* Use the existing accessible menu when the full set of links would
      crowd the account button, rather than clipping or hiding that button. */
   #top.muse-home > header.site-nav nav[aria-label="Navigation principale"] { display: none !important; }

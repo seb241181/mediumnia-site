@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import LegalFooter from './LegalFooter'
 import PayPalGuestNotice from './PayPalGuestNotice.jsx'
 import '../styles/formation-page.css'
-import { supabase } from '../lib/supabase.js'
-import { useAuth } from '../lib/useAuth.js'
+import StudentLogin from './StudentLogin.jsx'
+import { forgetClosedSession, useAuth } from '../lib/useAuth.js'
 
 // /formation/parcours : « Mon parcours » — suivre, continuer au mois, tout
-// débloquer ou arrêter. Connexion par lien envoyé par e-mail, comme l'espace élève.
+// débloquer ou arrêter. Même connexion que l'espace élève.
 
 const API = '/api/rdv-config?formationPathAction='
 const money = (cents) => `${(Number(cents || 0) / 100).toFixed(2).replace('.', ',').replace(',00', '')} €`
@@ -44,29 +44,6 @@ function Consent({ id, checked, onChange }) {
         J’ai lu et j’accepte les <a href="/cgv-formation.html" target="_blank" rel="noopener noreferrer" className="text-gold underline">conditions générales de vente</a>. Je demande l’ouverture immédiate de chaque étape payée et reconnais qu’une fois ce contenu numérique fourni, je ne peux plus exercer mon droit de rétractation pour cette étape. Je peux arrêter mon parcours à tout moment ; ce que j’ai débloqué reste à moi.
       </span>
     </label>
-  )
-}
-
-function Login() {
-  const [email, setEmail] = useState('')
-  const [status, setStatus] = useState('')
-  async function submit(event) {
-    event.preventDefault()
-    if (!supabase) { setStatus('Connexion indisponible pour le moment.'); return }
-    setStatus('…')
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: `${window.location.origin}/formation/parcours`, shouldCreateUser: false } })
-    setStatus(error ? 'Aucun parcours trouvé pour cette adresse. Utilisez l’e-mail de votre achat PayPal.' : 'sent')
-  }
-  if (status === 'sent') return <p role="status" className="rounded-2xl border border-gold/30 bg-white/80 p-5 font-georgia text-sm text-deep">Un lien de connexion vient de vous être envoyé à {email}. Ouvrez-le sur cet appareil pour revenir ici.</p>
-  return (
-    <form onSubmit={submit} className="rounded-3xl border border-gold/30 bg-white/80 p-6">
-      <h2 className="font-georgia text-xl text-deep">Connexion</h2>
-      <p className="mt-1 font-georgia text-sm text-mist">Indiquez l’adresse e-mail utilisée pour votre achat : vous recevez un lien de connexion, sans mot de passe.</p>
-      <label htmlFor="parcours-email" className="sr-only">Adresse e-mail</label>
-      <input id="parcours-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Votre e-mail" className="mt-4 w-full rounded-xl border border-gold/30 bg-white px-4 py-3 font-georgia text-sm text-deep" />
-      <button type="submit" className="mt-3 w-full rounded-xl bg-[#1a1535] px-5 py-3 font-georgia text-sm font-bold text-gold">Recevoir mon lien de connexion</button>
-      {status && status !== '…' && <p role="alert" className="mt-3 font-georgia text-xs text-red-700">{status}</p>}
-    </form>
   )
 }
 
@@ -118,7 +95,9 @@ export default function FormationParcoursPage({ onBack, onNavigate }) {
   const refresh = useCallback(async () => {
     if (!token) return
     const { ok, status, data } = await call('status')
-    if (ok) { setState(data); setError('') } else setError(status === 404 ? 'closed' : 'Votre parcours est momentanément indisponible. Réessayez dans quelques minutes.')
+    if (ok) { setState(data); setError('') }
+    else if (status === 401) { setError('expired'); forgetClosedSession() }
+    else setError(status === 404 ? 'closed' : 'Votre parcours est momentanément indisponible. Réessayez dans quelques minutes.')
   }, [token, call])
 
   useEffect(() => { refresh() }, [refresh])
@@ -215,9 +194,10 @@ export default function FormationParcoursPage({ onBack, onNavigate }) {
 
         {notice && <p role="status" className="rounded-2xl border border-gold/35 bg-white/85 p-4 font-georgia text-sm text-deep">{notice}</p>}
 
-        {loading ? <p className="font-georgia text-sm text-mist">Chargement…</p> : !session ? <Login /> : error === 'closed' ? (
+        {loading ? <p className="font-georgia text-sm text-mist">Chargement…</p> : !session ? <StudentLogin returnPath="/formation/parcours" /> : error === 'closed' ? (
           <p className="rounded-2xl border border-gold/30 bg-white/80 p-5 font-georgia text-sm text-deep">Le parcours au mois ouvre très bientôt. Votre accès actuel reste inchangé.</p>
-        ) : error ? <p role="alert" className="font-georgia text-sm text-red-700">{error}</p> : !state ? <p className="font-georgia text-sm text-mist">Chargement de votre parcours…</p> : (
+        ) : error === 'expired' ? <p role="alert" className="font-georgia text-sm text-deep">Votre connexion a été fermée. Rechargez la page, puis reconnectez-vous.</p>
+          : error ? <p role="alert" className="font-georgia text-sm text-red-700">{error}</p> : !state ? <p className="font-georgia text-sm text-mist">Chargement de votre parcours…</p> : (
           <>
             <Progress state={state} />
 

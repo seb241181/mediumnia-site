@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 
+// Une connexion gardée par le navigateur peut avoir été fermée ailleurs : choisir
+// un nouveau mot de passe ferme les autres connexions du compte. On le vérifie une
+// fois par ouverture de page ; si elle est fermée, supabase-js l'oublie et prévient
+// l'application, qui propose de se reconnecter. Une panne réseau ne déconnecte pas.
+let sessionChecked = false
+export function forgetClosedSession() {
+  return supabase ? supabase.auth.getUser().then(() => null, () => null) : Promise.resolve(null)
+}
+
 /**
  * Authentification MediumIA Agents (Supabase email + mot de passe).
  * - restaure la session au chargement (getSession) ;
@@ -23,6 +32,10 @@ export function useAuth() {
       if (!active) return
       setSession(data?.session ?? null)
       setLoading(false)
+      if (data?.session && !sessionChecked) {
+        sessionChecked = true
+        forgetClosedSession()
+      }
     })
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
@@ -45,7 +58,9 @@ export function useAuth() {
 
   const signOut = useCallback(async () => {
     if (!supabase) return { error: null }
-    return supabase.auth.signOut()
+    // Cet appareil et ce site seulement : l'espace élève, qui partage le même
+    // compte, et les autres appareils restent connectés.
+    return supabase.auth.signOut({ scope: 'local' })
   }, [])
 
   // Connexion sans mot de passe : un code (et un lien) envoyé par e-mail.

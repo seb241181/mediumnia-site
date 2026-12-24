@@ -67,7 +67,7 @@ test('corps provisoire : titre de veille, couleur jaune banane, pas de secrets d
   assert.match(body.description, /VIREMENT EN ATTENTE/)
   assert.match(body.description, /Identifiant hold MediumIA/)
   assert.doesNotMatch(body.description, /access_token|password|iban/i)
-  assert.equal(body.location, '1, impasse des Capucines, 59143 Lederzeele')
+  assert.equal(body.location, '1, chemin des Capucines, 59143 Lederzeele')
 })
 
 test('corps définitif : titre service, couleur neutre, montants arrondis', () => {
@@ -80,7 +80,7 @@ test('corps définitif : titre service, couleur neutre, montants arrondis', () =
   assert.equal(body.colorId, null, 'retour à la couleur neutre')
   assert.match(body.description, /Prix total : 80\.00 €/)
   assert.match(body.description, /Arrhes encaissées : 20\.00 €/)
-  assert.equal(body.location, '1, impasse des Capucines, 59143 Lederzeele')
+  assert.equal(body.location, '1, chemin des Capucines, 59143 Lederzeele')
 })
 
 test('création : idempotent — ne recrée rien si le hold a déjà un google_event_id', async () => {
@@ -678,7 +678,7 @@ test('cron : virement confirmé, aucun provisoire chez Google (404) → l\'évé
   assert.equal(synced[0].bookingId, BID)
   assert.equal(synced[0].currentGoogleEventId, null)
   assert.match(synced[0].event.title, /Libération — En présence — Anne Lemarié/)
-  assert.equal(synced[0].event.location, '1, impasse des Capucines, 59143 Lederzeele')
+  assert.equal(synced[0].event.location, '1, chemin des Capucines, 59143 Lederzeele')
   const last = db.updates.filter(([t]) => t === 'rdv_booking_holds').at(-1)[1]
   assert.equal(last.google_sync_status, 'synced', 'plus jamais resélectionné : pas de boucle')
 })

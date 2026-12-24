@@ -57,8 +57,8 @@ const routeSeoHelpers = `const ROUTE_META = {
     description: 'Présentez votre pratique et rejoignez le Réseau MediumIA, pensé pour relier praticiens et personnes en recherche d’accompagnement.',
   },
   conferences: {
-    title: 'Conférence offerte le 22 octobre — Et si la médiumnité devenait accessible ? | MediumIA',
-    description: 'Je vous retrouve en direct jeudi 22 octobre à 19 h sur Zoom pour une conférence MediumIA. Inscription gratuite, carnet de préparation offert et une formation complète à gagner parmi les présents.',
+    title: 'Conférences MediumIA : la prochaine date est à venir',
+    description: 'Les conférences en direct de Sébastien Seguin sur la médiumnité. La prochaine date sera annoncée ici. En attendant, découvrez trois exercices offerts et les vidéos.',
   },
   'cartes-cadeaux': {
     title: 'Cartes cadeaux MediumIA — Offrir une consultation ou ChronoSphère',

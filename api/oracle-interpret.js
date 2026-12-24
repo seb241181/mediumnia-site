@@ -2,6 +2,7 @@
 import { createHash, createHmac } from 'node:crypto'
 import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js'
+import { askOpenAIText } from '../lib/openaiText.js'
 import { handleOracleTimeline } from '../lib/oracleTimeline.js'
 import oracleCards from '../src/data/oracleCards.json' with { type: 'json' }
 
@@ -248,17 +249,12 @@ Puis conclus par :
 "Je suis Lumïa, gardienne du pont entre l'âme et la lumière."`
   let shouldReleaseReservation = true
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }], temperature: 0.85, max_tokens: 1500 }),
-    })
-    if (!response.ok) {
-      console.error('[oracle] OpenAI HTTP', response.status)
+    const answer = await askOpenAIText({ apiKey: process.env.OPENAI_API_KEY, prompt, maxOutputTokens: 2500 })
+    const interpretation = answer.text
+    if (!interpretation) {
+      console.error('[oracle] OpenAI', answer.reason)
       return res.status(502).json({ error: 'Oracle interpretation unavailable' })
     }
-    const data = await response.json()
-    const interpretation = data.choices[0].message.content
     const emailContent = buildOracleEmail(cards, interpretation)
     const emailResult = await sendEmail({
       to: normalizedEmail,

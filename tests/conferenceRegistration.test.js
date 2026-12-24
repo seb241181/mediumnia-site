@@ -20,16 +20,17 @@ test('the registration form only calls state setters that exist', () => {
   assert.match(page, /source: registrationSource\(window\.location\.search\)/)
 })
 
-test('the conference page shares its own visual and event title', async () => {
+test('between two conferences, the page announces no past date and no expired offer', async () => {
   const { buildPages } = await import('../scripts/prerender-route-meta.mjs')
   const shell = '<html><head><title>x</title></head><body></body></html>'
-  const pages = buildPages(shell, { home: { title: 'H', description: 'h' }, conferences: { title: 'Conférence offerte le 22 octobre', description: 'd' } }, [])
+  const pages = buildPages(shell, { home: { title: 'H', description: 'h' }, conferences: { title: 'Conférences MediumIA', description: 'd' } }, [])
   const conf = pages.find((p) => p.file === 'conferences/index.html').html
-  assert.match(conf, /og:image" content="https:\/\/mediumia\.fr\/images\/conference\/conference-22-octobre-partage\.jpg"/)
-  assert.match(conf, /og:image:width" content="1200"/)
-  assert.match(conf, /og:image:height" content="630"/)
-  assert.match(conf, /og:image:alt" content="Conférence offerte MediumIA/)
-  assert.ok(fs.existsSync(new URL('../public/images/conference/conference-22-octobre-partage.jpg', import.meta.url)))
+  assert.doesNotMatch(conf, /conference-22-octobre-partage/)
+  const page = fs.readFileSync(new URL('../src/components/ConferencesPage.jsx', import.meta.url), 'utf8')
+  assert.match(page, /if \(conferenceEnded\) return <BetweenConferences/)
+  const interlude = page.slice(page.indexOf('function BetweenConferences'), page.indexOf('function Step'))
+  assert.doesNotMatch(interlude, /499|Pass participant|tirage/)
+  assert.match(page, /Date\.now\(\) <= PASS_REQUEST_DEADLINE/)
 })
 
 test('draw rules exclude the organizer household and give a reachable contact', () => {

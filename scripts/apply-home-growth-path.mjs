@@ -52,7 +52,6 @@ app = replaceRequired(
   { id: 'consulter', label: 'Consulter' },
   { id: 'avis', label: 'Avis' },
   { id: 'quiz', label: 'Découvrir' },
-  { id: 'creations', label: 'Oracles' },
   { id: 'formation', label: 'Formation' },
   { id: 'decouvrir', label: 'ChronoSphère' },
   { id: 'rencontres', label: 'Rencontres' },

@@ -10,7 +10,7 @@ test('public routes receive dedicated client-side metadata and canonical URLs', 
   assert.match(app, /ChronoSphère 999 — Cycles, lignes de temps & thème astral \| MediumIA/)
   assert.match(app, /mon Oracle des Lignes de Temps, relié à votre thème natal/)
   assert.match(app, /Réseau MediumIA — Trouver un praticien/)
-  assert.match(app, /Conférence offerte le 22 octobre — Et si la médiumnité devenait accessible \? \| MediumIA/)
+  assert.match(app, /Conférences MediumIA : la prochaine date est à venir/)
   assert.match(app, /'chronosphere-max': \{\n    title: 'ChronoSphère MAX — /)
   assert.match(app, /  pro: \{\n    title: 'MediumIA Pro — /)
   assert.match(app, /reseauPractitioners\.find/)

@@ -3,7 +3,8 @@
     "deploymentEnabled": {
       "codex/lumia-renaissance-test": false,
       "codex/rdv-inacheves": false,
-      "codex/monitoring-tools-20261221": false
+      "codex/monitoring-tools-20261221": false,
+      "claude/administration-codes-essai": false
     }
   },
   "rewrites": [

@@ -3,6 +3,7 @@ import ConferenceRegistrationsCard from './ConferenceRegistrationsCard'
 import CommercialPilotage from './CommercialPilotage'
 import ReviewRequestPilotage from './ReviewRequestPilotage'
 import ProMembersAdmin from './ProMembersAdmin'
+import TrialCodesAdmin from './TrialCodesAdmin'
 import { SiteVisitsPilotageCard } from '../SiteVisitsCounter.jsx'
 
 const RANGE_OPTIONS = [7, 30, 90]
@@ -490,6 +491,8 @@ export default function PilotageDashboard({ session, demoMode = false }) {
       <SiteVisitsPilotageCard />
 
       <ProMembersAdmin session={session} demoMode={demoMode} />
+
+      <TrialCodesAdmin session={session} demoMode={demoMode} />
 
       <p className="font-georgia text-[10px] leading-relaxed text-mist/70">
         MediumIA conserve ici uniquement des compteurs agrégés par jour, type d’action et origine. Ce tableau ne permet pas d’identifier ni de suivre un visiteur individuel.

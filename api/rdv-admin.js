@@ -23,6 +23,7 @@ import { handleLumiaBookingCancelApi } from '../lib/lumiaBookingCancelApi.js'
 import { handleEmailQuestionsAdmin } from '../lib/emailQuestions.js'
 import { handleEmailDeliveryAdmin } from '../lib/emailDelivery.js'
 import { VIDEO_CHANNELS, requestCalendarSync, requestLocation } from '../lib/requestCalendarEvent.js'
+import { trialAction, trialOverview } from '../lib/trialAdmin.js'
 import { inviteProMember, isPlatformAdmin as isProPlatformAdmin, listProMembers, revokeProInvitation } from '../lib/proWorkspace.js'
 import { abandonBalanceRestoration, dismissGoogleResync, listBalanceWatch, restoreBalanceBooking, resumeBalanceRestoration, retryGoogleResync, rotateBalanceLink, renewConfirmedBalanceLink, setBalanceDecision } from '../lib/rdvBalanceReviewAdmin.js'
 /**
@@ -1040,6 +1041,16 @@ export default async function handler(req, res) {
     case 'day-payments': {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await getDayPayments({ supabase, userId, practitionerId: req.query.practitioner_id, day: req.query.day })
+      return res.status(result.status).json(result.body)
+    }
+    case 'trial-codes': {
+      // Découverte gratuite de l'Espace Élève : réservé à l'administration.
+      const access = await isProPlatformAdmin(supabase, userId)
+      if (access.error) return res.status(500).json({ error: access.error })
+      if (!access.allowed) return res.status(403).json({ error: 'pilotage_forbidden' })
+      let result = { status: 405, body: { error: 'method_not_allowed' } }
+      if (req.method === 'GET') result = await trialOverview({ db: supabase })
+      else if (req.method === 'POST') result = await trialAction({ db: supabase, input: req.body })
       return res.status(result.status).json(result.body)
     }
     case 'pro-members': {

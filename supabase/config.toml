@@ -4,3 +4,7 @@ verify_jwt = false
 
 [functions.resend-webhook-test]
 verify_jwt = false
+
+# PayPal Sandbox : signature PayPal obligatoire dans le code.
+[functions.oracle-paypal-webhook-test]
+verify_jwt = false

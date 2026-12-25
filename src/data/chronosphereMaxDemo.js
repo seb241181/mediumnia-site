@@ -4,6 +4,8 @@ import { compareChronosphereSnapshots, summarizeChronosphereLine } from '../../l
 
 export const chronosphereMaxDemoProfile = {
   solarSign: 'Scorpion',
+  birthDate: '1986-11-08',
+  birthTime: '09:15',
 }
 
 const baseSections = {

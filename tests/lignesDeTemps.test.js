@@ -57,3 +57,12 @@ test('les planètes du schéma sont à leur place réelle, à deux degrés près
     assert.ok(positions(date).every(({ x, y }) => x >= 0 && x <= 100 && y >= 0 && y <= 100))
   }
 })
+
+test('la démonstration montre les cartes et un ciel qui correspond au profil fictif', async () => {
+  const { chronosphereMaxDemoEntries, chronosphereMaxDemoProfile } = await import('../src/data/chronosphereMaxDemo.js')
+  const { chargerMoteur, instantNaissance, signeSolaire } = await import('../src/lib/cielNatal.js')
+  for (const { snapshot } of chronosphereMaxDemoEntries) assert.equal([snapshot.mainCard, ...snapshot.resonances].filter((item) => carte(item.number)).length, 3)
+  const instant = instantNaissance(chronosphereMaxDemoProfile.birthDate, chronosphereMaxDemoProfile.birthTime)
+  assert.deepEqual(signeSolaire(await chargerMoteur(), instant, true), { signe: chronosphereMaxDemoProfile.solarSign })
+  assert.match(read('src/components/ChronosphereExamplePage.jsx'), /naissance fictive/)
+})

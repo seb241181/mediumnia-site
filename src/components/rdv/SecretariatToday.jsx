@@ -1,4 +1,5 @@
 import FollowupSms from './FollowupSms.jsx'
+import OracleSalesGuard from './OracleSalesGuard.jsx'
 import { useEffect, useState } from 'react'
 
 // Page « Aujourd'hui » du pilotage : la journée, ce qui attend une réponse, la
@@ -147,6 +148,7 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
 
   return (
     <div className="space-y-5" data-secretariat-today="v1">
+      {!demoData && <OracleSalesGuard session={session} />}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-georgia text-2xl font-medium text-deep sm:text-3xl">Bonjour{ownerFirstName ? ` ${ownerFirstName}` : ''}</h2>

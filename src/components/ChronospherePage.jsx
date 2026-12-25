@@ -8,6 +8,12 @@ import {
   resolveChronosphereResumeStatus,
 } from '../../lib/chronosphereResume.js'
 import { getChronosphereReading } from '../../lib/chronosphereReading.js'
+import { leverCards as extractLeverCards, twoPathCards as extractPathCards } from '../../lib/chronosphereBlocks.js'
+import { requestChronosphereReading } from '../lib/chronosphereRequest.js'
+import { clearChronosphereDraft, readChronosphereDraft, writeChronosphereDraft } from '../lib/chronosphereDraft.js'
+import { downloadChronosphereCalendar } from '../lib/chronosphereCalendar.js'
+import ChronosphereSphere from './ChronosphereSphere'
+import ChronosphereRitual from './ChronosphereRitual'
 import GiftChronosphereRedeem from './GiftChronosphereRedeem'
 import PublicPageNav from './PublicPageNav'
 import PayPalGuestNotice from './PayPalGuestNotice.jsx'
@@ -38,6 +44,11 @@ function shortDate(value) {
   const d = parseYmd(value)
   if (!d) return ''
   return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(d)
+}
+
+function fullDate(value) {
+  const d = parseYmd(value)
+  return d ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d) : esc(value)
 }
 
 function dateRange(window) {
@@ -81,46 +92,6 @@ function paragraphs(value) {
     .split(/\n{2,}/)
     .map((part) => part.trim())
     .filter(Boolean)
-}
-
-function stripInlineLabel(value) {
-  return String(value || '')
-    .replace(/^\s*(?:[-•]\s*)?(?:À faire maintenant|A faire maintenant|À préparer|A préparer|À ne pas forcer|A ne pas forcer)\s*[:：\-–—]\s*/i, '')
-    .trim()
-}
-
-function extractLabeledText(content, label) {
-  const labels = [
-    'À faire maintenant',
-    'A faire maintenant',
-    'À préparer',
-    'A préparer',
-    'À ne pas forcer',
-    'A ne pas forcer',
-  ]
-  const escaped = labels.map((item) => item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
-  const pattern = new RegExp(`(?:^|\\n)\\s*(?:[-•]\\s*)?${label}\\s*[:：\\-–—]?\\s*([\\s\\S]*?)(?=\\n\\s*(?:[-•]\\s*)?(?:${escaped})\\s*[:：\\-–—]?|$)`, 'i')
-  return stripInlineLabel(String(content || '').match(pattern)?.[1] || '')
-}
-
-function extractLeverCards(content) {
-  const fallback = paragraphs(content)
-  return [
-    { label: 'Maintenant', text: extractLabeledText(content, '(?:À faire maintenant|A faire maintenant)') || stripInlineLabel(fallback[0]) },
-    { label: 'À préparer', text: extractLabeledText(content, '(?:À préparer|A préparer)') || stripInlineLabel(fallback[1]) },
-    { label: 'À ne pas forcer', text: extractLabeledText(content, '(?:À ne pas forcer|A ne pas forcer)') || stripInlineLabel(fallback[2]) },
-  ].filter((item) => item.text)
-}
-
-function extractPathCards(value) {
-  const content = String(value || '')
-  const current = content.match(/Si (?:vous|tu) maintenez? la dynamique actuelle[\s.:–—-]*([\s\S]*?)(?=Si (?:vous|tu) modifiez?|$)/i)?.[1]
-  const changed = content.match(/Si (?:vous|tu) modifiez? (?:cet élément|l'élément clé|l’élément clé)[\s.:–—-]*([\s\S]*)/i)?.[1]
-  const fallback = paragraphs(content)
-  return [
-    { label: 'Dynamique actuelle', title: 'Si vous maintenez la dynamique actuelle', text: stripInlineLabel(current || fallback[0]) },
-    { label: 'Élément clé modifié', title: 'Si vous modifiez l’élément clé', text: stripInlineLabel(changed || fallback[1]) },
-  ].filter((item) => item.text)
 }
 
 function aspectLine(aspect) {
@@ -333,15 +304,18 @@ function OracleInvite({ onOpenOracle }) {
 }
 
 export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onOpenFormation, onOpenReseau }) {
-  const [fullName, setFullName] = useState('')
-  const [birthDate, setBirthDate] = useState('')
-  const [birthTime, setBirthTime] = useState('')
-  const [birthPlace, setBirthPlace] = useState('')
-  const [deliveryEmail, setDeliveryEmail] = useState('')
-  const [theme, setTheme] = useState('amour')
-  const [customTheme, setCustomTheme] = useState('')
-  const [numbers, setNumbers] = useState(['', '', ''])
+  const [draft] = useState(readChronosphereDraft)
+  const [fullName, setFullName] = useState(draft.fullName || '')
+  const [birthDate, setBirthDate] = useState(draft.birthDate || '')
+  const [birthTime, setBirthTime] = useState(draft.birthTime || '')
+  const [birthTimeUnknown, setBirthTimeUnknown] = useState(draft.birthTimeUnknown || false)
+  const [birthPlace, setBirthPlace] = useState(draft.birthPlace || '')
+  const [deliveryEmail, setDeliveryEmail] = useState(draft.deliveryEmail || '')
+  const [theme, setTheme] = useState(THEMES.some((item) => item.value === draft.theme) ? draft.theme : 'amour')
+  const [customTheme, setCustomTheme] = useState(draft.customTheme || '')
+  const [numbers, setNumbers] = useState(draft.numbers || ['', '', ''])
   const [loading, setLoading] = useState(false)
+  const [reading, setReading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const resultsRef = useRef(null)
@@ -389,6 +363,13 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   const resumeValidatedTokenRef = useRef(null)
   const offersRef = useRef(null)
   const launchRef = useRef(null)
+
+  useEffect(() => { trackMediumiaMetric('chronosphere_view', 'chronosphere') }, [])
+
+  useEffect(() => {
+    if (result) { clearChronosphereDraft(); return }
+    writeChronosphereDraft({ fullName, birthDate, birthTime, birthTimeUnknown, birthPlace, deliveryEmail, theme, customTheme, numbers })
+  }, [result, fullName, birthDate, birthTime, birthTimeUnknown, birthPlace, deliveryEmail, theme, customTheme, numbers])
 
   useEffect(() => {
     if (showPayment) trackMediumiaMetric('chronosphere_payment_opened', 'chronosphere')
@@ -501,7 +482,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   function validateForm() {
     if (!fullName.trim() || fullName.trim().length < 2) return 'Indiquez votre prénom et votre nom.'
     if (!birthDate) return 'Indiquez votre date de naissance.'
-    if (!birthTime) return 'Indiquez votre heure exacte de naissance.'
+    if (!birthTime && !birthTimeUnknown) return 'Indiquez votre heure exacte de naissance, ou cochez « Je ne connais pas mon heure ».'
     if (!birthPlace.trim() || birthPlace.trim().length < 2) return 'Indiquez votre lieu de naissance (ville et pays).'
     const normalizedEmail = deliveryEmail.trim().toLowerCase()
     if (!normalizedEmail || normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -542,7 +523,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
       profile: {
         fullName: fullName.trim(),
         birthDate,
-        birthTime,
+        ...(birthTimeUnknown ? { birthTimeUnknown: true } : { birthTime }),
         birthPlace: birthPlace.trim(),
       },
     }
@@ -554,14 +535,10 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
     if (err) { setError(err); return }
 
     setLoading(true)
+    setReading(true)
     try {
-      const response = await fetch('/api/oracle-interpret?mode=chronosphere', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload(token, legacy)),
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) {
+      const { ok, data } = await requestChronosphereReading(buildPayload(token, legacy))
+      if (!ok) {
         if (data.error === 'draw_token_payment_pending') {
           setDrawToken(null)
           drawTokenRef.current = null
@@ -569,6 +546,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
         }
         throw new Error(data.message || data.error || 'Le moteur est momentanément indisponible.')
       }
+      if (!result) trackMediumiaMetric('chronosphere_reading_shown', 'chronosphere')
       setResult(data)
       setResultToken({ token, legacy })
       if (Number.isInteger(data.creditsRemaining)) {
@@ -595,6 +573,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
     } catch (err) {
       setError(userErrorMessage(err, 'La lecture n’a pas pu être générée. Réessayez dans quelques instants.'))
     } finally {
+      setReading(false)
       setLoading(false)
     }
   }
@@ -624,6 +603,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
             const token = product === 'single' ? data.drawToken : data.packToken
             if (!res.ok || !data.id || data.product !== product || !token) throw new Error(data.error || 'paypal_create_order_failed')
             storePendingPayment(data.id, product, token)
+            trackMediumiaMetric('chronosphere_order_created', 'chronosphere')
             return data.id
           },
           onApprove: async (data) => {
@@ -691,6 +671,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
     const err = validateForm()
     if (err) { setError(err); return }
     if (!selectedProduct) { setError('Choisissez le tirage unique ou le pack de 3 tirages.'); return }
+    trackMediumiaMetric('chronosphere_form_ready', 'chronosphere')
     setShowPayment(true)
   }
 
@@ -704,7 +685,19 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
     await launchInterpretation(token, Boolean(legacyDrawToken))
   }
 
-  async function handleVerifyPayment() {
+  // Retour sur la page après PayPal (onglet rechargé sur téléphone) : une commande
+  // approuvée est vérifiée une seule fois, sans clic, comme sur ChronoSphère MAX.
+  // Une commande jamais approuvée est refusée par PayPal : rien n'est débité et
+  // le bouton « Vérifier mon paiement » reste affiché.
+  const resumePendingRef = useRef(Boolean(pendingPayment || legacyPendingPayment) && !drawToken)
+  const verifyRef = useRef(null)
+  useEffect(() => {
+    if (!resumePendingRef.current) return
+    resumePendingRef.current = false
+    verifyRef.current?.({ silent: true })
+  }, [])
+
+  async function handleVerifyPayment({ silent = false } = {}) {
     const currentPending = pendingPayment || legacyPendingPayment
     if (!currentPending) return
     setError('')
@@ -718,6 +711,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
+        if (silent) { setPaymentMessage(''); return }
         const code = data.error || 'capture_failed'
         const neverPaid = ['paypal_capture_failed', 'paypal_payment_invalid', 'paypal_consent_mismatch', 'paypal_amount_mismatch', 'draw_not_found', 'pack_not_found']
         if (neverPaid.includes(code)) {
@@ -744,12 +738,15 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
       setPaymentMessage('')
       if (token && launchRef.current) launchRef.current(token, usesDrawToken)
     } catch (err) {
+      if (silent) { setPaymentMessage(''); return }
       setError(userErrorMessage(err, 'La vérification du paiement n’a pas abouti. Réessayez dans quelques instants.'))
       setPaymentMessage('')
     } finally {
       setLoading(false)
     }
   }
+
+  verifyRef.current = handleVerifyPayment
 
   // Carte cadeau : le pack offert remplace le paiement, puis le premier tirage part.
   function handleGiftRedeemed(data) {
@@ -820,11 +817,16 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   function chooseOffer(product) {
     if (!offersVisible || !paypalConfig?.products?.[product]) return
     setSelectedProduct(product)
+    trackMediumiaMetric('chronosphere_offer_chosen', 'chronosphere')
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     document.getElementById('chronosphere-start')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
   }
   function choosePack() {
     chooseOffer('pack3')
+  }
+  const usedLabel = creditState?.creditsTotal === 1 ? 'Votre tirage offert a été utilisé.' : 'Vos 3 tirages ont été utilisés.'
+  function handleAddCalendar() {
+    if (downloadChronosphereCalendar(result?.sky?.timing)) trackMediumiaMetric('chronosphere_calendar_added', 'chronosphere')
   }
   const creditsLabel = creditState?.creditsRemaining === 1 ? '1 tirage disponible' : `${creditState?.creditsRemaining || 0} tirages disponibles`
 
@@ -931,7 +933,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
             </summary>
             <div className="space-y-3 border-t border-gold/20 px-5 py-5 font-georgia text-sm leading-relaxed text-deep/80">
               <p><strong className="text-deep">Les cartes :</strong> Mon Oracle des Lignes de Temps contient 58 cartes déjà créées. Vos trois nombres entre 1 et 58 désignent directement ces cartes ; l'IA ne les choisit pas.</p>
-              <p><strong className="text-deep">Les calculs :</strong> votre date, votre heure exacte et votre lieu de naissance servent au thème natal ; le ciel du moment permet d'examiner des fenêtres temporelles.</p>
+              <p><strong className="text-deep">Les calculs :</strong> votre date, votre heure et votre lieu de naissance servent au thème natal ; le ciel du moment permet d'examiner des fenêtres temporelles.</p>
               <p><strong className="text-deep">La lecture :</strong> L’IA intervient ensuite pour relier vos cartes, les calculs astrologiques et votre question. Elle ne choisit ni n’invente les cartes et ne prédit pas un avenir certain.</p>
             </div>
           </details>
@@ -965,7 +967,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               Empreinte de naissance
             </p>
             <p className="mb-5 font-georgia text-xs leading-relaxed text-mist">
-              Date, heure et lieu exacts permettent de calculer votre ciel de naissance : Ascendant, Milieu du Ciel, maisons et fenêtres temporelles. Rien n’est estimé : aucune heure approximative n’est inventée.
+              Date, heure et lieu exacts permettent de calculer votre ciel de naissance : Ascendant, Milieu du Ciel, maisons et fenêtres temporelles. Sans heure, ces points sont laissés de côté : aucune heure approximative n’est inventée.
             </p>
 
             <div className="mb-6 grid gap-x-4 gap-y-4 md:grid-cols-2">
@@ -1006,15 +1008,27 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 <input
                   id="chrono-btime"
                   type="time"
-                  required
-                  value={birthTime}
+                  required={!birthTimeUnknown}
+                  value={birthTimeUnknown ? '' : birthTime}
                   onChange={(e) => setBirthTime(e.target.value)}
-                  disabled={loading}
+                  disabled={loading || birthTimeUnknown}
                   className="w-full rounded-xl border-2 border-gold/25 bg-white px-4 py-3.5 font-georgia text-base text-deep outline-none focus:border-gold/60 disabled:opacity-60"
                 />
                 <p className="mt-1.5 font-georgia text-xs leading-relaxed text-mist">
-                  Indispensable pour calculer l’Ascendant, le Milieu du Ciel et les maisons. Si vous ne la connaissez pas, vérifiez votre acte de naissance avant de lancer le tirage.
+                  {birthTimeUnknown
+                    ? 'Votre lecture s’appuiera sur les planètes de votre jour de naissance, sans Ascendant, Milieu du Ciel ni maisons.'
+                    : 'Elle permet de calculer l’Ascendant, le Milieu du Ciel et les maisons. En cas de doute, vérifiez votre acte de naissance.'}
                 </p>
+                <label className="mt-2 flex min-h-[44px] cursor-pointer items-center gap-3 font-georgia text-sm text-deep">
+                  <input
+                    type="checkbox"
+                    checked={birthTimeUnknown}
+                    onChange={(e) => setBirthTimeUnknown(e.target.checked)}
+                    disabled={loading}
+                    className="h-5 w-5 shrink-0 accent-gold"
+                  />
+                  Je ne connais pas mon heure
+                </label>
               </div>
               <div className="md:col-span-2">
                 <label htmlFor="chrono-bplace" className="mb-2 block font-georgia text-xs uppercase tracking-[0.12em] text-mist">
@@ -1085,9 +1099,11 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 Choisissez spontanément <strong className="text-deep">trois nombres différents entre 1 et 58</strong>. Le site ne tire rien au hasard à votre place : chaque nombre correspond à une carte existante de mon Oracle des Lignes de Temps. Le premier désigne la carte principale ; les deux suivants ses résonances. Il n’y a pas de bon ou de mauvais choix.
               </p>
             </div>
+            <ChronosphereSphere numbers={numbers} onChange={setNumbers} disabled={loading} />
+            <p className="mb-2 text-center font-georgia text-xs text-mist">Vous avez déjà vos nombres ? Écrivez-les ici.</p>
             <div className="mb-7 grid grid-cols-3 gap-3 md:gap-5">
               {['Carte principale', 'Résonance I', 'Résonance II'].map((label, index) => (
-                <label key={label} className="block">
+                <label key={label} className="flex flex-col justify-end">
                   <span className="mb-2 block text-center font-georgia text-[10px] uppercase tracking-[0.12em] text-mist">
                     {label}
                   </span>
@@ -1224,7 +1240,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
             {!result && (pendingPayment || legacyPendingPayment) && !hasToken && (
               <button
                 type="button"
-                onClick={handleVerifyPayment}
+                onClick={() => handleVerifyPayment()}
                 disabled={loading}
                 className="w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90 disabled:opacity-50"
               >
@@ -1247,6 +1263,8 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               <p className="mt-4 text-center font-georgia text-sm text-red-600">{error}</p>
             )}
           </form>
+
+          {reading && !result && <ChronosphereRitual numbers={numbers} />}
 
           {/* Payment section — appears below form after local validation */}
           {showPayment && !hasToken && !result && (
@@ -1344,16 +1362,20 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
 
           {/* Results */}
           {result && parts && (
-            <div ref={resultsRef} className="mt-10 space-y-5">
+            <div ref={resultsRef} className="chrono-print mt-10 scroll-mt-24 space-y-5">
+              <header className="chrono-print-only">
+                <p className="font-georgia text-2xl text-deep">ChronoSphère 999</p>
+                <p className="mt-1 font-georgia text-sm text-mist">Lecture de {esc(result.profile?.fullName)} · {fullDate(result.createdAt)}</p>
+              </header>
 
               {creditState && (
-                <div className="rounded-xl border border-gold/35 bg-gold/[.08] px-4 py-3 text-center font-georgia text-sm text-deep">
-                  {creditState.creditsRemaining > 0 ? creditsLabel : 'Vos 3 tirages ont été utilisés.'}
+                <div className="chrono-no-print rounded-xl border border-gold/35 bg-gold/[.08] px-4 py-3 text-center font-georgia text-sm text-deep">
+                  {creditState.creditsRemaining > 0 ? creditsLabel : usedLabel}
                 </div>
               )}
 
               {result.delivery?.email === 'sent' && (
-                <p className="rounded-xl border border-gold/35 bg-gold/[.08] px-4 py-3 text-center font-georgia text-sm text-deep">
+                <p className="chrono-no-print rounded-xl border border-gold/35 bg-gold/[.08] px-4 py-3 text-center font-georgia text-sm text-deep">
                   Une copie de votre ligne de temps vient de vous être envoyée par e-mail.
                 </p>
               )}
@@ -1373,22 +1395,34 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               )}
 
               {creditState?.creditsRemaining > 0 && (
-                <button type="button" onClick={handleNewDraw} className="w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">
+                <button type="button" onClick={handleNewDraw} className="chrono-no-print w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">
                   Faire un nouveau tirage →
                 </button>
               )}
 
               {creditState === null && resultToken?.legacy && (
-                <button type="button" onClick={handleChooseNewOffer} className="w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">
+                <button type="button" onClick={handleChooseNewOffer} className="chrono-no-print w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">
                   Choisir un nouveau tirage →
                 </button>
               )}
 
               {creditState?.creditsRemaining === 0 && (
-                <button type="button" onClick={() => { setResult(null); setShowPayment(false); setError('') }} className="w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">
+                <button type="button" onClick={() => { setResult(null); setShowPayment(false); setError('') }} className="chrono-no-print w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">
                   Obtenir 3 nouveaux tirages — {formattedPrice || '9,90 € TTC'}
                 </button>
               )}
+
+              {/* Garder sa lecture : agenda et PDF, préparés dans le navigateur */}
+              <div className="chrono-no-print grid gap-3 sm:grid-cols-2">
+                {result.sky?.timing?.primary && (
+                  <button type="button" onClick={handleAddCalendar} className="min-h-[52px] rounded-xl border-2 border-gold/45 bg-white/80 px-4 py-3 font-georgia text-sm font-bold text-deep transition-colors hover:border-gold">
+                    Mettre mes périodes dans mon agenda
+                  </button>
+                )}
+                <button type="button" onClick={() => window.print()} className="min-h-[52px] rounded-xl border-2 border-gold/45 bg-white/80 px-4 py-3 font-georgia text-sm font-bold text-deep transition-colors hover:border-gold">
+                  Enregistrer ma lecture en PDF
+                </button>
+              </div>
 
               {/* Summary */}
               {(parts.summary30s || parts.direction) && (
@@ -1410,34 +1444,16 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 </div>
               )}
 
-              {/* Calculation identity */}
-              <ResultSection eyebrow="03 · Identité du calcul" title="Le socle utilisé pour cette lecture">
-                <div className="grid gap-3 font-georgia text-sm leading-relaxed text-deep/75 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
-                    <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Profil</span>
-                    <strong className="mt-1 block text-deep">{esc(result.profile.fullName)}</strong>
-                    <span>Naissance {esc(result.profile.birthDate)} à {esc(result.profile.birthTime)}</span>
-                    <span className="block">{esc(result.sky.resolvedBirthPlace)}</span>
-                  </div>
-                  <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
-                    <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Calcul</span>
-                    <strong className="mt-1 block text-deep">Ascendant {esc(result.sky.ascendant)}</strong>
-                    <span>MC {esc(result.sky.mc)} · maisons {esc(result.sky.houseSystem)}</span>
-                    <span className="mt-2 block text-xs text-mist">Données calculées, interprétation symbolique.</span>
-                  </div>
-                </div>
-              </ResultSection>
-
               {readingSections.length > 0 ? (
                 <div className="space-y-5">
                   {sectionsById.current_picture && (
-                    <ResultSection eyebrow="04 · Photographie de l’instant" title={sectionsById.current_picture.title}>
+                    <ResultSection eyebrow="Photographie de l’instant" title={sectionsById.current_picture.title}>
                       <TextBlock content={sectionsById.current_picture.content} />
                     </ResultSection>
                   )}
 
                   {parts.closure && (
-                    <ResultSection eyebrow="05 · Passage" title="Ce qui doit se terminer avant la suite">
+                    <ResultSection eyebrow="Passage" title="Ce qui doit se terminer avant la suite">
                       <div className="grid gap-3 md:grid-cols-3">
                         {parts.closure.stillOpen && (
                           <div className="rounded-2xl border border-gold/25 bg-white/70 p-4">
@@ -1461,7 +1477,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     </ResultSection>
                   )}
 
-                  <ResultSection eyebrow="06 · Oracle des Lignes de Temps" title="Vos trois cartes et leur synthèse" highlight>
+                  <ResultSection eyebrow="Oracle des Lignes de Temps" title="Vos trois cartes et leur synthèse" highlight>
                     <p className="mb-5 font-georgia text-xs leading-relaxed text-mist">
                       Ces cartes proviennent de mon Oracle des Lignes de Temps. Elles correspondent aux trois nombres que vous avez choisis au début du tirage.
                     </p>
@@ -1482,7 +1498,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     <div className="mt-5 grid gap-4">
                       {frequencySections.map((section) => (
                         <div key={section.id} className="rounded-2xl bg-white/70 p-4">
-                          <p className="font-georgia text-[11px] uppercase tracking-[0.14em] text-gold">{String(section.number).padStart(2, '0')} · {section.title}</p>
+                          <p className="font-georgia text-[11px] uppercase tracking-[0.14em] text-gold">{section.title}</p>
                           <div className="mt-2">
                             <TextBlock content={section.content} />
                           </div>
@@ -1492,13 +1508,13 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                   </ResultSection>
 
                   {sectionsById.birth_sky_context && (
-                    <ResultSection eyebrow="07 · Ciel utile du moment" title={sectionsById.birth_sky_context.title}>
+                    <ResultSection eyebrow="Ciel utile du moment" title={sectionsById.birth_sky_context.title}>
                       <TextBlock content={sectionsById.birth_sky_context.content} />
                     </ResultSection>
                   )}
 
                   {whyNowItems.length > 0 && (
-                    <ResultSection eyebrow="08 · Pourquoi maintenant ?" title="Les appuis calculés de cette période">
+                    <ResultSection eyebrow="Pourquoi maintenant ?" title="Les appuis calculés de cette période">
                       <div className="space-y-3">
                         {whyNowItems.map((item, index) => (
                           <div key={index} className="rounded-2xl border border-gold/25 bg-white/70 p-4">
@@ -1513,7 +1529,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                   )}
 
                   {sectionsById.timeline && (
-                    <ResultSection eyebrow="09 · Ligne de temps" title={sectionsById.timeline.title}>
+                    <ResultSection eyebrow="Ligne de temps" title={sectionsById.timeline.title}>
                       <TextBlock content={sectionsById.timeline.content} />
                       <div className="mt-5">
                         <TimelineFrise timing={result.sky?.timing} />
@@ -1522,7 +1538,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                   )}
 
                   {sectionsById.two_possible_paths && (
-                    <ResultSection eyebrow="10 · Deux chemins" title={sectionsById.two_possible_paths.title}>
+                    <ResultSection eyebrow="Deux chemins" title={sectionsById.two_possible_paths.title}>
                       <div className="grid gap-3 md:grid-cols-2">
                         {pathCards.map((path) => (
                           <div key={path.label} className="rounded-2xl border border-gold/25 bg-white/70 p-5">
@@ -1537,7 +1553,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                   )}
 
                   {sectionsById.concrete_levers && (
-                    <ResultSection eyebrow="11 · Trois leviers" title={sectionsById.concrete_levers.title} highlight>
+                    <ResultSection eyebrow="Trois leviers" title={sectionsById.concrete_levers.title} highlight>
                       <div className="grid gap-3 md:grid-cols-3">
                         {leverCards.map((lever) => (
                           <div key={lever.label} className="rounded-2xl bg-white p-4 shadow-sm">
@@ -1551,7 +1567,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                   )}
 
                   {sectionsById.mirror_question && (
-                    <ResultSection eyebrow="12 · Question miroir" title={sectionsById.mirror_question.title}>
+                    <ResultSection eyebrow="Question miroir" title={sectionsById.mirror_question.title}>
                       <p className="font-bodoni text-2xl italic leading-relaxed text-deep md:text-3xl">
                         {sectionsById.mirror_question.content}
                       </p>
@@ -1579,13 +1595,40 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 </p>
               </article>
 
-              <EcosystemNextSteps
-                context="chronosphere"
-                onOpenOracle={onOpenOracle}
-                onOpenReseau={onOpenReseau}
-                onOpenFormation={onOpenFormation}
-                className="mt-8"
-              />
+
+              {/* Calculation identity */}
+              <ResultSection eyebrow="Identité du calcul" title="Le socle utilisé pour cette lecture">
+                <div className="grid gap-3 font-georgia text-sm leading-relaxed text-deep/75 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
+                    <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Profil</span>
+                    <strong className="mt-1 block text-deep">{esc(result.profile.fullName)}</strong>
+                    <span>Naissance le {fullDate(result.profile.birthDate)}{result.profile.birthTime ? ` à ${result.profile.birthTime}` : ', heure inconnue'}</span>
+                    <span className="block">{esc(result.sky.resolvedBirthPlace)}</span>
+                  </div>
+                  <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
+                    <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Calcul</span>
+                    {result.sky.ascendant ? (
+                      <>
+                        <strong className="mt-1 block text-deep">Ascendant {esc(result.sky.ascendant)}</strong>
+                        <span>Milieu du Ciel {esc(result.sky.mc)}</span>
+                      </>
+                    ) : (
+                      <strong className="mt-1 block text-deep">Planètes du jour de naissance, sans Ascendant ni maisons</strong>
+                    )}
+                    <span className="mt-2 block text-xs text-mist">Données calculées, interprétation symbolique.</span>
+                  </div>
+                </div>
+              </ResultSection>
+
+              <div className="chrono-no-print">
+                <EcosystemNextSteps
+                  context="chronosphere"
+                  onOpenOracle={onOpenOracle}
+                  onOpenReseau={onOpenReseau}
+                  onOpenFormation={onOpenFormation}
+                  className="mt-8"
+                />
+              </div>
 
             </div>
           )}

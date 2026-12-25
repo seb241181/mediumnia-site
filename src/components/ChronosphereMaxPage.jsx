@@ -7,6 +7,10 @@ import { summarizeChronosphereLine } from '../../lib/chronosphereMaxCompare.js'
 import { getChronosphereReading } from '../../lib/chronosphereReading.js'
 import { useAuth } from '../lib/useAuth.js'
 import PublicPageNav from './PublicPageNav'
+import ChronosphereSphere from './ChronosphereSphere'
+import ChronosphereRitual from './ChronosphereRitual'
+import { requestChronosphereReading } from '../lib/chronosphereRequest.js'
+import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 import { userErrorMessage } from '../lib/userErrorMessage.js'
 
 function formatDate(value) {
@@ -456,6 +460,8 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
 
   const hasMaxAccess = Boolean(packToken || creditState?.product === 'max3')
 
+  useEffect(() => { trackMediumiaMetric('chronosphere_max_view', 'chronosphere') }, [])
+
   useEffect(() => {
     fetch('/api/rdv-config?chronospherePayPalAction=config')
       .then(async (res) => {
@@ -576,6 +582,7 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
     } catch {}
     pendingPaymentRef.current = null
     setPendingPayment(null)
+    trackMediumiaMetric('chronosphere_max_purchase_completed', 'chronosphere')
     setPackToken(token)
     setCreditState({ product: 'max3', creditsRemaining: data.creditsRemaining, creditsTotal: data.creditsTotal, status: data.packStatus || 'active', resumeMode: 'token' })
     await refreshMaxStatus(token)
@@ -642,6 +649,7 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
             resumedOrderRef.current = data.id
             setPendingPayment(pending)
             try { localStorage.setItem(maxPendingKey(userId), JSON.stringify(pending)) } catch {}
+            trackMediumiaMetric('chronosphere_max_order_created', 'chronosphere')
             return data.id
           },
           onApprove: async (data) => {
@@ -689,10 +697,7 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
     setPendingReadNonce(nonce)
     setDrawBusy(true)
     try {
-      const res = await fetch('/api/oracle-interpret?mode=chronosphere', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({
+      const { ok, data } = await requestChronosphereReading({
           numbers,
           theme: form.theme,
           profile: {
@@ -706,10 +711,8 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
           maxTimelineId: liveTimeline?.id || '',
           maxTimelineTitle: liveTimeline?.title || form.timelineTitle.trim(),
           maxReadNonce: nonce,
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.message || data.error || 'max_read_failed')
+        }, { headers: { Authorization: `Bearer ${session.access_token}` } })
+      if (!ok) throw new Error(data.message || data.error || 'max_read_failed')
       setLastResult(data)
       setPendingReadNonce('')
       setForm((current) => ({ ...current, number1: '', number2: '', number3: '' }))
@@ -890,6 +893,11 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
 
               <div>
                 <p className="font-georgia text-xs font-semibold text-deep">Vos 3 nombres · de 1 à 58</p>
+                <ChronosphereSphere
+                  numbers={[form.number1, form.number2, form.number3].map(String)}
+                  onChange={([number1, number2, number3]) => setForm((current) => ({ ...current, number1, number2, number3 }))}
+                  disabled={drawBusy}
+                />
                 <div className="mt-2 grid grid-cols-3 gap-3">
                   {['number1', 'number2', 'number3'].map((key, index) => (
                     <input key={key} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} inputMode="numeric" min="1" max="58" type="number" placeholder={String(index + 1)} onWheel={(e) => e.currentTarget.blur()} className="rounded-xl border border-gold/30 bg-cream px-4 py-3 text-center font-georgia text-lg outline-none focus:border-gold" />
@@ -902,6 +910,7 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
                 {drawBusy ? 'ChronoSphère ouvre la Ligne de Temps…' : liveTimeline ? 'Générer la prochaine lecture MAX' : 'Ouvrir ma Ligne de Temps'}
               </button>
             </form>
+            {drawBusy && <ChronosphereRitual numbers={[form.number1, form.number2, form.number3].map(String)} />}
           </section>
         )}
 

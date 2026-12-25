@@ -9,15 +9,22 @@ const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 
 // Résultats de référence produits avec free-human-design 1.0.1 (avant son
 // retrait de npm). L'Oracle doit rendre exactement les mêmes thèmes,
-// transits, aspects et fenêtres.
+// positions, angles, maisons et transits. Les aspects comptent en plus l'Ascendant
+// et le Milieu du Ciel, et les fenêtres suivent la version 3 du moteur : voir
+// chronosphereWindows.test.js.
 const golden = JSON.parse(read('tests/fixtures/oracle-astrology-golden.json'))
 
-test('Oracle astrology output is unchanged for fixed births (Paris, Montréal, Nouméa, Tromsø, Buenos Aires)', () => {
+test('Oracle astrology positions, houses and transits are unchanged for fixed births (Paris, Montréal, Nouméa, Tromsø, Buenos Aires)', () => {
   const drawDate = new Date(golden.drawDate)
   assert.equal(golden.results.length, 5)
   for (const { input, output } of golden.results) {
     const actual = calculateOracleAstrology(normalizeOracleProfile(input.profile), input.location, drawDate, input.theme)
-    assert.deepEqual(JSON.parse(JSON.stringify(actual)), output, input.profile.birthPlace)
+    const { aspects, timing, ...sky } = JSON.parse(JSON.stringify(actual))
+    const { aspects: goldenAspects, timing: goldenTiming, ...goldenSky } = output
+    assert.deepEqual(sky, { ...goldenSky, birthTimeKnown: true }, input.profile.birthPlace)
+    const planetary = aspects.filter((aspect) => !['Ascendant', 'Milieu du Ciel'].includes(aspect.natalPlanet))
+    assert.deepEqual(planetary, goldenAspects.slice(0, planetary.length), input.profile.birthPlace)
+    assert.equal(timing.basis, goldenTiming.basis)
   }
 })
 

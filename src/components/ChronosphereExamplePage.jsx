@@ -27,12 +27,21 @@ const DEMO_CARDS = [
   },
 ]
 
+// Les dates de l'exemple suivent le jour de la visite : elles ne sont jamais passées.
+function exampleRange(from, to, now = new Date()) {
+  const day = (offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
+  const label = (date, options) => new Intl.DateTimeFormat('fr-FR', options).format(date)
+  const [start, end] = [day(from), day(to)]
+  const full = { day: 'numeric', month: 'long' }
+  return `${label(start, start.getMonth() === end.getMonth() ? { day: 'numeric' } : full)} → ${label(end, full)}`
+}
+
 const TIMELINE = [
   { label: 'Maintenant', date: 'Aujourd’hui', note: 'Observer ce qui insiste sans forcer une réponse.' },
-  { label: 'Préparation', date: '8 → 18 octobre', note: 'Clarifier, structurer, préparer une demande ou une décision.' },
-  { label: 'Fenêtre secondaire', date: '24 → 31 octobre', note: 'Tester, échanger, présenter une première version.' },
-  { label: 'Fenêtre prioritaire', date: '7 → 17 novembre', note: 'Période la plus fluide de l’exemple pour avancer concrètement.' },
-  { label: 'Vigilance', date: '21 → 26 novembre', note: 'Éviter les décisions prises uniquement sous pression.' },
+  { label: 'Préparation', date: exampleRange(8, 18), note: 'Clarifier, structurer, préparer une demande ou une décision.' },
+  { label: 'Fenêtre secondaire', date: exampleRange(24, 31), note: 'Tester, échanger, présenter une première version.' },
+  { label: 'Fenêtre prioritaire', date: exampleRange(38, 48), note: 'Période la plus fluide de l’exemple pour avancer concrètement.' },
+  { label: 'Vigilance', date: exampleRange(52, 57), note: 'Éviter les décisions prises uniquement sous pression.' },
 ]
 
 function Section({ eyebrow, title, children, dark = false }) {
@@ -49,6 +58,11 @@ function Section({ eyebrow, title, children, dark = false }) {
 
 export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, onNavigate }) {
   useEffect(() => { trackMediumiaMetric('chronosphere_example_view', 'chronosphere-example') }, [])
+
+  function startDraw() {
+    trackMediumiaMetric('chronosphere_example_cta', 'chronosphere-example:chronosphere')
+    onOpenChronosphere()
+  }
 
   return (
     <div className="cosmic-page cosmic-page--chronosphere min-h-screen bg-cream text-deep">
@@ -82,6 +96,11 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
               La dynamique est <strong className="text-deep">favorable mais en construction</strong>. Le mouvement devient plus porteur lorsque tu cesses d’attendre un signe supplémentaire et que tu transformes ton intuition en une action vérifiable.
             </p>
           </article>
+
+          <div className="py-2 text-center">
+            <button type="button" onClick={startDraw} className="min-h-[52px] w-full rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90 sm:w-auto">Choisir mes trois nombres →</button>
+            <p className="mt-3 font-georgia text-sm text-mist">Un tirage complet pour 5 €. La suite de l’exemple continue ci-dessous.</p>
+          </div>
 
           <Section eyebrow="01" title="La photographie de l’instant">
             <p>
@@ -207,7 +226,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
               L’exemple montre la structure. Votre vrai tirage utilise vos données de naissance, les trois fréquences choisies et votre thème pour produire une lecture différente.
             </p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              <button onClick={() => { trackMediumiaMetric('chronosphere_example_cta', 'chronosphere-example:chronosphere'); onOpenChronosphere() }} className="rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">Faire mon tirage — dès 5 € →</button>
+              <button onClick={startDraw} className="rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">Faire mon tirage — dès 5 € →</button>
               <button onClick={onBack} className="rounded-xl border border-gold/45 px-7 py-4 font-georgia text-base font-bold text-deep transition-colors hover:bg-gold/[.08]">Retour à MediumIA</button>
             </div>
           </article>

@@ -233,6 +233,9 @@
     "PAYPAL_FORMATION_PATH_ENABLED": "true"
   },
   "functions": {
+    "api/oracle-interpret.js": {
+      "maxDuration": 180
+    },
     "api/rdv-config.js": {
       "maxDuration": 300
     }

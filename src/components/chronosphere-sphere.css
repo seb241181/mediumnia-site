@@ -1,0 +1,110 @@
+.chrono-sphere {
+  position: relative;
+  width: calc(100% + 1.5rem);
+  max-width: 27rem;
+  aspect-ratio: 1;
+  margin: 0.75rem -0.75rem 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff 0%, rgba(255, 255, 255, 0) 46%),
+    radial-gradient(circle at 50% 50%, #fffdf7 0%, #faf3df 62%, #eedfb4 100%);
+  box-shadow:
+    inset 0 0 42px rgba(201, 168, 76, 0.32),
+    0 0 0 1px rgba(201, 168, 76, 0.45),
+    0 22px 54px rgba(140, 108, 32, 0.20);
+}
+
+@media (min-width: 30rem) {
+  .chrono-sphere { width: 100%; margin-inline: auto; }
+}
+
+.chrono-sphere--ritual { width: 17rem; max-width: 100%; margin: 1.5rem auto 0; }
+
+.chrono-sphere__orbit {
+  position: absolute;
+  inset: -3%;
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.chrono-sphere__orbit--one { transform: rotateX(68deg) rotateZ(0deg); animation: chrono-orbit 38s linear infinite; }
+.chrono-sphere__orbit--two { transform: rotateX(72deg) rotateY(38deg); opacity: 0.6; }
+
+.chrono-sphere__lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.chrono-sphere__lines :is(polygon, polyline) {
+  fill: rgba(201, 168, 76, 0.14);
+  stroke: #b08a2c;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  stroke-dasharray: 260;
+  animation: chrono-trace 1.1s ease-out both;
+}
+.chrono-sphere__lines polyline { fill: none; }
+
+.chrono-sphere__star {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 2.05rem;
+  height: 2.05rem;
+  margin: -1.025rem 0 0 -1.025rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #5d4a16;
+  font-family: Georgia, serif;
+  font-size: 0.84rem;
+  line-height: 1;
+  transition: background-color 0.2s, color 0.2s, opacity 0.2s, box-shadow 0.2s;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .chrono-sphere__star:not(:disabled, [aria-pressed='true'], .is-lit):hover { background: rgba(201, 168, 76, 0.26); }
+}
+.chrono-sphere__star:disabled { opacity: 0.5; }
+.chrono-sphere--ritual .chrono-sphere__star.is-lit:not(.is-main) { width: 1.7rem; height: 1.7rem; margin: -0.85rem 0 0 -0.85rem; font-size: 0.75rem; }
+.chrono-sphere__star[aria-pressed='true'],
+.chrono-sphere__star.is-lit {
+  z-index: 1;
+  background: linear-gradient(140deg, #f3dc93, #c9a84c);
+  color: #1a1535;
+  font-weight: 700;
+  opacity: 1;
+  box-shadow: 0 0 0 4px rgba(201, 168, 76, 0.24), 0 0 20px rgba(201, 168, 76, 0.75);
+}
+.chrono-sphere__star.is-main[aria-pressed='true'],
+.chrono-sphere__star.is-lit.is-main {
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: -1.3rem 0 0 -1.3rem;
+  font-size: 1.05rem;
+}
+.chrono-sphere--ritual .chrono-sphere__star.is-lit { animation: chrono-breathe 3.2s ease-in-out infinite; }
+
+@keyframes chrono-orbit { to { transform: rotateX(68deg) rotateZ(360deg); } }
+@keyframes chrono-trace { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
+@keyframes chrono-breathe {
+  50% { box-shadow: 0 0 0 7px rgba(201, 168, 76, 0.18), 0 0 30px rgba(201, 168, 76, 0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chrono-sphere__orbit--one,
+  .chrono-sphere__lines :is(polygon, polyline),
+  .chrono-sphere--ritual .chrono-sphere__star.is-lit { animation: none; }
+}
+
+.chrono-print-only { display: none; }
+
+/* « Enregistrer en PDF » : seule la lecture est imprimée. */
+@media print {
+  @page { margin: 12mm; }
+  body:has(.chrono-print) *:not(:has(.chrono-print), .chrono-print, .chrono-print *) { display: none !important; }
+  body:has(.chrono-print) :has(.chrono-print) { margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; background: none !important; }
+  .chrono-print { margin: 0 !important; }
+  .chrono-print .chrono-no-print { display: none !important; }
+  .chrono-print .chrono-print-only { display: block; margin-bottom: 1.25rem; text-align: center; }
+  .chrono-print * { box-shadow: none !important; }
+  .chrono-print article article,
+  .chrono-print article > div > div { break-inside: avoid; }
+  .chrono-print h2, .chrono-print h3, .chrono-print article > p:first-child { break-after: avoid; }
+}

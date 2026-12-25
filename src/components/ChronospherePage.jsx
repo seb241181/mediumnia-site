@@ -14,6 +14,9 @@ import { clearChronosphereDraft, readChronosphereDraft, writeChronosphereDraft }
 import { downloadChronosphereCalendar } from '../lib/chronosphereCalendar.js'
 import ChronosphereSphere from './ChronosphereSphere'
 import ChronosphereRitual from './ChronosphereRitual'
+import ChronosphereJeu from './ChronosphereJeu'
+import CarteLigne, { TirageCartes } from './CarteLigne'
+import SystemeSolaire, { PlanetesDecor } from './SystemeSolaire'
 import GiftChronosphereRedeem from './GiftChronosphereRedeem'
 import PublicPageNav from './PublicPageNav'
 import PayPalGuestNotice from './PayPalGuestNotice.jsx'
@@ -854,7 +857,8 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
       <main>
         {/* Une première lecture simple de l'offre, avant les champs obligatoires. */}
         <section data-chronosphere-ux="clair-v1" className="mx-auto max-w-4xl px-5 pb-8 pt-9 md:px-6 md:pt-16">
-          <div className="mx-auto max-w-3xl text-center">
+          <div className="relative mx-auto max-w-3xl text-center">
+            <PlanetesDecor astres={['saturne', 'jupiter', 'mars', 'neptune', 'lune']} className="planetes-decor--titre" />
             <img
               src="/images/brand/MEDIUMIA_symbol_header.png"
               alt=""
@@ -877,26 +881,21 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
           </div>
 
           {/* L'exemple d'abord : voir une lecture avant toute explication. */}
-          <div className="on-dark mx-auto mt-6 max-w-3xl rounded-2xl border border-gold/40 p-6 text-center md:p-8" style={{ background: 'linear-gradient(135deg, #1A1535 0%, #243762 100%)' }}>
+          <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-gold/50 p-5 text-center shadow-[0_14px_40px_rgba(140,108,32,.12)] md:p-8" style={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #FBF1D6 100%)' }}>
             <p className="font-georgia text-[11px] uppercase tracking-[0.15em] text-gold">Avant d'acheter · exemple fictif</p>
-            <ol className="mx-auto mt-5 grid max-w-xl grid-cols-3 gap-2 md:gap-4" aria-label="Les trois cartes de l'exemple">
-              {[['17', 'L’Ouverture'], ['31', 'La Bifurcation'], ['44', 'L’Alignement']].map(([num, name]) => (
-                <li key={num} className="rounded-xl border border-gold/35 bg-white/[0.06] px-2 py-4">
-                  <span className="block font-georgia text-2xl text-gold">{num}</span>
-                  <span className="mt-1 block font-georgia text-xs text-cream md:text-sm">{name}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-5 font-georgia text-lg italic leading-relaxed text-cream md:text-xl">
+            <TirageCartes numbers={['17', '31', '44']} enchaine />
+            <p className="mt-5 font-georgia text-lg italic leading-relaxed text-deep md:text-xl">
               « Une ouverture se présente, mais elle demande un choix clair plutôt qu'un simple espoir. »
             </p>
             <a href="/chronosphere/exemple" className="mt-5 inline-flex min-h-[48px] items-center rounded-full bg-gold px-6 font-georgia text-sm font-bold text-deep transition-colors hover:bg-gold/90">
               Voir un exemple complet avant de remplir →
             </a>
-            <p className="mt-3 font-georgia text-xs text-cream/75">Extrait adapté de notre démonstration, et non d'un tirage client.</p>
+            <p className="mt-3 font-georgia text-xs text-mist">Les trois cartes font partie du jeu. Extrait adapté de notre démonstration, et non d'un tirage client.</p>
           </div>
 
-          <div className="mx-auto mt-5 max-w-3xl rounded-2xl border border-gold/35 bg-white/85 p-5 shadow-[0_10px_30px_rgba(26,21,53,.05)] md:p-7">
+          <ChronosphereJeu />
+
+          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold/35 bg-white/85 p-5 shadow-[0_10px_30px_rgba(26,21,53,.05)] md:p-7">
             <p className="font-georgia text-[11px] uppercase tracking-[0.15em] text-gold">Ce que vous recevez</p>
             <h2 className="mt-2 font-georgia text-xl font-medium leading-snug text-deep md:text-2xl">
               Une lecture complète, avec des pistes concrètes
@@ -953,6 +952,8 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               <p><strong className="text-deep">La lecture :</strong> L’IA intervient ensuite pour relier vos cartes, les calculs astrologiques et votre question. Elle ne choisit ni n’invente les cartes et ne prédit pas un avenir certain.</p>
             </div>
           </details>
+
+          <SystemeSolaire />
         </section>
 
         {/* Form + Payment + Results */}
@@ -1116,6 +1117,10 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               </p>
             </div>
             <ChronosphereSphere numbers={numbers} onChange={setNumbers} disabled={loading} />
+            <TirageCartes numbers={numbers} />
+            {numbers.every(Boolean) && new Set(numbers).size === 3 && (
+              <p className="mb-5 text-center font-georgia text-sm leading-relaxed text-deep">Vos trois cartes sont sorties. Leur message, relié à votre ciel, vous attend dans votre lecture.</p>
+            )}
             <p className="mb-2 text-center font-georgia text-xs text-mist">Vous avez déjà vos nombres ? Écrivez-les ici.</p>
             <div className="mb-7 grid grid-cols-3 gap-3 md:gap-5">
               {['Carte principale', 'Résonance I', 'Résonance II'].map((label, index) => (
@@ -1505,6 +1510,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     <div className="grid gap-3 md:grid-cols-3">
                       {result.cards.map((card, i) => (
                         <article key={card.number} className={`rounded-2xl border p-4 ${i === 0 ? 'border-gold bg-white' : 'border-gold/30 bg-white/70'}`}>
+                          <CarteLigne numero={card.number} grande className="mx-auto mb-4 max-w-[11rem]" />
                           <p className="font-georgia text-[10px] uppercase tracking-[0.12em] text-gold">
                             {i === 0 ? 'Fréquence principale' : `Résonance ${i}`} · N°{String(card.number).padStart(2, '0')}
                           </p>

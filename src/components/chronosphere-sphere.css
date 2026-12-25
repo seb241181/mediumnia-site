@@ -3,6 +3,8 @@
   width: calc(100% + 1.5rem);
   max-width: 27rem;
   aspect-ratio: 1;
+  container-type: inline-size;
+  --rim: 50.5cqw;
   margin: 0.75rem -0.75rem 0;
   border-radius: 50%;
   background:
@@ -81,6 +83,15 @@
 }
 .chrono-sphere--ritual .chrono-sphere__star.is-lit { animation: chrono-breathe 3.2s ease-in-out infinite; }
 
+.planetes-decor--orbite img { top: 50%; left: 50%; width: 1.7rem; margin: -0.85rem; animation: chrono-planete 70s linear infinite; }
+.planetes-decor--orbite .planetes-decor__saturne { width: 2.5rem; margin: -1.25rem; animation-delay: -10s; }
+.planetes-decor--orbite .planetes-decor__venus { width: 1.2rem; margin: -0.6rem; animation-delay: -33s; }
+.planetes-decor--orbite .planetes-decor__neptune { width: 1.35rem; margin: -0.675rem; animation-delay: -56s; }
+
+@keyframes chrono-planete {
+  from { transform: rotate(0deg) translateX(var(--rim)) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(var(--rim)) rotate(-360deg); }
+}
 @keyframes chrono-orbit { to { transform: rotateX(68deg) rotateZ(360deg); } }
 @keyframes chrono-trace { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
 @keyframes chrono-breathe {

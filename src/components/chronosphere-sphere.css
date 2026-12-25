@@ -108,3 +108,7 @@
   .chrono-print article > div > div { break-inside: avoid; }
   .chrono-print h2, .chrono-print h3, .chrono-print article > p:first-child { break-after: avoid; }
 }
+
+/* L'offre choisie garde la forme d'une carte : le style des boutons pleins du
+   site l'arrondissait en pilule et rognait le texte. */
+.cosmic-page--chronosphere fieldset button[aria-pressed='true'] { border-radius: 1rem !important; }

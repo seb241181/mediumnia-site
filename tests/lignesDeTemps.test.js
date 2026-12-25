@@ -66,3 +66,28 @@ test('la démonstration montre les cartes et un ciel qui correspond au profil fi
   assert.deepEqual(signeSolaire(await chargerMoteur(), instant, true), { signe: chronosphereMaxDemoProfile.solarSign })
   assert.match(read('src/components/ChronosphereExamplePage.jsx'), /naissance fictive/)
 })
+
+test('aucune carte n’est reliée à son numéro avant le lancement de la lecture', async () => {
+  const page = read('src/components/ChronospherePage.jsx')
+  assert.match(page, /<ChronosphereSphere numbers=\{numbers\}[^>]*\/>\s*<CartesPosees numbers=\{numbers\} \/>/)
+  assert.equal(page.match(/<TirageCartes /g).length, 1, 'seul l’exemple du haut de page montre ses cartes')
+  assert.match(read('src/components/ChronosphereRitual.jsx'), /<TirageCartes numbers=\{numbers\}/)
+
+  const source = read('src/components/CarteLigne.jsx')
+  const posees = source.slice(source.indexOf('export function CartesPosees'), source.indexOf('// Une fois la lecture lancée'))
+  assert.doesNotMatch(posees, /\.nom|imageCarte|<CarteLigne/)
+  assert.match(source, /avecNumero = false/)
+
+  const jeu = read('src/components/ChronosphereJeu.jsx')
+  assert.doesNotMatch(jeu, /infos\.numero|avecNumero|\{item\.de\}/)
+  const montrees = jeu.match(/const MONTREES = \{(.+)\}/)[1].match(/\d+/g).map(Number)
+  assert.equal(montrees.length, 8)
+  for (const { id, de, a } of FAMILLES) {
+    const deux = jeu.match(new RegExp(`${id}: \\[(\\d+), (\\d+)\\]`)).slice(1).map(Number)
+    assert.ok(deux.every((numero) => numero >= de && numero <= a), id)
+  }
+
+  assert.doesNotMatch(read('src/components/ChronosphereExamplePage.jsx'), /N°/)
+  const { chronosphereMaxDemoTimeline } = await import('../src/data/chronosphereMaxDemo.js')
+  assert.ok(!JSON.stringify([chronosphereMaxDemoTimeline.comparison, chronosphereMaxDemoTimeline.finalSynthesis]).includes('N°'), 'numéro dans la démo MAX')
+})

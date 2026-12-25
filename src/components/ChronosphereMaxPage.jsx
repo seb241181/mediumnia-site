@@ -6,7 +6,7 @@ import { getSolarTemperament } from '../../lib/chronosphereSolarTemperament.js'
 import { summarizeChronosphereLine } from '../../lib/chronosphereMaxCompare.js'
 import { getChronosphereReading } from '../../lib/chronosphereReading.js'
 import { useAuth } from '../lib/useAuth.js'
-import CarteLigne, { CarteDecouverte } from './CarteLigne'
+import CarteLigne, { CarteDecouverte, CartesPosees } from './CarteLigne'
 import RoueNatale from './RoueNatale'
 import PublicPageNav from './PublicPageNav'
 import ChronosphereSphere from './ChronosphereSphere'
@@ -270,7 +270,7 @@ function FullReading({ reading }) {
   )
 }
 
-function SequenceRail({ entries }) {
+function SequenceRail({ entries, exemple = false }) {
   const [openId, setOpenId] = useState(null)
   const opened = entries.find((entry) => entry.id === openId && entry.fullReading?.reading?.sections?.length > 0) || null
   return (
@@ -294,7 +294,7 @@ function SequenceRail({ entries }) {
             <p className="mt-1 font-georgia text-sm text-mist">{formatDate(entry.readAt)}</p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-[0.72rem]">
               {[entry.snapshot.mainCard, ...(entry.snapshot.resonances || [])].filter(Boolean).map((card, index) => (
-                <CarteDecouverte key={`${card.number}-${index}`} numero={card.number} delai={index * 350} />
+                <CarteDecouverte key={`${card.number}-${index}`} numero={card.number} avecNumero={!exemple} delai={index * 350} />
               ))}
             </div>
             <h3 className="mt-3 font-georgia text-lg font-medium text-deep">{entry.snapshot.mainCard?.name}</h3>
@@ -367,7 +367,7 @@ function ComparisonPanel({ comparison }) {
   )
 }
 
-function FinalSynthesis({ timeline }) {
+function FinalSynthesis({ timeline, exemple = false }) {
   const synthesis = timeline.finalSynthesis
   if (!synthesis) return null
   return (
@@ -391,10 +391,10 @@ function FinalSynthesis({ timeline }) {
       </div>
       {synthesis.recurringNumbers?.length > 0 && (
         <div className="mt-4 rounded-2xl border border-gold/25 p-4">
-          <p className="font-georgia text-[10px] uppercase tracking-[0.14em] text-gold">Nombres qui reviennent</p>
+          <p className="font-georgia text-[10px] uppercase tracking-[0.14em] text-gold">{exemple ? 'Cartes qui reviennent' : 'Nombres qui reviennent'}</p>
           <ul className="mt-2 grid gap-1 font-georgia text-sm text-cream/78">
             {synthesis.recurringNumbers.map((item) => (
-              <li key={item.number}>N°{item.number} · {item.name} — lectures {item.readings.join(', ')}</li>
+              <li key={item.number}>{exemple ? '' : `N°${item.number} · `}{item.name} — lectures {item.readings.join(', ')}</li>
             ))}
           </ul>
         </div>
@@ -403,7 +403,7 @@ function FinalSynthesis({ timeline }) {
         <div className="mt-4 rounded-2xl border border-gold bg-gold/10 p-4">
           <p className="font-georgia text-[10px] uppercase tracking-[0.14em] text-gold">Votre carte fil rouge</p>
           <CarteDecouverte numero={synthesis.redThread.number} grande legende={false} className="mx-auto my-3 max-w-[9rem]" />
-          <p className="mt-2 font-georgia text-lg text-cream">N°{synthesis.redThread.number} · {synthesis.redThread.name}</p>
+          <p className="mt-2 font-georgia text-lg text-cream">{exemple ? '' : `N°${synthesis.redThread.number} · `}{synthesis.redThread.name}</p>
           <p className="mt-1 font-georgia text-sm leading-relaxed text-cream/78">
             Vous l’avez choisie aux lectures {synthesis.redThread.readings.join(', ')}. C’est un repère symbolique tiré de vos propres choix, pas une annonce.
           </p>
@@ -906,6 +906,7 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
                   onChange={([number1, number2, number3]) => setForm((current) => ({ ...current, number1, number2, number3 }))}
                   disabled={drawBusy}
                 />
+                <CartesPosees numbers={[form.number1, form.number2, form.number3].map(String)} />
                 <div className="mt-2 grid grid-cols-3 gap-3">
                   {['number1', 'number2', 'number3'].map((key, index) => (
                     <input key={key} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} inputMode="numeric" min="1" max="58" type="number" placeholder={String(index + 1)} onWheel={(e) => e.currentTarget.blur()} className="rounded-xl border border-gold/30 bg-cream px-4 py-3 text-center font-georgia text-lg outline-none focus:border-gold" />
@@ -988,9 +989,9 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
               ))}
             </section>
             <div className="mt-7 space-y-5">
-              <SequenceRail entries={selected.entries} />
+              <SequenceRail entries={selected.entries} exemple />
               <ComparisonPanel comparison={selected.comparison} />
-              <FinalSynthesis timeline={selected} />
+              <FinalSynthesis timeline={selected} exemple />
             </div>
           </>
         ) : null}

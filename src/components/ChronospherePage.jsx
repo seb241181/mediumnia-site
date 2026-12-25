@@ -276,15 +276,8 @@ function ChronosphereReviews() {
 function OracleInvite({ onOpenOracle }) {
   return (
     <section className="mt-14 overflow-hidden rounded-3xl border border-gold/35 bg-white/75 shadow-[0_14px_36px_rgba(26,21,53,.06)]" aria-labelledby="oracle-invite-title">
-      <div className="grid items-center gap-6 p-6 sm:grid-cols-[auto_1fr] md:p-8">
-        <img
-          src="/images/oracle/cover.jpg"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          className="mx-auto h-40 w-auto rounded-xl shadow-md sm:mx-0"
-        />
-        <div className="text-center sm:text-left">
+      <div className="p-6 md:p-8">
+        <div className="mx-auto max-w-xl text-center">
           <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Oracle Au-de-l’Âme · offert</p>
           <h2 id="oracle-invite-title" className="mt-2 font-georgia text-2xl font-medium leading-tight text-deep">Envie d’un premier tirage, sans rien payer ?</h2>
           <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">

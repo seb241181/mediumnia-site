@@ -2,7 +2,9 @@ import { useEffect } from 'react'
 import LegalFooter from './LegalFooter'
 import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 import PublicPageNav from './PublicPageNav'
-import CarteLigne from './CarteLigne'
+import { CarteDecouverte } from './CarteLigne'
+import RoueNatale from './RoueNatale'
+import { PlanetesDecor } from './SystemeSolaire'
 
 const DEMO_CARDS = [
   {
@@ -45,6 +47,8 @@ const TIMELINE = [
   { label: 'Vigilance', date: exampleRange(52, 57), note: 'Éviter les décisions prises uniquement sous pression.' },
 ]
 
+const NAISSANCE_FICTIVE = { birthDate: '1984-05-12', birthTime: '07:20' }
+
 function Section({ eyebrow, title, children, dark = false }) {
   return (
     <article className={`rounded-3xl border p-6 md:p-8 ${dark ? 'border-deep bg-deep text-cream' : 'border-gold/25 bg-white/75 text-deep'}`}>
@@ -65,7 +69,8 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
       <PublicPageNav current="decouvrir" onHome={onBack} />
 
       <main>
-        <section className="mx-auto max-w-4xl px-6 pb-10 pt-14 text-center md:pt-20">
+        <section className="relative mx-auto max-w-4xl px-6 pb-10 pt-24 text-center md:pt-20">
+          <div className="absolute inset-x-6 top-4 mx-auto max-w-3xl md:top-10"><PlanetesDecor astres={['saturne', 'jupiter', 'mars', 'neptune', 'lune']} className="planetes-decor--titre" /></div>
           <p className="font-georgia text-xs uppercase tracking-[0.28em] text-gold">CHRONOSPHÈRE 999 · Démonstration</p>
           <h1 className="mt-4 font-georgia text-4xl font-medium leading-tight md:text-6xl">Voir avant de choisir.</h1>
           <p className="mx-auto mt-5 max-w-2xl font-bodoni text-xl italic leading-relaxed text-deep/75 md:text-2xl">
@@ -128,7 +133,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
             <section className="grid gap-4 md:grid-cols-3">
               {DEMO_CARDS.map((card, index) => (
                 <article key={card.number} className={`rounded-2xl border-2 p-5 ${index === 0 ? 'border-gold bg-gold/[.09]' : 'border-gold/30 bg-white/80'}`}>
-                  <CarteLigne numero={card.number} grande legende={false} className="mx-auto mb-4 max-w-[11rem]" />
+                  <CarteDecouverte numero={card.number} grande legende={false} delai={index * 500} className="mx-auto mb-4 max-w-[11rem]" />
                   <p className="font-georgia text-[10px] uppercase tracking-[0.13em] text-mist">{card.role} · N°{card.number}</p>
                   <h3 className="mt-2 font-georgia text-xl font-medium">{card.name}</h3>
                   <p className="mt-1 font-georgia text-xs text-gold">{card.meta}</p>
@@ -144,6 +149,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
           </Section>
 
           <Section eyebrow="04" title="Le ciel de naissance et le contexte astrologique">
+            <RoueNatale {...NAISSANCE_FICTIVE} ciel="jour" note="Au centre, une naissance fictive : le 12 mai 1984 à 7 h 20." className="mb-6" />
             <p>
               Dans cette démonstration, Chronosphère ne récite pas un thème astral complet. Elle retient seulement les éléments utiles au sujet : un climat favorable à la clarification, un appui pour rendre une idée plus visible, et une zone de tension qui invite à ne pas prendre une décision uniquement pour faire cesser l’inconfort.
             </p>
@@ -172,6 +178,8 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
           <article className="rounded-3xl border border-gold/30 bg-white/75 p-6 md:p-8">
             <p className="font-georgia text-[10px] uppercase tracking-[0.18em] text-gold">06 · La ligne de temps</p>
             <h2 className="mt-2 font-georgia text-2xl font-medium md:text-3xl">Quand préparer, avancer et ralentir.</h2>
+            <p className="mt-3 font-georgia text-sm leading-relaxed text-deep/75">ChronoSphère parcourt les 120 prochains jours un par un. Regardez le ciel avancer autour de la naissance fictive.</p>
+            <RoueNatale {...NAISSANCE_FICTIVE} ciel="avance" note="Au centre, la naissance fictive." className="mt-5" />
             <div className="mt-6 grid gap-3 md:grid-cols-5">
               {TIMELINE.map((step, index) => (
                 <div key={step.label} className={`rounded-2xl border p-4 ${index === 3 ? 'border-gold bg-gold/[.1]' : 'border-gold/20 bg-cream/60'}`}>

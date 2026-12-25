@@ -79,7 +79,7 @@ function Anneau({ positions, rayon, taille, pas = 24, direct = false }) {
 
 // `natal` : positions exactes renvoyées par la lecture. Sans elles, la roue calcule
 // le ciel à partir de la date saisie. `ciel` : 'aucun', 'jour' ou 'avance'.
-export default function RoueNatale({ birthDate, birthTime, natal, ciel = 'aucun', cielDate, legende = false, className = '' }) {
+export default function RoueNatale({ birthDate, birthTime, natal, ciel = 'aucun', cielDate, legende = false, note = '', className = '' }) {
   const [astronomie, setAstronomie] = useState(null)
   const [vue, setVue] = useState(false)
   const [jour, setJour] = useState(0)
@@ -106,11 +106,11 @@ export default function RoueNatale({ birthDate, birthTime, natal, ciel = 'aucun'
 
   // Les 120 jours sont réellement parcourus : chaque pas recalcule le ciel.
   useEffect(() => {
-    if (ciel !== 'avance') { setJour(0); return undefined }
+    if (ciel !== 'avance' || !vue) { setJour(0); return undefined }
     if (mouvementReduit()) { setJour(HORIZON); return undefined }
     const timer = window.setInterval(() => setJour((value) => Math.min(HORIZON, value + 1)), 55)
     return () => window.clearInterval(timer)
-  }, [ciel])
+  }, [ciel, vue])
 
   const naissance = useMemo(() => {
     if (!pret) return null
@@ -149,7 +149,7 @@ export default function RoueNatale({ birthDate, birthTime, natal, ciel = 'aucun'
           <ul>{ASTRES.filter(({ id }) => naissance[id] !== undefined).map(({ id, nom }) => <li key={id}><img src={`/images/lignes-de-temps/astres/${id}.webp`} alt="" width="180" height="180" />{nom}</li>)}</ul>
         </figcaption>
       )}
-      {double && !legende && <figcaption className="roue__note">Au centre, votre naissance. Autour, le ciel {ciel === 'avance' ? `dans ${jour} jour${jour > 1 ? 's' : ''}` : cielDate ? 'du jour de votre tirage' : 'd’aujourd’hui'}.</figcaption>}
+      {double && !legende && <figcaption className="roue__note">{note || 'Au centre, votre naissance.'} Autour, le ciel {ciel === 'avance' ? `dans ${jour} jour${jour > 1 ? 's' : ''}` : cielDate ? 'du jour de votre tirage' : 'd’aujourd’hui'}.</figcaption>}
     </figure>
   )
 }

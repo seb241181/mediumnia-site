@@ -11,6 +11,7 @@ import { isSupabaseConfigured, getSupabaseAdmin } from '../lib/supabaseAdmin.js'
 import { handlePayPalSandbox, handlePayPalCheckout } from '../lib/paypalSandbox.js'
 import { handleReseauApply } from '../lib/reseauApply.js'
 import { handleChronospherePayPal } from '../lib/chronospherePayPal.js'
+import { handleChronosphereTestCheck } from '../lib/chronosphereTestAccess.js'
 import { handleMediumiaAnalytics } from '../lib/mediumiaAnalytics.js'
 import { handleRdvDepositApi } from '../lib/rdvDepositApiHandler.js'
 import { handleBankBookingPublic } from '../lib/rdvBankBooking.js'
@@ -123,6 +124,7 @@ export default async function handler(req, res) {
     return handleGoogleBusinessAction(req, res, googleBusinessAction)
   }
 
+  if (req.query?.chronosphereTestCheck) return handleChronosphereTestCheck(req, res, handleChronospherePayPal)
   const chronospherePayPalAction = req.query?.chronospherePayPalAction
   if (chronospherePayPalAction) {
     return handleChronospherePayPal(req, res, chronospherePayPalAction)

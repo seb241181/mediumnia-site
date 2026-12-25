@@ -64,7 +64,7 @@
 .systeme__orbite { position: absolute; border: 1px solid rgba(180, 138, 44, 0.42); border-radius: 50%; }
 .systeme__astre { --taille: 1.5rem; position: absolute; display: grid; width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0 -1.1rem; place-items: center; border-radius: 50%; }
 .systeme__astre img { position: absolute; top: 50%; left: 50%; width: var(--taille); height: var(--taille); max-width: none; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 4px rgba(60, 40, 10, 0.3)); }
-.systeme__astre[aria-pressed='true']::after { content: ''; position: absolute; inset: 0; margin: auto; width: calc(var(--taille) + 0.5rem); height: calc(var(--taille) + 0.5rem); border: 2px solid #a97b22; border-radius: 50%; }
+.systeme__astre[aria-pressed='true']::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: calc(var(--taille) + 0.5rem); height: calc(var(--taille) + 0.5rem); border: 2px solid #a97b22; border-radius: 50%; }
 .systeme__astre--soleil { --taille: 4rem; }
 .systeme__astre--lune { --taille: 0.62rem; z-index: 2; width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; }
 .systeme__astre--mercure { --taille: 0.85rem; }

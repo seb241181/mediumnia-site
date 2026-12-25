@@ -134,11 +134,14 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
 
   if (!data) {
     return (
+      <>
+      {!demoData && <OracleSalesGuard session={session} />}
       <section className={card} aria-busy={!error}>
         {error
           ? <p role="alert" className="font-georgia text-sm text-red-800">Le secrétariat ne répond pas. <button type="button" className="underline" onClick={() => setReload((n) => n + 1)}>Réessayer</button></p>
           : <p className="font-georgia text-sm text-mist">Préparation de votre journée…</p>}
       </section>
+      </>
     )
   }
 

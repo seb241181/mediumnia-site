@@ -1,0 +1,23 @@
+/* Roue du ciel de naissance : planètes en mouvement qui se posent dans les signes. */
+.roue { width: 100%; max-width: 25rem; margin: 0 auto; }
+.roue svg { display: block; width: 100%; height: auto; overflow: visible; }
+.roue__fond { fill: #fffaf0; stroke: #b48a2c; stroke-width: 1.4; }
+.roue__cercle { fill: #fffdf8; stroke: rgba(180, 138, 44, 0.5); stroke-width: 0.9; }
+.roue__trait { stroke: rgba(180, 138, 44, 0.6); stroke-width: 0.9; }
+.roue__signe { fill: #6d5113; font-family: Georgia, serif; font-size: 13px; }
+.roue__bras { transform-origin: 0 0; transition-property: transform; transition-timing-function: cubic-bezier(0.18, 0.7, 0.2, 1); }
+.roue__aspects { animation: roue-aspects 1.2s ease-out 3s both; }
+.roue__aspects line { stroke-width: 1.7; }
+.roue__aspect--doux { stroke: #c9a84c; }
+.roue__aspect--tendu { stroke: #8d93b8; stroke-dasharray: 4 3; }
+.roue figcaption { margin-top: 0.9rem; text-align: center; font-family: Georgia, serif; font-size: 0.85rem; line-height: 1.55; color: #5f5877; }
+.roue figcaption strong { display: block; font-size: 1.1rem; font-weight: 500; color: #1a1535; }
+.roue figcaption ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.8rem; margin-top: 0.7rem; }
+.roue figcaption li { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: #1a1535; }
+.roue figcaption img { width: 1.15rem; height: 1.15rem; }
+.roue--rituel { max-width: 20rem; margin-top: 1.25rem; }
+@keyframes roue-aspects { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .roue__bras { transition: none; }
+  .roue__aspects { animation: none; }
+}

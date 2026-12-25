@@ -166,9 +166,9 @@ export class Toile {
 
   // Les traits ont leur propre dégradé, en coordonnées de la carte : un trait
   // parfaitement droit disparaîtrait avec un dégradé calé sur sa forme.
-  svg() {
+  svg({ ombre = true } = {}) {
     const blurs = [3, 8, 18, 40].map((size) => `<filter id="b${size}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${size * 0.8}"/></filter>`).join('')
-    const vignette = this.rad([[0, '#000', 0], [0.7, '#05081c', 0], [1, '#1a1535', 0.34]], 0.5, 0.48, 0.78)
+    const vignette = this.rad([[0, '#000', 0], [0.7, '#05081c', 0], [1, '#1a1535', ombre ? 0.34 : 0]], 0.5, 0.48, 0.78)
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d2"/><stop offset=".35" stop-color="#eccb6c"/><stop offset=".65" stop-color="#c2912f"/><stop offset="1" stop-color="#fbe7a6"/></linearGradient><linearGradient id="trait" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="190" y2="190" spreadMethod="reflect"><stop offset="0" stop-color="#fff3c4"/><stop offset=".4" stop-color="#e9c662"/><stop offset="1" stop-color="#c0902f"/></linearGradient>${blurs}${this.defs.join('')}</defs>${this.body.join('').replaceAll('stroke="url(#gold)"', 'stroke="url(#trait)"')}<rect width="${W}" height="${H}" fill="${vignette}"/></svg>`
   }
 }

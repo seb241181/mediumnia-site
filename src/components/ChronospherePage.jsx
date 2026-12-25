@@ -1067,7 +1067,8 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 </p>
               </div>
             </div>
-            <RoueNatale birthDate={birthDate} birthTime={birthTimeUnknown ? '' : birthTime} legende className="mt-6" />
+            {/* Masquée dès que la lecture commence : elle décalerait l'écran d'attente. */}
+            {!reading && !result && <RoueNatale birthDate={birthDate} birthTime={birthTimeUnknown ? '' : birthTime} legende className="mt-6" />}
 
             <div className="my-6 h-px bg-gold/20" />
 

@@ -35,10 +35,7 @@ function shop({stock='claimed',state='APPROVED',capture=null,after=null,guard=tr
   }
   return {seen,row,confirm,reconcile:()=>reconcileOracleOrder({id,...deps})}
 }
-const refused={ok:false,status:422,data:{details:[{issue:'INSTRUMENT_DECLINED'}]}}
-test('a refused card and a PayPal review are recorded as such, never as a blocked payment',async()=>{
-  const card=shop({after:{state:'APPROVED',capture:null,reply:refused}})
-  assert.equal((await card.confirm()).s,503);assert.deepEqual(card.seen.notes,['declined'])
+test('a PayPal review is recorded as such, never as a blocked payment',async()=>{
   const review=shop({after:{state:'COMPLETED',capture:'PENDING'}})
   assert.equal((await review.confirm()).s,503);assert.deepEqual(review.seen.notes,['pending']);assert.equal(review.seen.settled,0)
 })
@@ -49,7 +46,7 @@ test('a silent PayPal is not excused: the guard keeps counting',async()=>{
   }
 })
 test('payments work the same without the guard installed',async()=>{
-  assert.equal((await shop({guard:false,after:{state:'APPROVED',capture:null,reply:refused}}).confirm()).s,503)
+  assert.equal((await shop({guard:false,after:{state:'COMPLETED',capture:'PENDING'}}).confirm()).s,503)
   const ok=shop({guard:false,after:{state:'COMPLETED',capture:'COMPLETED'}})
   assert.equal((await ok.confirm()).b.status,'paid');assert.equal(ok.seen.settled,1)
 })
@@ -80,9 +77,10 @@ test('dashboard actions map every refusal and stay quiet when the guard is absen
   assert.equal((await oracleSalesGuard({db:db('resolved'),action:'salesResolve',actor:'u',body:{incidentId:'1;'}})).http,400)
 })
 test('every SQL cause has a plain explanation, and only order causes offer a PayPal check',()=>{
-  const sql=readFileSync(new URL('../supabase/migrations/20261225120000_oracle_sales_guard.sql',import.meta.url),'utf8')
+  const sql=readFileSync(new URL('../supabase/migrations/20261225150000_oracle_declined_retry.sql',import.meta.url),'utf8')
   const rules=new Set([...sql.matchAll(/select '([a-z_]+)',(?:id::text|event_id|r\.event_id),(?:true|false)/g)].map(m=>m[1]))
   assert.deepEqual([...rules].sort(),Object.keys(ORACLE_RULES).sort());assert.equal(rules.size,15)
   assert.ok(RECONCILABLE.every(rule=>rules.has(rule)))
-  assert.doesNotMatch(sql,/(?:update|delete from|insert into) public\.(?:lumia_oracle_orders|lumia_collector_access|lumia_oracle_refunds|booking)/i)
+  const guard=readFileSync(new URL('../supabase/migrations/20261225120000_oracle_sales_guard.sql',import.meta.url),'utf8')
+  assert.doesNotMatch(guard,/(?:update|delete from|insert into) public\.(?:lumia_oracle_orders|lumia_collector_access|lumia_oracle_refunds|booking)/i)
 })

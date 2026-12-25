@@ -54,7 +54,7 @@ export default function ChronosphereRitual({ numbers, birthDate, birthTime }) {
         })}
       </div>
       )}
-      <TirageCartes numbers={numbers} enchaine className="max-w-sm" />
+      <TirageCartes numbers={numbers} className="max-w-sm" />
       <p className="mt-6 min-h-[4rem] font-georgia text-xl leading-snug text-deep md:text-2xl" role="status">{STEPS[current][1]}</p>
       <div className="mx-auto mt-3 h-1.5 max-w-sm overflow-hidden rounded-full bg-gold/20" aria-hidden="true">
         <div className="h-full rounded-full bg-gold transition-[width] duration-700 ease-out" style={{ width: `${progress}%` }} />

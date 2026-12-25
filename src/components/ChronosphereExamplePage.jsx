@@ -134,7 +134,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
               {DEMO_CARDS.map((card, index) => (
                 <article key={card.number} className={`rounded-2xl border-2 p-5 ${index === 0 ? 'border-gold bg-gold/[.09]' : 'border-gold/30 bg-white/80'}`}>
                   <CarteDecouverte numero={card.number} grande legende={false} delai={index * 500} className="mx-auto mb-4 max-w-[11rem]" />
-                  <p className="font-georgia text-[10px] uppercase tracking-[0.13em] text-mist">{card.role} · N°{card.number}</p>
+                  <p className="font-georgia text-[10px] uppercase tracking-[0.13em] text-mist">{card.role}</p>
                   <h3 className="mt-2 font-georgia text-xl font-medium">{card.name}</h3>
                   <p className="mt-1 font-georgia text-xs text-gold">{card.meta}</p>
                   <p className="mt-4 font-georgia text-sm leading-relaxed text-deep/70">{card.text}</p>

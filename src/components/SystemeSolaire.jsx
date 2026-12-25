@@ -59,14 +59,14 @@ export default function SystemeSolaire() {
             const style = { left: `${x}%`, top: `${y}%` }
             const visuel = <img src={image(astre)} alt="" width="180" height="180" />
             return carteAstre
-              ? <button key={astre} type="button" tabIndex={-1} aria-label={`${label}, carte ${carteAstre}`} aria-pressed={astre === choisi} onClick={() => setChoisi(astre)} className={`systeme__astre systeme__astre--${astre}`} style={style}>{visuel}</button>
+              ? <button key={astre} type="button" tabIndex={-1} aria-label={label} aria-pressed={astre === choisi} onClick={() => setChoisi(astre)} className={`systeme__astre systeme__astre--${astre}`} style={style}>{visuel}</button>
               : <span key={astre} className={`systeme__astre systeme__astre--${astre}`} style={style} aria-hidden="true">{visuel}</span>
           })}
         </div>
         <div className="systeme__carte" aria-live="polite">
           <CarteRetournee key={numero} numero={numero} />
           <div>
-            <p className="font-georgia text-[11px] uppercase tracking-[0.13em] text-gold">{nom} · carte {numero}</p>
+            <p className="font-georgia text-[11px] uppercase tracking-[0.13em] text-gold">{nom}</p>
             <h3 className="mt-1 font-georgia text-xl font-medium leading-tight text-deep">{infos.nom}</h3>
             <p className="mt-2 font-georgia text-base italic leading-relaxed text-deep">« {infos.phrase} »</p>
           </div>

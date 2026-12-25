@@ -149,7 +149,7 @@ export default function RoueNatale({ birthDate, birthTime, natal, ciel = 'aucun'
           <ul>{ASTRES.filter(({ id }) => naissance[id] !== undefined).map(({ id, nom }) => <li key={id}><img src={`/images/lignes-de-temps/astres/${id}.webp`} alt="" width="180" height="180" />{nom}</li>)}</ul>
         </figcaption>
       )}
-      {double && !legende && <figcaption className="roue__note">{note || 'Au centre, votre naissance.'} Autour, le ciel {ciel === 'avance' ? `dans ${jour} jour${jour > 1 ? 's' : ''}` : cielDate ? 'du jour de votre tirage' : 'd’aujourd’hui'}.</figcaption>}
+      {double && !legende && <figcaption className="roue__note">{note || 'Au centre, votre naissance.'} Autour, le ciel {ciel === 'avance' ? (cielDate ? `${jour} jour${jour > 1 ? 's' : ''} après la première lecture` : `dans ${jour} jour${jour > 1 ? 's' : ''}`) : cielDate ? 'du jour de votre tirage' : 'd’aujourd’hui'}.</figcaption>}
     </figure>
   )
 }

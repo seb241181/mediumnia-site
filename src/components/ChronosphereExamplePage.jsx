@@ -149,7 +149,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
           </Section>
 
           <Section eyebrow="04" title="Le ciel de naissance et le contexte astrologique">
-            <RoueNatale {...NAISSANCE_FICTIVE} ciel="jour" note="Au centre, une naissance fictive : le 12 mai 1984 à 7 h 20." className="mb-6" />
+            <div className="mb-7"><RoueNatale {...NAISSANCE_FICTIVE} ciel="jour" note="Au centre, une naissance fictive : le 12 mai 1984 à 7 h 20." /></div>
             <p>
               Dans cette démonstration, Chronosphère ne récite pas un thème astral complet. Elle retient seulement les éléments utiles au sujet : un climat favorable à la clarification, un appui pour rendre une idée plus visible, et une zone de tension qui invite à ne pas prendre une décision uniquement pour faire cesser l’inconfort.
             </p>

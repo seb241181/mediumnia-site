@@ -15,6 +15,7 @@ import { downloadChronosphereCalendar } from '../lib/chronosphereCalendar.js'
 import ChronosphereSphere from './ChronosphereSphere'
 import ChronosphereRitual from './ChronosphereRitual'
 import ChronosphereJeu from './ChronosphereJeu'
+import RoueNatale from './RoueNatale'
 import CarteLigne, { TirageCartes } from './CarteLigne'
 import SystemeSolaire, { PlanetesDecor } from './SystemeSolaire'
 import GiftChronosphereRedeem from './GiftChronosphereRedeem'
@@ -1066,6 +1067,8 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 </p>
               </div>
             </div>
+            {/* Masquée dès que la lecture commence : elle décalerait l'écran d'attente. */}
+            {!reading && !result && <RoueNatale birthDate={birthDate} birthTime={birthTimeUnknown ? '' : birthTime} legende className="mt-6" />}
 
             <div className="my-6 h-px bg-gold/20" />
 
@@ -1290,7 +1293,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
             )}
           </form>
 
-          {reading && !result && <ChronosphereRitual numbers={numbers} />}
+          {reading && !result && <ChronosphereRitual numbers={numbers} birthDate={birthDate} birthTime={birthTimeUnknown ? '' : birthTime} />}
 
           {/* Payment section — appears below form after local validation */}
           {showPayment && !hasToken && !result && (
@@ -1536,6 +1539,9 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
 
                   {sectionsById.birth_sky_context && (
                     <ResultSection eyebrow="Ciel utile du moment" title={sectionsById.birth_sky_context.title}>
+                      {result.profile?.birthDate && (
+                        <RoueNatale birthDate={result.profile.birthDate} birthTime={result.profile.birthTimeUnknown ? '' : result.profile.birthTime} natal={result.sky?.natal} ciel="jour" cielDate={result.createdAt} className="mb-6" />
+                      )}
                       <TextBlock content={sectionsById.birth_sky_context.content} />
                     </ResultSection>
                   )}

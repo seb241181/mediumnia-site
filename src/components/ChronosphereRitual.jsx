@@ -3,6 +3,8 @@ import { STARS } from '../lib/chronosphereStars.js'
 import { Constellation } from './ChronosphereSphere'
 import { TirageCartes } from './CarteLigne'
 import { PlanetesDecor } from './SystemeSolaire'
+import RoueNatale from './RoueNatale'
+import { instantNaissance } from '../lib/cielNatal.js'
 import './chronosphere-sphere.css'
 
 const STEPS = [
@@ -15,7 +17,7 @@ const STEPS = [
 
 // Attente d'une lecture : 38 secondes en moyenne, mesurées sur les tirages réels.
 // La barre avance selon le temps écoulé et n'atteint jamais 100 % d'elle-même.
-export default function ChronosphereRitual({ numbers }) {
+export default function ChronosphereRitual({ numbers, birthDate, birthTime }) {
   const [seconds, setSeconds] = useState(0)
   const panelRef = useRef(null)
 
@@ -28,11 +30,17 @@ export default function ChronosphereRitual({ numbers }) {
   }, [])
 
   const current = STEPS.reduce((found, [from], index) => (seconds >= from ? index : found), 0)
+  const montrerCiel = current < 3 && Boolean(instantNaissance(birthDate, birthTime))
   const progress = Math.round(96 * (1 - Math.exp(-seconds / 22)))
 
   return (
     <section ref={panelRef} className="mt-6 rounded-3xl border-2 border-gold/45 bg-white/85 p-6 text-center shadow-[0_18px_50px_rgba(26,21,53,.10)] md:p-10">
       <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">Votre ChronoSphère s’ouvre</p>
+      {montrerCiel ? (
+        <div aria-hidden="true" className="min-h-[23.5rem]">
+          <RoueNatale birthDate={birthDate} birthTime={birthTime} ciel={['aucun', 'jour', 'avance'][current]} className="roue--rituel" />
+        </div>
+      ) : (
       <div className="chrono-sphere chrono-sphere--ritual" aria-hidden="true">
         <span className="chrono-sphere__orbit chrono-sphere__orbit--one" />
         <span className="chrono-sphere__orbit chrono-sphere__orbit--two" />
@@ -45,6 +53,7 @@ export default function ChronosphereRitual({ numbers }) {
           ) : null
         })}
       </div>
+      )}
       <TirageCartes numbers={numbers} enchaine className="max-w-sm" />
       <p className="mt-6 min-h-[4rem] font-georgia text-xl leading-snug text-deep md:text-2xl" role="status">{STEPS[current][1]}</p>
       <div className="mx-auto mt-3 h-1.5 max-w-sm overflow-hidden rounded-full bg-gold/20" aria-hidden="true">

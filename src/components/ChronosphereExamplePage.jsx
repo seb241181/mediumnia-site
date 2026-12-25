@@ -59,11 +59,6 @@ function Section({ eyebrow, title, children, dark = false }) {
 export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, onNavigate }) {
   useEffect(() => { trackMediumiaMetric('chronosphere_example_view', 'chronosphere-example') }, [])
 
-  function startDraw() {
-    trackMediumiaMetric('chronosphere_example_cta', 'chronosphere-example:chronosphere')
-    onOpenChronosphere()
-  }
-
   return (
     <div className="cosmic-page cosmic-page--chronosphere min-h-screen bg-cream text-deep">
       <PublicPageNav current="decouvrir" onHome={onBack} />
@@ -98,7 +93,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
           </article>
 
           <div className="py-2 text-center">
-            <button type="button" onClick={startDraw} className="min-h-[52px] w-full rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90 sm:w-auto">Choisir mes trois nombres →</button>
+            <button type="button" onClick={() => { trackMediumiaMetric('chronosphere_example_cta', 'chronosphere-example:chronosphere'); onOpenChronosphere() }} className="min-h-[52px] w-full rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90 sm:w-auto">Choisir mes trois nombres →</button>
             <p className="mt-3 font-georgia text-sm text-mist">Un tirage complet pour 5 €. La suite de l’exemple continue ci-dessous.</p>
           </div>
 
@@ -226,7 +221,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
               L’exemple montre la structure. Votre vrai tirage utilise vos données de naissance, les trois fréquences choisies et votre thème pour produire une lecture différente.
             </p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              <button onClick={startDraw} className="rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">Faire mon tirage — dès 5 € →</button>
+              <button onClick={() => { trackMediumiaMetric('chronosphere_example_cta', 'chronosphere-example:chronosphere'); onOpenChronosphere() }} className="rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">Faire mon tirage — dès 5 € →</button>
               <button onClick={onBack} className="rounded-xl border border-gold/45 px-7 py-4 font-georgia text-base font-bold text-deep transition-colors hover:bg-gold/[.08]">Retour à MediumIA</button>
             </div>
           </article>

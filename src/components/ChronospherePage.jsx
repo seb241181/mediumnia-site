@@ -364,16 +364,16 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   const offersRef = useRef(null)
   const launchRef = useRef(null)
 
+  useEffect(() => {
+    if (showPayment) trackMediumiaMetric('chronosphere_payment_opened', 'chronosphere')
+  }, [showPayment])
+
   useEffect(() => { trackMediumiaMetric('chronosphere_view', 'chronosphere') }, [])
 
   useEffect(() => {
     if (result) { clearChronosphereDraft(); return }
     writeChronosphereDraft({ fullName, birthDate, birthTime, birthTimeUnknown, birthPlace, deliveryEmail, theme, customTheme, numbers })
   }, [result, fullName, birthDate, birthTime, birthTimeUnknown, birthPlace, deliveryEmail, theme, customTheme, numbers])
-
-  useEffect(() => {
-    if (showPayment) trackMediumiaMetric('chronosphere_payment_opened', 'chronosphere')
-  }, [showPayment])
 
   useEffect(() => { drawTokenRef.current = drawToken }, [drawToken])
 
@@ -1363,10 +1363,10 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
           {/* Results */}
           {result && parts && (
             <div ref={resultsRef} className="chrono-print mt-10 scroll-mt-24 space-y-5">
-              <header className="chrono-print-only">
+              <div className="chrono-print-only">
                 <p className="font-georgia text-2xl text-deep">ChronoSphère 999</p>
                 <p className="mt-1 font-georgia text-sm text-mist">Lecture de {esc(result.profile?.fullName)} · {fullDate(result.createdAt)}</p>
-              </header>
+              </div>
 
               {creditState && (
                 <div className="chrono-no-print rounded-xl border border-gold/35 bg-gold/[.08] px-4 py-3 text-center font-georgia text-sm text-deep">

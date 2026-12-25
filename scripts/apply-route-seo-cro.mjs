@@ -176,33 +176,13 @@ app = replaceRequired(
 await writeFile(appPath, app)
 
 let chronosphere = await readFile(chronospherePath, 'utf8')
-
-chronosphere = replaceRequired(
-  chronosphere,
-  `              Ces informations servent aux calculs astrologiques du tirage : ciel natal, Ascendant, Milieu du Ciel, maisons et fenêtres temporelles.`,
-  `              Date, heure et lieu exacts permettent de calculer votre ciel de naissance : Ascendant, Milieu du Ciel, maisons et fenêtres temporelles. Rien n’est estimé : aucune heure approximative n’est inventée.`,
-  'Chronosphere birth-data explanation',
-)
+// Les textes sur la naissance et le choix des nombres vivent désormais dans la page.
 
 chronosphere = replaceRequired(
   chronosphere,
   `                  Heure exacte`,
   `                  Heure exacte de naissance`,
   'Chronosphere birth-time label',
-)
-
-chronosphere = replaceRequired(
-  chronosphere,
-  `                  className="w-full rounded-xl border-2 border-gold/25 bg-white px-4 py-3.5 font-georgia text-base text-deep outline-none focus:border-gold/60 disabled:opacity-60"\n                />\n              </div>\n              <div className="md:col-span-2">`,
-  `                  className="w-full rounded-xl border-2 border-gold/25 bg-white px-4 py-3.5 font-georgia text-base text-deep outline-none focus:border-gold/60 disabled:opacity-60"\n                />\n                <p className="mt-1.5 font-georgia text-xs leading-relaxed text-mist">\n                  Indispensable pour calculer l’Ascendant, le Milieu du Ciel et les maisons. Si vous ne la connaissez pas, vérifiez votre acte de naissance avant de lancer le tirage.\n                </p>\n              </div>\n              <div className="md:col-span-2">`,
-  'Chronosphere exact-time helper',
-)
-
-chronosphere = replaceRequired(
-  chronosphere,
-  `            {/* Numbers */}\n            <div className="mb-7 grid grid-cols-3 gap-3 md:gap-5">`,
-  `            {/* Numbers */}\n            <div className="mb-4 rounded-xl border border-gold/25 bg-gold/[.06] px-4 py-3.5">\n              <p className="font-georgia text-sm leading-relaxed text-deep/80">\n                Choisissez spontanément <strong className="text-deep">trois nombres différents entre 1 et 58</strong>. Le site ne tire rien au hasard à votre place : chaque nombre correspond à une carte existante de mon Oracle des Lignes de Temps. Le premier désigne la carte principale ; les deux suivants ses résonances. Il n’y a pas de bon ou de mauvais choix.\n              </p>\n            </div>\n            <div className="mb-7 grid grid-cols-3 gap-3 md:gap-5">`,
-  'Chronosphere number-choice explanation',
 )
 
 chronosphere = replaceRequired(

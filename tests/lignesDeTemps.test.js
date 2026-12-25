@@ -28,7 +28,7 @@ test('le jeu compte 58 cartes, chacune avec son nom, sa famille et ses deux imag
 })
 
 test('les visuels sont ceux de ce jeu, jamais ceux de l’Oracle Au-delà', () => {
-  for (const p of ['src/data/lignesDeTemps.js', 'src/components/CarteLigne.jsx', 'src/components/ChronosphereJeu.jsx', 'src/components/SystemeSolaire.jsx', 'src/components/lignes-de-temps.css']) {
+  for (const p of ['src/components/ChronospherePage.jsx', 'src/components/RoueNatale.jsx', 'src/data/lignesDeTemps.js', 'src/components/CarteLigne.jsx', 'src/components/ChronosphereJeu.jsx', 'src/components/SystemeSolaire.jsx', 'src/components/lignes-de-temps.css']) {
     assert.doesNotMatch(read(p), /images\/oracle/)
   }
 })

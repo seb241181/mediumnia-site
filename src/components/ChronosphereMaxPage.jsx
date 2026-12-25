@@ -6,7 +6,8 @@ import { getSolarTemperament } from '../../lib/chronosphereSolarTemperament.js'
 import { summarizeChronosphereLine } from '../../lib/chronosphereMaxCompare.js'
 import { getChronosphereReading } from '../../lib/chronosphereReading.js'
 import { useAuth } from '../lib/useAuth.js'
-import CarteLigne from './CarteLigne'
+import CarteLigne, { CarteDecouverte } from './CarteLigne'
+import RoueNatale from './RoueNatale'
 import PublicPageNav from './PublicPageNav'
 import ChronosphereSphere from './ChronosphereSphere'
 import ChronosphereRitual from './ChronosphereRitual'
@@ -291,6 +292,11 @@ function SequenceRail({ entries }) {
           <article key={entry.id} className={`flex min-w-0 flex-col rounded-2xl border p-4 ${opened?.id === entry.id ? 'border-gold bg-gold/[.08]' : 'border-gold/20 bg-cream/75'}`}>
             <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">Lecture {entry.sequenceNumber}</p>
             <p className="mt-1 font-georgia text-sm text-mist">{formatDate(entry.readAt)}</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-[0.72rem]">
+              {[entry.snapshot.mainCard, ...(entry.snapshot.resonances || [])].filter(Boolean).map((card, index) => (
+                <CarteDecouverte key={`${card.number}-${index}`} numero={card.number} delai={index * 350} />
+              ))}
+            </div>
             <h3 className="mt-3 font-georgia text-lg font-medium text-deep">{entry.snapshot.mainCard?.name}</h3>
             <p className="mt-2 font-georgia text-sm leading-relaxed text-deep/72">{entry.snapshot.synthesis}</p>
             <p className="mt-3 font-georgia text-xs text-gold">
@@ -396,6 +402,7 @@ function FinalSynthesis({ timeline }) {
       {synthesis.redThread && (
         <div className="mt-4 rounded-2xl border border-gold bg-gold/10 p-4">
           <p className="font-georgia text-[10px] uppercase tracking-[0.14em] text-gold">Votre carte fil rouge</p>
+          <CarteDecouverte numero={synthesis.redThread.number} grande legende={false} className="mx-auto my-3 max-w-[9rem]" />
           <p className="mt-2 font-georgia text-lg text-cream">N°{synthesis.redThread.number} · {synthesis.redThread.name}</p>
           <p className="mt-1 font-georgia text-sm leading-relaxed text-cream/78">
             Vous l’avez choisie aux lectures {synthesis.redThread.readings.join(', ')}. C’est un repère symbolique tiré de vos propres choix, pas une annonce.
@@ -969,6 +976,12 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
             <div className="mt-7">
               <SolarTemperamentPanel sign={chronosphereMaxDemoProfile.solarSign} timelineTitle={selected.title} />
             </div>
+            <section className="mt-7 rounded-3xl border border-gold/25 bg-white/80 p-5 text-center md:p-8">
+              <p className="font-georgia text-[10px] uppercase tracking-[0.18em] text-gold">Le ciel avance, votre naissance reste</p>
+              <h2 className="mx-auto mt-2 max-w-2xl font-georgia text-2xl font-medium leading-tight text-deep md:text-3xl">Trois lectures, trois ciels différents autour de vous.</h2>
+              <p className="mx-auto mt-3 max-w-2xl font-georgia text-sm leading-relaxed text-deep/75">Dans cet exemple fictif, le ciel part de la première lecture, le 7 août, et avance jour après jour.</p>
+              <RoueNatale birthDate={chronosphereMaxDemoProfile.birthDate} birthTime={chronosphereMaxDemoProfile.birthTime} ciel="avance" cielDate={selected.entries[0].readAt} note="Au centre, une naissance fictive." className="mt-5" />
+            </section>
             <section className="mt-9 grid gap-4 md:grid-cols-2">
               {chronosphereMaxDemoTimelines.map((timeline) => (
                 <TimelineCard key={timeline.id} timeline={timeline} selected={timeline.id === selected.id} onSelect={setSelectedId} />

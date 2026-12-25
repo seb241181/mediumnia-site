@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { carte, imageCarte } from '../data/lignesDeTemps.js'
 import './lignes-de-temps.css'
 
@@ -29,6 +29,24 @@ export default function CarteLigne({ numero, visible = true, grande = false, leg
       </span>
     </span>
   )
+}
+
+// Même carte, qui se retourne quand elle arrive à l'écran.
+export function CarteDecouverte({ delai = 0, className = '', ...carteProps }) {
+  const [visible, setVisible] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') { setVisible(true); return undefined }
+    let timer
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      timer = window.setTimeout(() => setVisible(true), 350 + delai)
+    }, { threshold: 0.3 })
+    observer.observe(ref.current)
+    return () => { observer.disconnect(); window.clearTimeout(timer) }
+  }, [delai])
+  return <span ref={ref} className={`block ${className}`}><CarteLigne {...carteProps} visible={visible} /></span>
 }
 
 const ROLES = ['Carte principale', 'Résonance I', 'Résonance II']

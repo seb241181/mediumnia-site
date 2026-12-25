@@ -20,7 +20,7 @@ function completeReading() {
 
 test('Chronosphere V2 exposes stable schema and engine versions', () => {
   assert.equal(CHRONOSPHERE_SCHEMA_VERSION, 'chronosphere-v2')
-  assert.equal(CHRONOSPHERE_ENGINE_VERSION, 'chronosphere-999-58-v2')
+  assert.equal(CHRONOSPHERE_ENGINE_VERSION, 'chronosphere-999-58-v3')
 })
 
 test('structured V2 reading requires the 30-second summary, 9 sections and realignment act', () => {

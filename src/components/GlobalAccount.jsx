@@ -224,7 +224,7 @@ export default function GlobalAccount() {
       if (!host) {
         host = document.createElement('div')
         host.id = 'mediumia-chronosphere-recommendations'
-        host.className = 'pt-1'
+        host.className = 'chrono-no-print pt-1'
         act.insertAdjacentElement('afterend', host)
       }
       setRecommendTarget(host)

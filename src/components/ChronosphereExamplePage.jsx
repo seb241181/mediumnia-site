@@ -2,37 +2,47 @@ import { useEffect } from 'react'
 import LegalFooter from './LegalFooter'
 import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 import PublicPageNav from './PublicPageNav'
+import CarteLigne from './CarteLigne'
 
 const DEMO_CARDS = [
   {
     number: '17',
     role: 'FRÉQUENCE PRINCIPALE',
-    name: 'L’Ouverture',
-    meta: 'Expansion · mouvement',
-    text: 'Une dynamique commence à sortir de l’attente. Le potentiel n’est pas encore totalement stabilisé, mais quelque chose demande à être accueilli plutôt qu’analysé indéfiniment.',
+    name: 'Le Filtre de Fréquence',
+    meta: 'Outils de Transmutation',
+    text: 'Une possibilité se présente, et tu n’as pas à tout laisser entrer. La carte invite à trier : garder ce qui te porte vraiment, laisser dehors les avis et les peurs qui brouillent ton choix.',
   },
   {
     number: '31',
     role: 'RÉSONANCE I',
-    name: 'La Bifurcation',
-    meta: 'Choix · repositionnement',
-    text: 'Cette résonance introduit un choix réel : continuer selon l’ancien réflexe de sécurité, ou tester une voie plus alignée avec ce qui cherche à émerger.',
+    name: 'Le Grand Chronomètre',
+    meta: 'Balises et Ancrages · Saturne',
+    text: 'Saturne donne un cadre et une échéance. Cette résonance introduit un choix réel : continuer d’attendre le moment parfait, ou te donner une limite claire pour essayer.',
   },
   {
     number: '44',
     role: 'RÉSONANCE II',
-    name: 'L’Alignement',
-    meta: 'Cohérence · incarnation',
-    text: 'La seconde résonance rappelle que la bonne direction n’est pas forcément la plus spectaculaire : elle est celle que les actes quotidiens peuvent réellement soutenir.',
+    name: 'La Fréquence Source',
+    meta: 'Balises et Ancrages · Alcyone',
+    text: 'La seconde résonance ramène à l’origine de ton projet. La bonne direction n’est pas forcément la plus spectaculaire : c’est celle qui reste fidèle à ce qui t’a donné envie de commencer.',
   },
 ]
 
+// Les dates de l'exemple suivent le jour de la visite : elles ne sont jamais passées.
+function exampleRange(from, to, now = new Date()) {
+  const day = (offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
+  const label = (date, options) => new Intl.DateTimeFormat('fr-FR', options).format(date)
+  const [start, end] = [day(from), day(to)]
+  const full = { day: 'numeric', month: 'long' }
+  return `${label(start, start.getMonth() === end.getMonth() ? { day: 'numeric' } : full)} → ${label(end, full)}`
+}
+
 const TIMELINE = [
   { label: 'Maintenant', date: 'Aujourd’hui', note: 'Observer ce qui insiste sans forcer une réponse.' },
-  { label: 'Préparation', date: '8 → 18 octobre', note: 'Clarifier, structurer, préparer une demande ou une décision.' },
-  { label: 'Fenêtre secondaire', date: '24 → 31 octobre', note: 'Tester, échanger, présenter une première version.' },
-  { label: 'Fenêtre prioritaire', date: '7 → 17 novembre', note: 'Période la plus fluide de l’exemple pour avancer concrètement.' },
-  { label: 'Vigilance', date: '21 → 26 novembre', note: 'Éviter les décisions prises uniquement sous pression.' },
+  { label: 'Préparation', date: exampleRange(8, 18), note: 'Clarifier, structurer, préparer une demande ou une décision.' },
+  { label: 'Fenêtre secondaire', date: exampleRange(24, 31), note: 'Tester, échanger, présenter une première version.' },
+  { label: 'Fenêtre prioritaire', date: exampleRange(38, 48), note: 'Période la plus fluide de l’exemple pour avancer concrètement.' },
+  { label: 'Vigilance', date: exampleRange(52, 57), note: 'Éviter les décisions prises uniquement sous pression.' },
 ]
 
 function Section({ eyebrow, title, children, dark = false }) {
@@ -63,7 +73,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
           </p>
           <div className="mx-auto mt-7 max-w-2xl rounded-2xl border border-gold/35 bg-white/75 px-5 py-4">
             <p className="font-georgia text-sm leading-relaxed text-deep/75">
-              <strong className="text-deep">Exemple fictif.</strong> Le prénom, les cartes, les données astrologiques et les dates ci-dessous sont créés uniquement pour illustrer la forme et la profondeur d’un tirage. Aucune personne réelle n’est utilisée.
+              <strong className="text-deep">Exemple fictif.</strong> Les trois cartes font bien partie de mon jeu ; le prénom, les données astrologiques et les dates ci-dessous sont créés uniquement pour illustrer la forme et la profondeur d’un tirage. Aucune personne réelle n’est utilisée.
             </p>
           </div>
           <div className="mx-auto mt-4 max-w-2xl rounded-2xl border border-gold/25 bg-gold/[.06] px-5 py-4 text-left">
@@ -82,6 +92,11 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
               La dynamique est <strong className="text-deep">favorable mais en construction</strong>. Le mouvement devient plus porteur lorsque tu cesses d’attendre un signe supplémentaire et que tu transformes ton intuition en une action vérifiable.
             </p>
           </article>
+
+          <div className="py-2 text-center">
+            <button type="button" onClick={() => { trackMediumiaMetric('chronosphere_example_cta', 'chronosphere-example:chronosphere'); onOpenChronosphere() }} className="min-h-[52px] w-full rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90 sm:w-auto">Choisir mes trois nombres →</button>
+            <p className="mt-3 font-georgia text-sm text-mist">Un tirage complet pour 5 €. La suite de l’exemple continue ci-dessous.</p>
+          </div>
 
           <Section eyebrow="01" title="La photographie de l’instant">
             <p>
@@ -113,6 +128,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
             <section className="grid gap-4 md:grid-cols-3">
               {DEMO_CARDS.map((card, index) => (
                 <article key={card.number} className={`rounded-2xl border-2 p-5 ${index === 0 ? 'border-gold bg-gold/[.09]' : 'border-gold/30 bg-white/80'}`}>
+                  <CarteLigne numero={card.number} grande legende={false} className="mx-auto mb-4 max-w-[11rem]" />
                   <p className="font-georgia text-[10px] uppercase tracking-[0.13em] text-mist">{card.role} · N°{card.number}</p>
                   <h3 className="mt-2 font-georgia text-xl font-medium">{card.name}</h3>
                   <p className="mt-1 font-georgia text-xs text-gold">{card.meta}</p>
@@ -122,7 +138,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
             </section>
             <div className="mt-5 rounded-2xl bg-cream/70 p-5">
               <p>
-                <strong>La synthèse :</strong> ensemble, les trois fréquences décrivent moins une promesse qu’un passage : une possibilité apparaît, elle oblige à choisir, puis elle demande de vérifier si ce choix est vivable. Le triangle complet devient <strong>ouvrir → choisir → incarner</strong>.
+                <strong>La synthèse :</strong> ensemble, les trois fréquences décrivent moins une promesse qu’un passage : trier ce qui compte, se donner un cadre, puis vérifier que ce choix reste fidèle à l’élan de départ. Le triangle complet devient <strong>trier → cadrer → incarner</strong>.
               </p>
             </div>
           </Section>

@@ -138,3 +138,16 @@ test('le brouillon reste dans l’onglet et disparaît avec la lecture', () => {
   assert.doesNotMatch(draft, /localStorage/)
   assert.match(read('src/components/ChronospherePage.jsx'), /if \(result\) \{ clearChronosphereDraft\(\); return \}/)
 })
+
+test('formulaire rempli sans offre : le bouton répond et montre l’étape manquante', () => {
+  const page = read('src/components/ChronospherePage.jsx')
+  assert.doesNotMatch(page, /disabled=\{[^}]*!selectedProduct/)
+  assert.match(page, /if \(!selectedProduct\) \{\n\s+setOfferMissing\(true\)[\s\S]{0,120}return/)
+  assert.match(page, /Il vous reste à choisir le tirage unique/)
+})
+
+test('un lien personnel collé dans une page déjà ouverte est repris', () => {
+  const page = read('src/components/ChronospherePage.jsx')
+  assert.match(page, /addEventListener\('hashchange', onHashChange\)/)
+  assert.match(page, /\}, \[resumeRequest\]\)/)
+})

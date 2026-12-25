@@ -356,6 +356,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   const [creditState, setCreditState] = useState(null)
   const [consentAccepted, setConsentAccepted] = useState(false)
   const [showPayment, setShowPayment] = useState(false)
+  const [offerMissing, setOfferMissing] = useState(false)
   const [resumeMessage, setResumeMessage] = useState('')
   const paypalContainerRef = useRef(null)
   const drawTokenRef = useRef(pendingPayment?.drawToken || pendingPayment?.packToken || drawToken)
@@ -376,6 +377,17 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   }, [result, fullName, birthDate, birthTime, birthTimeUnknown, birthPlace, deliveryEmail, theme, customTheme, numbers])
 
   useEffect(() => { drawTokenRef.current = drawToken }, [drawToken])
+
+  // Un lien personnel collé dans une page déjà ouverte est repris sans recharger,
+  // et sans perdre ce qui vient d'être rempli.
+  const [resumeRequest, setResumeRequest] = useState(0)
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash.startsWith('#resume=')) setResumeRequest((count) => count + 1)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   useEffect(() => {
     const hash = window.location.hash
@@ -432,7 +444,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
       cancelled = true
       if (messageTimer) window.clearTimeout(messageTimer)
     }
-  }, [])
+  }, [resumeRequest])
 
   useEffect(() => {
     if (!drawToken) return
@@ -670,7 +682,11 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
     setError('')
     const err = validateForm()
     if (err) { setError(err); return }
-    if (!selectedProduct) { setError('Choisissez le tirage unique ou le pack de 3 tirages.'); return }
+    if (!selectedProduct) {
+      setOfferMissing(true)
+      offersRef.current?.scrollIntoView({ block: 'center' })
+      return
+    }
     trackMediumiaMetric('chronosphere_form_ready', 'chronosphere')
     setShowPayment(true)
   }
@@ -1145,6 +1161,11 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 <legend className="mb-3 font-georgia text-[13px] uppercase tracking-[0.14em] text-gold">
                   Choisissez votre offre
                 </legend>
+                {offerMissing && !selectedProduct && (
+                  <p role="alert" className="mb-3 rounded-xl border-2 border-gold bg-gold/[.12] px-4 py-3 font-georgia text-sm font-bold text-deep">
+                    Tout est rempli. Il vous reste à choisir le tirage unique ou le pack de 3 tirages.
+                  </p>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <button
                     type="button"
@@ -1227,7 +1248,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                   </div>
                   <button
                     type="submit"
-                    disabled={loading || !paypalConfig || !selectedProduct}
+                    disabled={loading || !paypalConfig}
                     className="w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
                     Procéder au paiement →

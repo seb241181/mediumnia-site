@@ -128,7 +128,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
             <section className="grid gap-4 md:grid-cols-3">
               {DEMO_CARDS.map((card, index) => (
                 <article key={card.number} className={`rounded-2xl border-2 p-5 ${index === 0 ? 'border-gold bg-gold/[.09]' : 'border-gold/30 bg-white/80'}`}>
-                  <CarteLigne numero={card.number} grande className="mx-auto mb-4 max-w-[11rem]" />
+                  <CarteLigne numero={card.number} grande legende={false} className="mx-auto mb-4 max-w-[11rem]" />
                   <p className="font-georgia text-[10px] uppercase tracking-[0.13em] text-mist">{card.role} · N°{card.number}</p>
                   <h3 className="mt-2 font-georgia text-xl font-medium">{card.name}</h3>
                   <p className="mt-1 font-georgia text-xs text-gold">{card.meta}</p>

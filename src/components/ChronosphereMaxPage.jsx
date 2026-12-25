@@ -923,7 +923,7 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
             <div className="mt-5 grid gap-3 md:grid-cols-3">
               {(lastResult.cards || []).map((card, index) => (
                 <article key={`${card.number}-${index}`} className="rounded-2xl border border-gold/25 bg-white/80 p-4">
-                  <CarteLigne numero={card.number} grande className="mx-auto mb-4 max-w-[10rem]" />
+                  <CarteLigne numero={card.number} grande legende={false} className="mx-auto mb-4 max-w-[10rem]" />
                   <p className="font-georgia text-[10px] uppercase tracking-[0.14em] text-gold">{index === 0 ? 'Fréquence principale' : `Résonance ${index}`}</p>
                   <h3 className="mt-2 font-georgia text-lg font-medium text-deep">N°{card.number} · {card.name}</h3>
                   <p className="mt-2 font-georgia text-xs text-mist">{card.block}{card.astre ? ` · ${card.astre}` : ''}</p>

@@ -101,7 +101,7 @@
 .planetes-decor img { position: absolute; max-width: none; height: auto; animation: planete-flotte 9s ease-in-out infinite; }
 .planetes-decor--titre .planetes-decor__saturne { top: 0; left: 2%; width: 4.6rem; }
 .planetes-decor--titre .planetes-decor__jupiter { top: 0.2rem; right: 4%; width: 3rem; animation-delay: -3s; }
-.planetes-decor--titre .planetes-decor__mars { top: 2.6rem; right: 27%; width: 1.05rem; animation-delay: -5s; }
+.planetes-decor--titre .planetes-decor__mars { top: 1.7rem; right: 27%; width: 1.05rem; animation-delay: -5s; }
 .planetes-decor--titre .planetes-decor__neptune { top: -0.3rem; left: 26%; width: 1.2rem; animation-delay: -2s; }
 .planetes-decor--titre .planetes-decor__lune { top: -0.9rem; right: 25%; width: 0.95rem; animation-delay: -6s; }
 @media (min-width: 60rem) {

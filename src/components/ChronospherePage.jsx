@@ -1510,13 +1510,13 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     <div className="grid gap-3 md:grid-cols-3">
                       {result.cards.map((card, i) => (
                         <article key={card.number} className={`rounded-2xl border p-4 ${i === 0 ? 'border-gold bg-white' : 'border-gold/30 bg-white/70'}`}>
-                          <CarteLigne numero={card.number} grande className="mx-auto mb-4 max-w-[11rem]" />
+                          <CarteLigne numero={card.number} grande legende={false} className="mx-auto mb-4 max-w-[11rem]" />
                           <p className="font-georgia text-[10px] uppercase tracking-[0.12em] text-gold">
                             {i === 0 ? 'Fréquence principale' : `Résonance ${i}`} · N°{String(card.number).padStart(2, '0')}
                           </p>
                           <h3 className="mt-2 font-georgia text-lg font-medium leading-tight text-deep">{esc(card.name)}</h3>
                           <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">
-                            {esc(card.block)} · {esc(card.density)}
+                            {esc(card.block)}{card.density ? ` · densité ${esc(card.density).toLowerCase()}` : ''}
                             {card.astre ? ` · ${esc(card.astre)}` : ''}
                           </p>
                         </article>

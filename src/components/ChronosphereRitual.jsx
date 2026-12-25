@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { STARS } from '../lib/chronosphereStars.js'
 import { Constellation } from './ChronosphereSphere'
+import { TirageCartes } from './CarteLigne'
+import { PlanetesDecor } from './SystemeSolaire'
 import './chronosphere-sphere.css'
 
 const STEPS = [
@@ -34,6 +36,7 @@ export default function ChronosphereRitual({ numbers }) {
       <div className="chrono-sphere chrono-sphere--ritual" aria-hidden="true">
         <span className="chrono-sphere__orbit chrono-sphere__orbit--one" />
         <span className="chrono-sphere__orbit chrono-sphere__orbit--two" />
+        <PlanetesDecor astres={['saturne', 'venus', 'neptune']} className="planetes-decor--orbite" />
         <Constellation numbers={numbers} />
         {numbers.map((value, index) => {
           const star = STARS[Number(value) - 1]
@@ -42,6 +45,7 @@ export default function ChronosphereRitual({ numbers }) {
           ) : null
         })}
       </div>
+      <TirageCartes numbers={numbers} enchaine className="max-w-sm" />
       <p className="mt-6 min-h-[4rem] font-georgia text-xl leading-snug text-deep md:text-2xl" role="status">{STEPS[current][1]}</p>
       <div className="mx-auto mt-3 h-1.5 max-w-sm overflow-hidden rounded-full bg-gold/20" aria-hidden="true">
         <div className="h-full rounded-full bg-gold transition-[width] duration-700 ease-out" style={{ width: `${progress}%` }} />

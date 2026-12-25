@@ -82,9 +82,9 @@ export const chronosphereMaxDemoResults = [
     theme: 'Relation / séparation',
     quality: 'soutien en construction',
     cards: [
-      { number: 17, name: 'L’Ouverture', block: 'Passage', density: 'air', astre: 'Vénus' },
-      { number: 31, name: 'La Bifurcation', block: 'Choix', density: 'feu', astre: 'Mars' },
-      { number: 44, name: 'L’Alignement', block: 'Incarnation', density: 'terre', astre: 'Saturne' },
+      { number: 17, name: 'Le Filtre de Fréquence', block: 'Outils de Transmutation', density: 'MOYENNE', astre: null },
+      { number: 31, name: 'Le Grand Chronomètre', block: 'Balises et Ancrages', density: 'HAUTE', astre: 'Saturne' },
+      { number: 44, name: 'La Fréquence Source', block: 'Balises et Ancrages', density: 'BASSE', astre: 'Alcyone' },
     ],
     peak: {
       start: '2026-09-08',
@@ -100,9 +100,9 @@ export const chronosphereMaxDemoResults = [
     theme: 'Relation / séparation',
     quality: 'soutien plus net',
     cards: [
-      { number: 17, name: 'L’Ouverture', block: 'Passage', density: 'air', astre: 'Vénus' },
-      { number: 22, name: 'Le Seuil', block: 'Passage', density: 'eau', astre: 'Lune' },
-      { number: 51, name: 'La Parole tenue', block: 'Lien', density: 'air', astre: 'Mercure' },
+      { number: 17, name: 'Le Filtre de Fréquence', block: 'Outils de Transmutation', density: 'MOYENNE', astre: null },
+      { number: 22, name: 'L’Épée de Fréquence', block: 'Outils de Transmutation', density: 'MOYENNE', astre: null },
+      { number: 51, name: 'La Loi du Rythme', block: 'Lois de la Terre 999', density: 'MOYENNE', astre: null },
     ],
     peak: {
       start: '2026-09-18',
@@ -122,9 +122,9 @@ export const chronosphereMaxDemoResults = [
     theme: 'Relation / séparation',
     quality: 'clarification active',
     cards: [
-      { number: 51, name: 'La Parole tenue', block: 'Lien', density: 'air', astre: 'Mercure' },
-      { number: 17, name: 'L’Ouverture', block: 'Passage', density: 'air', astre: 'Vénus' },
-      { number: 9, name: 'Le Détachement juste', block: 'Libération', density: 'terre', astre: 'Saturne' },
+      { number: 51, name: 'La Loi du Rythme', block: 'Lois de la Terre 999', density: 'MOYENNE', astre: null },
+      { number: 17, name: 'Le Filtre de Fréquence', block: 'Outils de Transmutation', density: 'MOYENNE', astre: null },
+      { number: 9, name: 'Le Souffle de l’Esprit', block: 'Portails de Passage', density: 'BASSE', astre: null },
     ],
     peak: {
       start: '2026-10-01',

@@ -1,4 +1,5 @@
 import { STARS, toggleStar } from '../lib/chronosphereStars.js'
+import { PlanetesDecor } from './SystemeSolaire'
 import './chronosphere-sphere.css'
 
 const ROLES = ['Carte principale', 'Première résonance', 'Seconde résonance']
@@ -34,6 +35,7 @@ export default function ChronosphereSphere({ numbers, onChange, disabled = false
       <div className={`chrono-sphere ${complete ? 'is-complete' : ''}`} role="group" aria-label="Les 58 étoiles de la ChronoSphère">
         <span className="chrono-sphere__orbit chrono-sphere__orbit--one" aria-hidden="true" />
         <span className="chrono-sphere__orbit chrono-sphere__orbit--two" aria-hidden="true" />
+        <PlanetesDecor astres={['saturne', 'venus', 'neptune']} className="planetes-decor--orbite" />
         <Constellation numbers={numbers} />
         {STARS.map((star) => {
           const rank = numbers.indexOf(String(star.number))

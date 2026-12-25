@@ -1,4 +1,5 @@
 import FollowupSms from './FollowupSms.jsx'
+import OracleSalesGuard from './OracleSalesGuard.jsx'
 import { useEffect, useState } from 'react'
 
 // Page « Aujourd'hui » du pilotage : la journée, ce qui attend une réponse, la
@@ -133,11 +134,14 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
 
   if (!data) {
     return (
+      <>
+      {!demoData && <OracleSalesGuard session={session} />}
       <section className={card} aria-busy={!error}>
         {error
           ? <p role="alert" className="font-georgia text-sm text-red-800">Le secrétariat ne répond pas. <button type="button" className="underline" onClick={() => setReload((n) => n + 1)}>Réessayer</button></p>
           : <p className="font-georgia text-sm text-mist">Préparation de votre journée…</p>}
       </section>
+      </>
     )
   }
 
@@ -147,6 +151,7 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
 
   return (
     <div className="space-y-5" data-secretariat-today="v1">
+      {!demoData && <OracleSalesGuard session={session} />}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-georgia text-2xl font-medium text-deep sm:text-3xl">Bonjour{ownerFirstName ? ` ${ownerFirstName}` : ''}</h2>

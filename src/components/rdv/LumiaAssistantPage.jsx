@@ -1,4 +1,5 @@
 import OracleCsv from './OracleCsv.jsx'
+import OracleSalesGuard from './OracleSalesGuard.jsx'
 import { useEffect, useState } from 'react'
 import AgentChat from '../AgentChat.jsx'
 import { useAuth } from '../../lib/useAuth'
@@ -144,6 +145,7 @@ export default function LumiaAssistantPage({ onBack, initialMessage = '' }) {
 
   return (
     <main className="min-h-screen bg-cream pt-8 md:pt-12">
+      <div className="mx-auto max-w-3xl px-4"><OracleSalesGuard session={session} details /></div>
       <OracleAccessPanel session={session} />
       <AgentChat
         agentId={LUMIA_AGENT_ID}

@@ -28,6 +28,8 @@ update lumia_oracle_mode set stock_limit=224;
 SQL
 db -c "select md5(string_agg(proname||prosrc,'' order by proname)) from pg_proc where proname in ('lumia_claim_oracle_stock','lumia_oracle_confirm','lumia_oracle_settle','lumia_oracle_refund','lumia_allocate_access')" > "$d/before"
 db -f supabase/migrations/20261225120000_oracle_sales_guard.sql
+db -c "select md5(prosrc) from pg_proc where proname='lumia_oracle_findings'" > "$d/findings"
+db -f supabase/migrations/20261225150000_oracle_declined_retry.sql
 db <<'SQL'
 -- Outils du banc : chaque scénario part d'un état vierge et est annulé.
 create schema t;
@@ -65,7 +67,7 @@ call t.run('paiement engagé depuis 9 min','perform t.claim(''a'',''9 min''); as
 call t.run('paiement engagé depuis 10 à 29 min : alerte seule','perform t.claim(''a'',''11 min''); assert t.tick()=''ok'' and t.rules()=''payment_slow''; assert t.tick(''18 min'')=''ok'' and t.stock()=224;');
 call t.run('paiement lent puis confirmé : alerte effacée','perform t.claim(''a'',''11 min''); perform t.tick(); assert t.pay(''a'')=''paid''; assert t.tick()=''ok'' and t.rules()='''' and t.stock()=224;');
 call t.run('mise en attente PayPal pendant 3 jours','o:=t.claim(''a'',''3 days''); perform public.lumia_oracle_note_capture(o,''pending''); assert t.tick()=''ok'' and t.rules()=''payment_pending'' and t.stock()=224;');
-call t.run('5 cartes refusées','for n in 1..5 loop o:=t.claim(''a''||n,''2 hours''); perform public.lumia_oracle_note_capture(o,''declined''); end loop; assert t.tick()=''ok'' and t.rules()=''payment_declined'' and t.stock()=224;');
+call t.run('5 cartes refusées','for n in 1..5 loop o:=t.claim(''a''||n,''2 hours''); perform public.lumia_oracle_release_declined(o,''ORDERa''||n); end loop; assert t.tick()=''ok'' and t.rules()=''payment_declined'' and t.stock()=224; assert t.tick(''25 hours'')=''ok'' and t.rules()='''';');
 call t.run('20 paniers abandonnés','for n in 1..20 loop o:=t.new(''a''||n); update public.lumia_oracle_orders set created_at=now()-interval ''5 hours'' where id=o; end loop; assert t.tick()=''ok'' and t.rules()='''';');
 call t.run('client hors zone, validé mais non débité','perform t.new(''a''); perform t.notice(''e'',''CHECKOUT.ORDER.APPROVED'',8,''3 hours'',false,''ORDERa''); assert t.tick()=''ok'' and t.rules()=''approval_unpaid'' and t.stock()=224;');
 call t.run('notification de rendez-vous en échec','perform t.notice(''e'',''PAYMENT.CAPTURE.COMPLETED'',8,''3 hours'',false,''ORDERRDV''); assert t.tick()=''ok'' and t.rules()=''notice_unlinked'' and t.stock()=224;');
@@ -91,6 +93,14 @@ call t.run('client validé, pas débité : refusé puis accepté après réouver
 call t.run('remboursement enregistré, accès suspendu','perform t.sold(''a'',''1 min''); perform t.claim(''b'',''31 min''); assert t.tick()=''closed''; assert public.lumia_oracle_refund(''CAPTUREa'',''REFUND0001'',3469,143,now())=''refunded''; assert (select suspended_at is not null from public.lumia_collector_access c join public.lumia_oracle_orders o on o.access_serial=c.serial where o.paypal_order_id=''ORDERa'');');
 call t.run('la surveillance ne modifie aucune commande, accès ou remboursement','perform t.sold(''a'',''5 hours''); perform t.claim(''b'',''40 min''); select md5((select jsonb_agg(to_jsonb(x) order by id)::text from public.lumia_oracle_orders x)||(select jsonb_agg(to_jsonb(x) order by serial)::text from public.lumia_collector_access x)||(select count(*) from public.lumia_oracle_refunds)) into s; assert t.tick()=''closed''; assert s=(select md5((select jsonb_agg(to_jsonb(x) order by id)::text from public.lumia_oracle_orders x)||(select jsonb_agg(to_jsonb(x) order by serial)::text from public.lumia_collector_access x)||(select count(*) from public.lumia_oracle_refunds)));');
 
+\echo == Carte refusée
+call t.run('refus : commande et coffret libérés, appel rejouable','update public.lumia_oracle_mode set stock_limit=1; o:=t.claim(''a'',''1 min''); assert public.lumia_claim_oracle_stock(''sandbox'',null,null)=''closed''; assert public.lumia_oracle_release_declined(o,''ORDERa'')=1; assert public.lumia_oracle_release_declined(o,''ORDERa'')=1; assert public.lumia_claim_oracle_stock(''sandbox'',null,null)=''available'';');
+call t.run('reprise : refusée sans demande du client, acceptée une seule fois','o:=t.claim(''a'',''1 min''); perform public.lumia_oracle_release_declined(o,''ORDERa''); assert public.lumia_claim_oracle_stock(''sandbox'',o,''ORDERa'')=''declined''; assert public.lumia_claim_oracle_stock(''sandbox'',o,''ORDERa'',2)=''declined''; assert public.lumia_claim_oracle_stock(''sandbox'',o,''ORDERa'',null)=''declined''; assert public.lumia_claim_oracle_stock(''sandbox'',o,''ORDERa'',1)=''claimed''; assert public.lumia_claim_oracle_stock(''sandbox'',o,''ORDERa'',1)=''review''; assert t.pay(''a'')=''paid''; assert t.tick()=''ok'' and t.rules()='''';');
+call t.run('nouvelle commande du même client après un refus : acceptée','o:=t.claim(''a'',''1 min''); perform public.lumia_oracle_release_declined(o,''ORDERa''); o:=t.new(''b''); update public.lumia_oracle_orders set buyer_email=''a@example.invalid'',beneficiary_hash=md5(''a'')||md5(''a'') where id=o; assert public.lumia_claim_oracle_stock(''sandbox'',o,''ORDERb'')=''claimed''; assert t.pay(''b'')=''paid''; assert public.lumia_claim_oracle_stock(''sandbox'',md5(''a'')::uuid,''ORDERa'',1)=''duplicate'';');
+call t.run('ventes fermées : reprise refusée avant tout débit','o:=t.claim(''a'',''1 min''); perform public.lumia_oracle_release_declined(o,''ORDERa''); update public.lumia_oracle_mode set stock_limit=0; assert public.lumia_claim_oracle_stock(''sandbox'',o,''ORDERa'',1)=''closed'';');
+call t.run('commande payée ou inconnue : jamais libérée','o:=t.claim(''a'',''1 min''); perform t.pay(''a''); assert t.refused(''select public.lumia_oracle_release_declined(md5(''''a'''')::uuid,''''ORDERa'''')'')=''invalid_order''; assert t.refused(''select public.lumia_oracle_release_declined(md5(''''a'''')::uuid,''''AUTRE'''')'')=''invalid_order'';');
+call t.run('second essai bloqué après un refus : les ventes ferment bien','o:=t.claim(''a'',''1 min''); perform public.lumia_oracle_note_capture(o,''pending''); update public.lumia_oracle_capture_states set noted_at=now()-interval ''2 hours''; perform public.lumia_oracle_release_declined(o,''ORDERa''); assert public.lumia_claim_oracle_stock(''sandbox'',o,''ORDERa'',1)=''claimed''; assert t.tick(''29 min'')=''ok''; assert t.tick(''31 min'')=''closed'' and t.stock()=0;');
+
 \echo == Réouverture humaine uniquement
 call t.run('cause disparue : reste fermé','perform t.claim(''a'',''31 min''); perform t.tick(); perform t.pay(''a''); assert t.tick()=''already_closed'' and t.stock()=0; assert (select cleared_at is not null and resolved_at is null from public.lumia_oracle_incidents where closes);');
 call t.run('réouverture refusée tant qu''une cause est ouverte','perform t.claim(''a'',''31 min''); perform t.tick(); assert t.refused(''select public.lumia_oracle_reopen_sales(md5(''''owner'''')::uuid,''''Je rouvre quand même'''')'')=''incidents_open'';');
@@ -111,7 +121,8 @@ do $$declare r text; bad text;begin
   select string_agg(t,',') into bad from unnest(array['lumia_oracle_guard','lumia_oracle_incidents','lumia_oracle_sales_log','lumia_oracle_capture_states']) t where has_table_privilege(r,'public.'||t,'select,insert,update,delete');
   assert bad is null,r||' '||bad;
  end loop;
- assert not exists(select from pg_proc p,unnest(array['anon','authenticated']) who where p.proname ~ '^lumia_oracle_(findings|guard|stock_lock|resolve|reopen|note)' and has_function_privilege(who,p.oid,'execute'));
+ assert not exists(select from pg_proc p,unnest(array['anon','authenticated']) who where p.proname ~ '^lumia_oracle_(findings|guard|stock_lock|resolve|reopen|note|release)' and has_function_privilege(who,p.oid,'execute'));
+ assert not has_function_privilege('anon','public.lumia_claim_oracle_stock(text,uuid,text,integer)','execute') and not has_function_privilege('authenticated','public.lumia_claim_oracle_stock(text,uuid,text,integer)','execute');
  assert not has_function_privilege('service_role','public.lumia_oracle_guard_tick(timestamptz)','execute');
  raise notice 'OK   aucun accès public, robot non déclenchable depuis le site';
 end $$;
@@ -127,6 +138,9 @@ echo "OK   la vente commencée aboutit, la fermeture attend puis s'applique"
 echo "OK   cette vente est encaissée et reçoit son accès, ventes fermées"
 echo "== Retour arrière"
 db -c "select md5(jsonb_agg(to_jsonb(x) order by id)::text) from lumia_oracle_orders x" > "$d/o1"
+db -f docs/lumia-test/annuler-carte-refusee.sql >/dev/null
+{ db -c "select md5(prosrc) from pg_proc where proname='lumia_oracle_findings'" | cmp -s - "$d/findings"; } || { echo "ECHEC   surveillance d'origine"; exit 1; }
+echo "OK   correction de la carte refusée retirée, surveillance d'origine rétablie"
 db -f docs/lumia-test/retirer-surveillance.sql >/dev/null
 { db -c "select md5(jsonb_agg(to_jsonb(x) order by id)::text) from lumia_oracle_orders x" | cmp -s - "$d/o1"; } || { echo "ECHEC   commandes identiques"; exit 1; }
 echo "OK   commandes identiques"

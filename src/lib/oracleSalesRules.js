@@ -7,7 +7,7 @@ export const ORACLE_RULES={
   notice_missing:['Aucune notification PayPal 3 heures après un paiement','Contrôle le webhook dans PayPal : il est peut-être mal réglé.'],
   payment_slow:['Paiement plus long que d’habitude','Rien à faire pour l’instant. Les ventes fermeront s’il reste bloqué.'],
   payment_pending:['Paiement mis en attente par PayPal','PayPal vérifie ce paiement. N’expédie pas avant la confirmation.'],
-  payment_declined:['Paiement refusé par PayPal','Le client n’a pas été débité. Il peut te contacter pour recommencer.'],
+  payment_declined:['Paiement refusé par PayPal','Le client n’a pas été débité. Il peut réessayer lui-même avec un autre moyen de paiement.'],
   notice_late:['Notification PayPal en retard','Rien à faire pour l’instant. Les ventes fermeront au bout de 3 heures.'],
   notice_unlinked:['Notification PayPal sans commande Oracle','Vérifie dans PayPal s’il s’agit d’un rendez-vous ou d’une formation.'],
   refund_unrecorded:['Remboursement non enregistré','Vérifie dans PayPal de quelle vente il s’agit. N’expédie pas une commande remboursée.'],

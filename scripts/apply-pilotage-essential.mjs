@@ -62,6 +62,7 @@ const compact = `
       </section>
 
       <OracleSalesFunnel totals={totals} />
+      <GiftSalesFunnel totals={totals} />
 
       <details className="rounded-2xl border border-gold/20 bg-white/65 p-4">
         <summary className="cursor-pointer font-georgia text-sm font-semibold text-deep">Inscriptions et ventes · détails</summary>

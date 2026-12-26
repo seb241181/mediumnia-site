@@ -40,6 +40,10 @@ export function MuseConsultationFormats() {
   return (
     <div className="muse-wrap muse-formats" aria-label="Formats de consultation">
       {formats.map(([title, detail]) => <div key={title}><strong>{title}</strong><p>{detail}</p></div>)}
+      <a className="muse-gift" href="/cartes-cadeaux?offre=consultation" onClick={() => trackMediumiaMetric('gift_home_click', 'home')}>
+        <span><strong>Offrir une consultation</strong>Une carte cadeau à imprimer ou envoyée à la date de votre choix. Valable 12 mois.</span>
+        <span className="muse-gift__cta">Choisir ma carte →</span>
+      </a>
     </div>
   )
 }

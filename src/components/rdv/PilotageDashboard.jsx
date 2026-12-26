@@ -58,6 +58,13 @@ const LABELS = {
   oracle_paypal_cancelled: 'Coffret Oracle · abandons dans PayPal',
   oracle_payment_refused: 'Coffret Oracle · paiements refusés',
   oracle_order_error: 'Coffret Oracle · commandes bloquées par une erreur',
+  gift_home_click: 'Cartes cadeaux · clics depuis l’accueil',
+  gift_shop_click: 'Cartes cadeaux · clics depuis la boutique',
+  gift_page_view: 'Cartes cadeaux · visites de la page',
+  gift_order_started: 'Cartes cadeaux · formulaires commencés',
+  gift_paypal_opened: 'Cartes cadeaux · passages chez PayPal',
+  gift_paypal_cancelled: 'Cartes cadeaux · abandons dans PayPal',
+  gift_order_error: 'Cartes cadeaux · paiements bloqués par une erreur',
   rdv_booking_completed: 'Rendez-vous réservés',
   rdv_request_sent: 'Demandes RDV envoyées',
   rdv_next_slot_chosen: 'RDV · prochains créneaux choisis en un geste',
@@ -84,6 +91,14 @@ function makePreviewData(days) {
     oracle_payment_refused: round(1),
     oracle_order_error: round(1),
     oracle_box_sold: round(6),
+    gift_home_click: round(14),
+    gift_shop_click: round(6),
+    gift_page_view: round(52),
+    gift_order_started: round(13),
+    gift_paypal_opened: round(7),
+    gift_paypal_cancelled: round(2),
+    gift_order_error: round(1),
+    gift_cards_sold: round(4),
     ecosystem_door_click: round(61),
     chronosphere_example_view: round(96),
     chronosphere_example_cta: round(41),
@@ -161,6 +176,36 @@ function FunnelRow({ label, value, reference, detail }) {
         <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${width}%` }} />
       </div>
     </div>
+  )
+}
+
+// Même lecture pour les cartes cadeaux : ventes comptées sur les cartes payées.
+function GiftSalesFunnel({ totals }) {
+  const n = (event) => Number(totals[event] || 0)
+  const views = n('gift_page_view')
+  const started = n('gift_order_started')
+  const opened = n('gift_paypal_opened')
+  const stops = [
+    ['abandon dans PayPal', 'abandons dans PayPal', n('gift_paypal_cancelled')],
+    ['paiement bloqué par une erreur', 'paiements bloqués par une erreur', n('gift_order_error')],
+  ].filter(([, , count]) => count > 0).map(([one, many, count]) => `${count.toLocaleString('fr-FR')} ${count > 1 ? many : one}`)
+  return (
+    <section className="rounded-2xl border border-gold/20 bg-white/65 p-6">
+      <div className="mb-6">
+        <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">CARTES CADEAUX</p>
+        <h3 className="mt-1 font-georgia text-xl font-medium text-deep">De la visite à la carte offerte</h3>
+        <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">Clics vers les cartes : {n('gift_home_click')} depuis l’accueil, {n('gift_shop_click')} depuis la boutique.</p>
+      </div>
+      <div className="space-y-5">
+        <FunnelRow label="Page des cartes vue" value={views} reference={views} />
+        <FunnelRow label="Formulaire commencé" value={started} reference={views} detail={pct(started, views)} />
+        <FunnelRow label="Passage chez PayPal" value={opened} reference={views} detail={pct(opened, started)} />
+        {typeof totals.gift_cards_sold !== 'number'
+          ? <p className="font-georgia text-sm text-mist">Ventes : lecture impossible pour le moment.</p>
+          : <FunnelRow label="Carte vendue" value={totals.gift_cards_sold} reference={views} detail={pct(totals.gift_cards_sold, opened)} />}
+      </div>
+      {stops.length > 0 && <p className="mt-5 border-t border-gold/20 pt-4 font-georgia text-xs text-mist">À surveiller : {stops.join(' · ')}.</p>}
+    </section>
   )
 }
 

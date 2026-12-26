@@ -63,6 +63,10 @@
 .muse-formats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; padding-bottom: 3.5rem; }
 .muse-formats div { padding: 1.1rem; border: 1px solid #e5d9c0; border-radius: .9rem; background: #fff; }
 .muse-formats strong { color: var(--muse-ink); }
+.muse-gift { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; padding: 1.1rem 1.3rem; border: 1.5px solid #c9a84c; border-radius: .9rem; background: linear-gradient(135deg, #fff 0%, #fbf1d6 100%); color: var(--muse-muted); font-size: .92rem; line-height: 1.5; text-decoration: none; }
+.muse-gift > span:first-child { flex: 1 1 15rem; }
+.muse-gift strong { display: block; font-size: 1.1rem; }
+.muse-gift__cta { display: inline-flex; min-height: 44px; align-items: center; color: #8a5608; font-weight: 700; }
 .muse-formats p { margin: .4rem 0 0; color: var(--muse-muted); font-size: .85rem; line-height: 1.5; }
 .muse-home #avis { background: #f7f4ed; max-width: none; padding-inline: max(1.5rem, calc((100% - 1120px)/2)); }
 .muse-home .page-rail { padding: .8rem; border: 1px solid #d5bd85; border-radius: .8rem; background: rgba(250,246,234,.97); box-shadow: 0 8px 24px rgba(23,20,47,.16); }

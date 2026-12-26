@@ -1,0 +1,16 @@
+.gift-visual {
+  position: relative; overflow: hidden; padding: 1.6rem 1.5rem; border: 1px solid #c9a84c; border-radius: 1.4rem; text-align: center;
+  background: radial-gradient(circle at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%), linear-gradient(150deg, #fffdf6 0%, #fbf1d6 100%);
+  box-shadow: inset 0 0 0 6px #fffdf6, inset 0 0 0 7px rgba(201, 168, 76, 0.55), 0 16px 40px rgba(140, 108, 32, 0.16);
+  color: #1a1535; font-family: Georgia, serif; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.gift-visual p, .gift-visual h1 { margin: 0; overflow-wrap: anywhere; }
+.gift-visual__logo { width: 6.2rem; height: auto; margin: 0 auto; }
+.gift-visual .gift-visual__kicker { margin-top: 0.8rem; color: #8a5608; font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; }
+.gift-visual .gift-visual__label { margin-top: 0.4rem; font-family: Georgia, serif; font-size: 1.45rem; font-weight: 500; line-height: 1.25; }
+.gift-visual .gift-visual__people { margin-top: 0.7rem; font-size: 1rem; }
+.gift-visual .gift-visual__message { margin-top: 0.7rem; color: #4a4356; font-style: italic; line-height: 1.55; }
+.gift-visual .gift-visual__code { margin-top: 1rem; color: #8a5608; font-size: 1.15rem; letter-spacing: 0.14em; white-space: nowrap; }
+.gift-visual--print .gift-visual { padding: 2.4rem 2rem; }
+.gift-visual--print .gift-visual__label { font-size: 1.9rem; }
+.gift-visual--print .gift-visual__code { font-size: clamp(1.3rem, 6vw, 1.8rem); font-weight: 700; }

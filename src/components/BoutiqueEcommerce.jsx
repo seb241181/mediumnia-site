@@ -34,6 +34,7 @@ function ProductCard({ product, onOpen, onOpenOracle, onOpenFormation }) {
   // s'ouvrent sans recharger la page quand l'application le permet.
   const openInApp = (event) => {
     if (isOracle) trackMediumiaMetric('oracle_box_shop_click', 'home')
+    if (product.id === 'cartes-cadeaux') trackMediumiaMetric('gift_shop_click', 'home')
     const inApp = (isOracle && onOpenOracle) || (isFormation && onOpenFormation)
     if (!inApp || event.metaKey || event.ctrlKey || event.shiftKey) return
     event.preventDefault()

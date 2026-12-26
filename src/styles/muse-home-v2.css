@@ -125,6 +125,12 @@
   #root:has(.muse-home) > .guardian-fab { position: absolute; top: calc(5rem + env(safe-area-inset-top)); bottom: auto; z-index: 40; }
   #root:has(.muse-home) > .guardian-fab { width: 56px; height: 56px; }
 }
+/* Ordinateur et tablette : « Mon espace » sous le menu, à droite, pour ne plus
+   couvrir « Prendre rendez-vous » en bas de l'écran d'accueil. */
+@media (min-width: 761px) {
+  #root:has(.muse-home) { position: relative; }
+  #root:has(.muse-home) > .global-account-launcher { position: absolute; top: 94px; right: 1.25rem; bottom: auto; left: auto; z-index: 40; }
+}
 @media (max-width: 420px) { .muse-formats { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .muse-home .cosmic-library__particles, .muse-home .cosmic-orbit { animation: none; } }
 

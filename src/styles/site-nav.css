@@ -31,6 +31,9 @@
 
 /* « Mon espace » est dans l'en-tête : la bulle flottante du compte ferait doublon. */
 body:has([data-site-nav-account]) .global-account-launcher { display: none; }
+/* Téléphone : le Gardien ouvert occupe le bas de l'écran, la bulle couvrirait
+   le champ où l'on écrit sa question. */
+@media (max-width: 639px) { body:has(.guardian-panel) .global-account-launcher { display: none; } }
 
 /* Téléphone : quatre boutons dans la barre. On resserre, et le nom du site
    laisse la place sous 520px (le symbole reste). */

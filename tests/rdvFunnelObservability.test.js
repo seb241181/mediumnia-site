@@ -6,6 +6,8 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 
 const events = [
   'rdv_funnel_service',
+  'rdv_funnel_dates',
+  'rdv_funnel_day',
   'rdv_funnel_slot',
   'rdv_funnel_contact',
   'rdv_funnel_paypal_buttons',
@@ -30,6 +32,8 @@ test('paid booking tracks stages without registering failed form submissions', a
   const page = await read('../src/components/rdv/RdvPublic.jsx')
   assert.match(page, /const funnelSent = useRef\(new Set\(\)\)/)
   assert.match(page, /trackFunnel\('rdv_funnel_service'\)/)
+  assert.match(page, /if \(requiresDeposit\) trackFunnel\('rdv_funnel_dates'\)/)
+  assert.match(page, /if \(requiresDeposit\) trackFunnel\('rdv_funnel_day'\)/)
   assert.match(page, /trackFunnel\('rdv_funnel_slot'\)/)
   const formStart = page.indexOf('async function handleConfirm(contactForm)')
   const confirm = page.slice(formStart, formStart + 900)

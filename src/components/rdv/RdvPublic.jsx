@@ -310,11 +310,16 @@ function CalendarGrid({ practitionerSlug, serviceSlug, selected, onSelect, confi
   const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`
   const daysInMonth = new Date(year, month + 1, 0).getDate()
 
+  const opensOnWeekday = (date) => {
+    const wd = date.getDay()
+    return config?.availableWeekdays ? config.availableWeekdays.includes(wd) : (wd !== 0 && wd !== 6)
+  }
+
+  // Les jours habituels, plus les ouvertures exceptionnelles de l'agenda (un samedi
+  // sur deux, par exemple) dès que le serveur y confirme une place libre.
   function isDayEnabled(date) {
     if (date < minDate || date > maxDate) return false
-    const wd = date.getDay()
-    if (config?.availableWeekdays === null) return wd !== 0 && wd !== 6
-    return config?.availableWeekdays ? config.availableWeekdays.includes(wd) : (wd !== 0 && wd !== 6)
+    return opensOnWeekday(date) || dayAvail[toDateStr(date)] === true
   }
 
   // Loads the visible month in one range request (?from=&days=, same engine as
@@ -327,12 +332,7 @@ function CalendarGrid({ practitionerSlug, serviceSlug, selected, onSelect, confi
     const dim = new Date(year, month + 1, 0).getDate()
     for (let d = 1; d <= dim; d++) {
       const dt = new Date(year, month, d)
-      if (dt < minDate || dt > maxDate) continue
-      const wd = dt.getDay()
-      const weekdayOpen = config.availableWeekdays === null
-        ? (wd !== 0 && wd !== 6)
-        : (config.availableWeekdays ? config.availableWeekdays.includes(wd) : (wd !== 0 && wd !== 6))
-      if (weekdayOpen) candidates.push(dt)
+      if (dt >= minDate && dt <= maxDate) candidates.push(dt)
     }
 
     // Un mois sans aucun jour encore réservable (p. ex. le vendredi 30 octobre
@@ -366,7 +366,8 @@ function CalendarGrid({ practitionerSlug, serviceSlug, selected, onSelect, confi
         const batch = candidates.slice(i, i + 5)
         const results = await Promise.all(batch.map(async dt => {
           const dateStr = toDateStr(dt)
-          if (dayAvailRef.current[dateStr] !== undefined) return null
+          // Secours jour par jour : seulement les jours habituels.
+          if (dayAvailRef.current[dateStr] !== undefined || !opensOnWeekday(dt)) return null
           try {
             const params = new URLSearchParams({
               practitioner: practitionerSlug,
@@ -1069,7 +1070,10 @@ export default function RdvPublic({ onBack, onNavigate }) {
     }
   }
 
-  function selectDate(d)  { setDate(d); setTime(null); setBookingError(null) }
+  function selectDate(d)  {
+    if (requiresDeposit) trackFunnel('rdv_funnel_day')
+    setDate(d); setTime(null); setBookingError(null)
+  }
   function selectTime(t) {
     if (requiresDeposit && t) trackFunnel('rdv_funnel_slot')
     setTime(t); setBookingError(null)
@@ -1083,6 +1087,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
   }
   const nextAvailableKey = Object.keys(dayAvail).filter(key => dayAvail[key] === true).sort()[0]
   const nextAvailableDate = nextAvailableKey ? new Date(`${nextAvailableKey}T12:00:00`) : null
+  function noteDatesShown() { if (requiresDeposit) trackFunnel('rdv_funnel_dates') }
 
   async function handleSubmitRequest(requestForm) {
     setBookingLoading(true)
@@ -1435,6 +1440,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   serviceSlug={service.slug}
                   horizonDays={configData.horizonDays}
                   onPick={pickNextSlot}
+                  onShown={noteDatesShown}
                   fallback={!date && nextAvailableDate && (
                     <button
                       type="button"
@@ -1453,7 +1459,10 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   onSelect={selectDate}
                   config={configData}
                   dayAvail={dayAvail}
-                  onDayAvailUpdate={(update) => setDayAvail(prev => ({ ...prev, ...update }))}
+                  onDayAvailUpdate={(update) => {
+                    if (Object.values(update).includes(true)) noteDatesShown()
+                    setDayAvail(prev => ({ ...prev, ...update }))
+                  }}
                 />
                 {date && (
                   <div ref={slotsRef} className="mt-6 scroll-mt-24">

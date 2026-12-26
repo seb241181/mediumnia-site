@@ -5,16 +5,20 @@ import { fetchNextSlots, slotLabel } from '../../lib/rdvNextSlots.js'
 // Un geste choisit le jour et l'heure. Lecture seule : rien n'est réservé ici,
 // et la disponibilité est revérifiée au paiement. En cas de panne ou d'agenda
 // complet, le calendrier placé dessous reste la référence.
-export default function NextSlots({ practitionerSlug, serviceSlug, horizonDays, onPick, fallback = null }) {
+export default function NextSlots({ practitionerSlug, serviceSlug, horizonDays, onPick, onShown, fallback = null }) {
   const [slots, setSlots] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
     fetchNextSlots({ practitionerSlug, serviceSlug, horizonDays, signal: controller.signal })
-      .then(found => { if (!controller.signal.aborted) setSlots(found) })
+      .then(found => {
+        if (controller.signal.aborted) return
+        setSlots(found)
+        if (found.length) onShown?.()
+      })
       .catch(() => { if (!controller.signal.aborted) setSlots([]) })
     return () => controller.abort()
-  }, [practitionerSlug, serviceSlug, horizonDays])
+  }, [practitionerSlug, serviceSlug, horizonDays]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (slots?.length === 0) return fallback
 

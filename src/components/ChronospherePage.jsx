@@ -1174,7 +1174,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     onClick={() => setSelectedProduct('single')}
                     disabled={!paypalConfig || loading}
                     className={`rounded-2xl border-2 p-5 text-left transition-colors disabled:opacity-50 ${
-                      selectedProduct === 'single' ? 'border-deep bg-deep text-cream' : 'border-gold/30 bg-white/75 text-deep hover:border-gold/70'
+                      selectedProduct === 'single' ? 'border-deep ring-2 ring-deep/15 bloc-clair' : 'border-gold/30 bg-white/75 text-deep hover:border-gold/70'
                     }`}
                   >
                     <span className="block font-georgia text-lg font-medium">Tirage unique</span>
@@ -1189,7 +1189,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     onClick={() => setSelectedProduct('pack3')}
                     disabled={!paypalConfig || loading}
                     className={`relative rounded-2xl border-2 p-5 text-left transition-colors disabled:opacity-50 ${
-                      selectedProduct === 'pack3' ? 'border-deep bg-deep text-cream' : 'border-gold/30 bg-white/75 text-deep hover:border-gold/70'
+                      selectedProduct === 'pack3' ? 'border-deep ring-2 ring-deep/15 bloc-clair' : 'border-gold/30 bg-white/75 text-deep hover:border-gold/70'
                     }`}
                   >
                     <span className="absolute right-3 top-3 rounded-full bg-gold px-2.5 py-1 font-georgia text-[9px] uppercase tracking-[0.1em] text-deep">Le plus avantageux</span>
@@ -1609,7 +1609,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               )}
 
               {/* Act */}
-              <article className="rounded-2xl bg-deep p-6 text-cream">
+              <article className="rounded-2xl bloc-clair p-6">
                 <p className="mb-2 font-georgia text-xs uppercase tracking-[0.16em] text-gold">
                   Acte de réalignement
                 </p>

@@ -54,7 +54,7 @@ chronosphere = replaceRequired(
 )
 
 const chronosphereAct = `              {/* Act */}
-              <article className="rounded-2xl bg-deep p-6 text-cream">
+              <article className="rounded-2xl bloc-clair p-6">
                 <p className="mb-2 font-georgia text-xs uppercase tracking-[0.16em] text-gold">
                   Acte de réalignement
                 </p>

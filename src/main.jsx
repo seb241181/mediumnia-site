@@ -8,6 +8,7 @@ import ConferenceLivePage from './components/ConferenceLivePage.jsx'
 import ConferenceCockpitPage from './components/ConferenceCockpitPage.jsx'
 import ConferenceRehearsalTokenPage from './components/ConferenceRehearsalTokenPage.jsx'
 import GlobalAccount from './components/GlobalAccount.jsx'
+import SiteGuardian from './components/SiteGuardian.jsx'
 import EmailPreferencesPage from './components/account/EmailPreferencesPage.jsx'
 import AccountPage from './components/account/AccountPage.jsx'
 import LumiaCollectorPage from './components/LumiaCollectorPage.jsx'
@@ -39,9 +40,16 @@ if (isLumiaRoute) page = <LumiaCollectorPage />
 // Liens des e-mails : confirmer son inscription aux actualités, ou se désinscrire.
 if (pathname === '/preferences-email') page = <EmailPreferencesPage />
 
+// Le Gardien : <App /> l'affiche déjà. Ici, les pages publiques servies hors de <App />
+// (les écrans de conférence en direct et le cockpit n'en ont pas).
+const isGuardianStandaloneRoute = isLumiaRoute
+  || ['/infos', '/infos/', '/preferences-email', '/mon-espace'].includes(pathname)
+  || pathname.startsWith('/mon-espace/')
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AppErrorBoundary>{page}</AppErrorBoundary>
     {!isLumiaRoute && <AppErrorBoundary silent><GlobalAccount /></AppErrorBoundary>}
+    {isGuardianStandaloneRoute && <AppErrorBoundary silent><SiteGuardian /></AppErrorBoundary>}
   </StrictMode>,
 )

@@ -25,6 +25,7 @@ import ReviewsPage, { ReviewsHighlight } from './components/ReviewsPage'
 import GiftCardsPage from './components/GiftCardsPage'
 import DefiIntuitionPage from './components/DefiIntuitionPage'
 import FormationParcoursPage from './components/FormationParcoursPage'
+import { FriseDesPortes } from './components/FormationPortes'
 import FormationRencontresPage from './components/FormationRencontresPage'
 import QuestionPage from './components/QuestionPage'
 import SiteNav from './components/SiteNav'
@@ -47,12 +48,11 @@ function FeaturedAccompagnement({ onOpen }) {
   ]
   return (
     <article
-      className="on-dark cosmic-card-lift rounded-3xl border border-gold/25 p-8 md:p-12 shadow-lg flex flex-col md:flex-row md:items-center gap-8 md:gap-12"
-      style={{ background: 'linear-gradient(135deg, #1A1535 0%, #221C45 100%)' }}
+      className="bloc-clair cosmic-card-lift rounded-3xl border border-gold/25 p-8 md:p-12 shadow-lg flex flex-col md:flex-row md:items-center gap-8 md:gap-12"
     >
       <div className="flex-1 min-w-0">
         <p className="font-georgia text-gold tracking-[0.28em] text-[11px] uppercase mb-2">Apprendre à son rythme</p>
-        <p className="font-georgia text-gold/60 tracking-[0.14em] text-sm mb-6">Accompagnement à la médiumnité consciente</p>
+        <p className="font-georgia text-gold tracking-[0.14em] text-sm mb-6">Accompagnement à la médiumnité consciente</p>
         <h2 className="font-georgia text-cream text-3xl md:text-5xl font-medium leading-tight mb-5">
           Formation MediumIA
         </h2>
@@ -72,24 +72,17 @@ function FeaturedAccompagnement({ onOpen }) {
           Voir les formules de la formation →
         </a>
       </div>
-      <div className="shrink-0 md:w-72">
-        <div className="mb-3 hidden overflow-hidden rounded-2xl border border-gold/30 bg-cream p-3 md:block shadow-[0_18px_34px_rgba(0,0,0,.2)]">
-          <img
-            src="/images/brand/MEDIUMIA_logo_maitre_2026-08-16.png"
-            alt="MediumIA, accompagnement à la médiumnité consciente"
-            className="aspect-[4/3] w-full object-cover object-center"
-          />
-        </div>
+      <div className="shrink-0 md:w-80 lg:w-[27rem]">
+        <FriseDesPortes className="mb-5" />
         <div className="grid grid-cols-2 gap-3">
           {features.map(f => (
             <div
               key={f.label}
-              className="rounded-2xl border border-gold/20 p-4"
-              style={{ background: 'rgba(255,255,255,0.07)' }}
+              className="rounded-2xl border border-gold/20 bg-white/80 p-4"
             >
               <span className="text-gold text-xl block mb-2">{f.icon}</span>
               <p className="font-georgia text-xs text-cream font-medium leading-snug mb-1">{f.label}</p>
-              <p className="font-georgia text-[10px] leading-tight" style={{ color: 'rgba(250,250,247,0.45)' }}>{f.sub}</p>
+              <p className="font-georgia text-xs leading-snug text-deep/75">{f.sub}</p>
             </div>
           ))}
         </div>
@@ -241,7 +234,8 @@ export default function App() {
   }
 
   // Sur la réservation, les bulles flottantes masquaient titres et récapitulatif.
-  const showGuardian = view !== 'rdv-dashboard' && view !== 'rdv-public' && view !== 'chronosphere'
+  // Le Gardien est sur toutes les pages du site ; seul l'espace de travail du praticien n'en a pas.
+  const showGuardian = view !== 'rdv-dashboard' && view !== 'rdv-lumia'
 
   const guardian = showGuardian ? <SiteGuardian /> : null
 

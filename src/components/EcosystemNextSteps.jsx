@@ -155,7 +155,7 @@ export default function EcosystemNextSteps({
   }
 
   return (
-    <section className={`rounded-3xl border border-gold/25 bg-deep px-6 py-8 text-cream shadow-lg md:px-8 md:py-10 ${className}`}>
+    <section className={`rounded-3xl border border-gold/25 bloc-clair px-6 py-8 shadow-lg md:px-8 md:py-10 ${className}`}>
       <div className="max-w-2xl">
         <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Continuer votre chemin</p>
         <h2 className="mt-2 font-georgia text-2xl font-medium leading-tight md:text-3xl">Une porte peut naturellement en ouvrir une autre.</h2>

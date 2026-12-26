@@ -5,6 +5,7 @@ import { setRememberMe } from '../../lib/authStorage.js'
 import { NewPasswordForm } from './PasswordForms.jsx'
 import EmailPreferences from './EmailPreferences.jsx'
 import ProfileForm from './ProfileForm.jsx'
+import { ChronospherePayments, ChronosphereReadings, useAccountChronosphere } from './MesChronospheres.jsx'
 import { CabinetAddressIfPresent } from '../rdv/CabinetAddress.jsx'
 import { checkEmailDelivery, useDeliveryRecheck } from '../../lib/emailDeliveryCheck.js'
 import {
@@ -239,7 +240,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
         <p className="text-center font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Votre espace personnel MediumIA</p>
         <h1 className="mt-2 text-center font-georgia text-2xl font-medium leading-snug">Bienvenue dans votre espace</h1>
         <p className="mt-3 text-center font-georgia text-sm leading-relaxed text-mist">
-          {lumia?'Retrouvez Lumïa avec l’adresse associée à votre Oracle Au-de-l’Âme.':'Créez gratuitement votre espace pour retrouver vos rendez-vous, vos règlements et vos coordonnées. Aucune réservation préalable n’est nécessaire.'}
+          {lumia?'Retrouvez Lumïa avec l’adresse associée à votre Oracle Au-de-l’Âme.':'Créez gratuitement votre espace pour retrouver vos rendez-vous, vos lectures ChronoSphère, vos règlements et vos coordonnées. Aucune réservation préalable n’est nécessaire.'}
         </p>
         <div className="mt-6 space-y-3">
           <button type="button" onClick={() => startCodeFlow(true)} className={primary}>Créer mon espace gratuit</button>
@@ -450,9 +451,9 @@ function Payments({ overview, token }) {
         </section>
       )}
       <section aria-labelledby="reglements">
-        <h2 id="reglements" className="font-georgia text-xl font-medium">Mes règlements</h2>
+        <h2 id="reglements" className="font-georgia text-xl font-medium">Mes règlements de rendez-vous</h2>
         {payments.length === 0 ? (
-          <p className="mt-4 font-georgia text-sm text-mist">Aucun règlement enregistré pour le moment.</p>
+          <p className="mt-4 font-georgia text-sm text-mist">Aucun règlement de rendez-vous pour le moment.</p>
         ) : (
           <ul className="mt-4 divide-y divide-gold/15 rounded-2xl border border-gold/25 bg-white/70">
             {payments.map((payment, index) => (
@@ -485,17 +486,18 @@ async function fetchOverview(token) {
   }
 }
 
-const TABS = [['rdv', 'Mes rendez-vous'], ['paiements', 'Mes paiements'], ['profil', 'Mon profil']]
+const TABS = [['rdv', 'Mes rendez-vous'], ['chronospheres', 'Mes ChronoSphères'], ['paiements', 'Mes paiements'], ['profil', 'Mon profil']]
 
 export default function AccountPage() {
   const { session, user, loading, signOut, signIn, sendEmailCode, verifyEmailCode, requestEmailChange, setPassword, requestPasswordReset } = useAuth()
   // Retour depuis l'e-mail « mot de passe oublié » : choisir le nouveau mot de passe.
   const [recovery, setRecovery] = useState(() => isPasswordRecoveryUrl(window.location.hash, window.location.search))
-  const [tab, setTab] = useState(() => (window.location.hash === '#profil' ? 'profil' : 'rdv'))
+  const [tab, setTab] = useState(() => (window.location.hash === '#chronospheres' ? 'chronospheres' : window.location.hash === '#profil' ? 'profil' : 'rdv'))
   const [state, setState] = useState({ status: 'idle', overview: null })
   const [attempt, setAttempt] = useState(0)
   const [lumiaStatus,setLumiaStatus]=useState(null)
   const token = session?.access_token || null
+  const chronosphere = useAccountChronosphere(token, tab === 'chronospheres' || tab === 'paiements')
 
   useEffect(() => {
     if (!token) return undefined
@@ -548,10 +550,10 @@ export default function AccountPage() {
         <span aria-hidden="true">→</span>
       </a>
 
-      <nav className="mt-6 flex gap-2" aria-label="Sections de mon espace">
+      <nav className="mt-6 grid grid-cols-2 gap-2 sm:flex" aria-label="Sections de mon espace">
         {TABS.map(([id, text]) => (
           <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
-            className={`flex-1 rounded-xl px-2 py-3 font-georgia text-xs font-bold sm:px-4 sm:text-sm transition-colors ${tab === id ? 'bg-deep text-gold' : 'border border-gold/35 bg-white/60 text-deep hover:bg-gold/10'}`}>
+            className={`rounded-xl px-2 py-3 sm:flex-1 font-georgia text-xs font-bold sm:px-4 sm:text-sm transition-colors ${tab === id ? 'bg-deep text-gold' : 'border border-gold/35 bg-white/60 text-deep hover:bg-gold/10'}`}>
             {text}
           </button>
         ))}
@@ -563,7 +565,8 @@ export default function AccountPage() {
           <div className="mt-10"><EmailPreferences token={token} email={user.email} /></div>
         </div>
       )}
-      <div className="mt-8" hidden={tab === 'profil'}>
+      {tab === 'chronospheres' && <div className="mt-8"><ChronosphereReadings state={chronosphere} email={user.email} /></div>}
+      <div className="mt-8" hidden={tab === 'profil' || tab === 'chronospheres'}>
         {(state.status === 'loading' || state.status === 'idle') && <p className="font-georgia text-sm text-mist" role="status">Chargement de vos rendez-vous…</p>}
         {state.status === 'unverified' && (
           <p className="rounded-2xl border border-gold/35 bg-gold/[.08] p-5 font-georgia text-sm leading-relaxed">
@@ -584,10 +587,13 @@ export default function AccountPage() {
               </p>
             )}
             {tab === 'rdv' ? <Bookings overview={overview} token={token} /> : <Payments overview={overview} token={token} />}
-            <p className="mt-10 rounded-2xl border border-gold/20 bg-white/50 p-5 font-georgia text-sm leading-relaxed text-mist">
-              Un rendez-vous manque ? Il a peut-être été réservé avec une autre adresse e-mail. Seuls les rendez-vous pris avec <strong className="break-all text-deep">{user.email}</strong> apparaissent ici.
-            </p>
           </>
+        )}
+        {tab === 'paiements' && <ChronospherePayments state={chronosphere} />}
+        {state.status === 'ready' && overview && (
+          <p className="mt-10 rounded-2xl border border-gold/20 bg-white/50 p-5 font-georgia text-sm leading-relaxed text-mist">
+            Un rendez-vous manque ? Il a peut-être été réservé avec une autre adresse e-mail. Seuls les rendez-vous pris avec <strong className="break-all text-deep">{user.email}</strong> apparaissent ici.
+          </p>
         )}
       </div>
     </Shell>

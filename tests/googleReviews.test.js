@@ -4,7 +4,7 @@ import fs from 'node:fs'
 
 process.env.RESEND_API_KEY = ''
 const { buildReviewRequestEmail, sendReviewRequests } = await import('../lib/rdvReviewRequests.js')
-const { mapPlace } = await import('../lib/googlePlaceReviews.js')
+const { mapPlace, fetchPlaceReviews } = await import('../lib/googlePlaceReviews.js')
 const { googleReviewProfile } = await import('../lib/googleReviews.js')
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
@@ -75,4 +75,18 @@ test('Google reviews keep author attribution and never expose more than 5', () =
   assert.match(page, /Avis Google/)
   assert.match(page, /Laisser un avis sur Google/)
   assert.match(read('lib/customerReviews.js'), /action === 'google'/)
+})
+
+test('a Google refusal logs its reason code, never the key nor the message', async () => {
+  const lines = []
+  const original = console.error
+  console.error = (...args) => lines.push(args.join(' '))
+  try {
+    const body = { error: { status: 'PERMISSION_DENIED', message: 'secret-key refused', details: [{ reason: 'BILLING_DISABLED' }] } }
+    const refused = async () => ({ ok: false, status: 403, json: async () => body })
+    assert.equal(await fetchPlaceReviews({ env: { GOOGLE_PLACES_API_KEY: 'secret-key', GOOGLE_PLACE_ID: 'place' }, fetchImpl: refused }), null)
+    const unreadable = async () => ({ ok: false, status: 500, json: async () => { throw new Error('html') } })
+    assert.equal(await fetchPlaceReviews({ env: { GOOGLE_PLACES_API_KEY: 'secret-key', GOOGLE_PLACE_ID: 'place' }, fetchImpl: unreadable }), null)
+  } finally { console.error = original }
+  assert.deepEqual(lines, ['[google-reviews] Places HTTP 403 BILLING_DISABLED', '[google-reviews] Places HTTP 500 unknown'])
 })

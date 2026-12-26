@@ -25,9 +25,9 @@ function BetweenConferences({ onBack, onNavigate }) {
       <PublicPageNav current="conferences" onHome={onBack} />
       <main>
         <section
-          className="relative isolate overflow-hidden px-6 py-20 text-cream md:py-28"
+          className="voile-clair relative isolate overflow-hidden px-6 py-20 md:py-28"
           style={{
-            backgroundImage: "linear-gradient(90deg, rgba(9,15,40,.92), rgba(17,22,56,.76) 50%, rgba(9,15,40,.9)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+            backgroundImage: "linear-gradient(90deg, rgba(255,253,247,.94), rgba(243,247,253,.8) 50%, rgba(255,253,247,.92)), url('/images/home/mediumia-cosmic-library-hero.webp')",
             backgroundSize: 'cover',
             backgroundPosition: 'center 42%',
           }}
@@ -37,7 +37,7 @@ function BetweenConferences({ onBack, onNavigate }) {
             <h1 className="mx-auto mt-5 font-georgia text-4xl font-medium leading-[1.1] md:text-6xl">La prochaine date est à venir</h1>
             <p className="mx-auto mt-6 max-w-2xl font-georgia text-base leading-relaxed text-cream/80 md:text-lg">La première conférence MediumIA a eu lieu le 22 octobre 2026. Merci à vous qui étiez là.</p>
             <p className="mx-auto mt-3 max-w-2xl font-georgia text-base leading-relaxed text-cream/80 md:text-lg">La prochaine rencontre sera annoncée sur cette page et dans les Infos MediumIA.</p>
-            <a href="/infos" className="mt-8 inline-flex rounded-full border border-[#d9ac56]/60 bg-[#101938]/75 px-8 py-4 font-georgia text-sm font-bold text-cream">Lire les Infos MediumIA</a>
+            <a href="/infos" className="mt-8 inline-flex rounded-full border border-[#d9ac56]/60 bg-[#101938] px-8 py-4 font-georgia text-sm font-bold text-cream">Lire les Infos MediumIA</a>
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-6 py-16 md:py-20">
@@ -134,9 +134,9 @@ export default function ConferencesPage({ onBack, onNavigate }) {
 
       <main>
         <section
-          className="relative isolate overflow-hidden px-6 py-24 text-cream md:py-32"
+          className="voile-clair relative isolate overflow-hidden px-6 py-24 md:py-32"
           style={{
-            backgroundImage: "linear-gradient(90deg, rgba(9,15,40,.92), rgba(17,22,56,.76) 50%, rgba(9,15,40,.9)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+            backgroundImage: "linear-gradient(90deg, rgba(255,253,247,.94), rgba(243,247,253,.8) 50%, rgba(255,253,247,.92)), url('/images/home/mediumia-cosmic-library-hero.webp')",
             backgroundSize: 'cover',
             backgroundPosition: 'center 42%',
           }}
@@ -156,7 +156,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
               <a
                 href="#experience"
                 onClick={() => trackMediumiaMetric('conference_interest_click', 'conferences:experience')}
-                className="rounded-full border border-[#d9ac56]/60 bg-[#101938]/75 px-8 py-4 font-georgia text-sm font-bold text-cream shadow-[0_12px_30px_rgba(0,0,0,.22)] backdrop-blur-md"
+                className="rounded-full border border-[#d9ac56]/60 bg-[#101938] px-8 py-4 font-georgia text-sm font-bold text-cream shadow-[0_12px_30px_rgba(0,0,0,.22)] backdrop-blur-md"
               >
                 Voir l’expérience
               </a>
@@ -270,9 +270,9 @@ export default function ConferencesPage({ onBack, onNavigate }) {
         </section>
 
         <section
-          className="relative isolate overflow-hidden px-6 py-20 text-cream md:py-28"
+          className="voile-clair relative isolate overflow-hidden px-6 py-20 md:py-28"
           style={{
-            backgroundImage: "linear-gradient(100deg, rgba(8,14,38,.95), rgba(18,29,67,.8)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+            backgroundImage: "linear-gradient(100deg, rgba(255,253,247,.94), rgba(243,247,253,.8) 50%, rgba(255,253,247,.92)), url('/images/home/mediumia-cosmic-library-hero.webp')",
             backgroundSize: 'cover',
             backgroundPosition: 'center 60%',
           }}
@@ -287,7 +287,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
               <p className="mt-4 font-georgia leading-relaxed text-cream/70">Pendant la conférence, un espace MediumIA recueillera les questions du public. Le système pourra regrouper les sujets proches afin de faire émerger les thèmes les plus demandés.</p>
             </div>
 
-            <div className="relative overflow-hidden rounded-[2rem] border border-gold/35 bg-[#101938]/55 p-6 shadow-[0_24px_70px_rgba(0,0,0,.24)] backdrop-blur-xl md:p-8">
+            <div className="relative overflow-hidden rounded-[2rem] border border-gold/35 bg-white/80 p-6 shadow-[0_24px_70px_rgba(0,0,0,.24)] backdrop-blur-xl md:p-8">
               <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gold/15 blur-3xl" />
               <div className="relative">
                 <p className="font-georgia text-xs uppercase tracking-[0.18em] text-gold">Cockpit conférence</p>

@@ -203,3 +203,9 @@ html.lumia-chat-active, html.lumia-chat-active body { height: 100%; overflow: hi
 :is(.bloc-clair, .voile-clair) [class*='text-cream/']:not([class*='bg-deep'], [class*='bg-[#101938]']) { color: #4a4668; }
 :is(.bloc-clair, .voile-clair) [class*='text-gold']:not([class*='bg-deep'], [class*='bg-[#101938]']) { color: #8f5c09; }
 :is(.bloc-clair, .voile-clair) [class*='bg-white/']:not([class*='bg-white/8'], [class*='bg-white/9']) { background-color: rgba(255, 255, 255, 0.8); }
+
+/* iPhone : Safari agrandit toute la page quand on touche un champ écrit en
+   moins de 16px, et elle reste débordée. Champs à 16px sur écran tactile. */
+@media (pointer: coarse) {
+  :is(input, textarea, select):is(.text-xs, .text-sm) { font-size: 16px; }
+}

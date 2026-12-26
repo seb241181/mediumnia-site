@@ -169,7 +169,7 @@ export default function SiteGuardian() {
                   src={AVATAR}
                   alt="Le Gardien de MediumIA"
                   className="object-cover"
-                  style={{ width: '130%', height: '130%', objectPosition: '50% 38%', marginLeft: '-15%', marginTop: '-8%' }}
+                  style={{ width: '130%', height: '130%', maxWidth: 'none', objectPosition: '50% 38%', marginLeft: '-15%', marginTop: '-8%' }}
                 />
               </div>
               <div className="min-w-0">
@@ -197,7 +197,7 @@ export default function SiteGuardian() {
                       src={AVATAR}
                       alt=""
                       className="object-cover"
-                      style={{ width: '140%', height: '140%', objectPosition: '50% 35%', marginLeft: '-20%', marginTop: '-10%' }}
+                      style={{ width: '140%', height: '140%', maxWidth: 'none', objectPosition: '50% 35%', marginLeft: '-20%', marginTop: '-10%' }}
                     />
                   </div>
                 )}
@@ -224,7 +224,7 @@ export default function SiteGuardian() {
                     src={AVATAR}
                     alt=""
                     className="object-cover"
-                    style={{ width: '140%', height: '140%', objectPosition: '50% 35%', marginLeft: '-20%', marginTop: '-10%' }}
+                    style={{ width: '140%', height: '140%', maxWidth: 'none', objectPosition: '50% 35%', marginLeft: '-20%', marginTop: '-10%' }}
                   />
                 </div>
                 <div className="bg-gold/10 border border-gold/15 rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-1.5">

@@ -61,6 +61,8 @@ const compact = `
         </div>
       </section>
 
+      <OracleSalesFunnel totals={totals} />
+
       <details className="rounded-2xl border border-gold/20 bg-white/65 p-4">
         <summary className="cursor-pointer font-georgia text-sm font-semibold text-deep">Inscriptions et ventes · détails</summary>
         <div className="mt-4"><CommercialPilotage session={session} demoMode={demoMode || Boolean(data?.preview)} /></div>

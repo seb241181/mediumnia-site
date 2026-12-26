@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {useAuth} from '../lib/useAuth.js'
+import {trackMediumiaMetric} from '../lib/mediumiaMetrics.js'
 const STORAGE='mediumia-oracle-attempt-v1'
 const initial=()=>{try{return JSON.parse(localStorage.getItem(STORAGE)||'null')}catch{return null}}
 // Never announce a date: nobody can promise when sales reopen.
@@ -13,6 +14,7 @@ async function call(action,body){
   if(!res.ok)throw Error(result.error||'Commande momentanément indisponible.')
   return result
 }
+const track=event=>trackMediumiaMetric(event,'oracle')
 export default function OraclePurchase(){
   const {user}=useAuth()
   const [buyerInput,setBuyer]=useState(null)
@@ -28,6 +30,7 @@ export default function OraclePurchase(){
   const [paid,setPaid]=useState(false)
   const [declined,setDeclined]=useState(null)
   const lock=useRef(false)
+  const started=useRef(false)
   function keep(next){
     if(next)localStorage.setItem(STORAGE,JSON.stringify(next));else localStorage.removeItem(STORAGE)
     setAttempt(next)
@@ -38,6 +41,8 @@ export default function OraclePurchase(){
     try{
       const data=await call(action,{id:current.id,secret:current.secret,...details})
       if(data.status==='declined'){
+        // The same refusal is read again on each reload: only a new one counts.
+        if(!current.declines||data.declines>current.declines)track('oracle_payment_refused')
         // Nothing was charged. The same PayPal order is offered again, never a second one.
         setDeclined(data.approval?data:null)
         keep(data.approval?{id:current.id,secret:current.secret,declines:data.declines}:null)
@@ -45,6 +50,7 @@ export default function OraclePurchase(){
         return
       }
       setDeclined(null)
+      if(data.approval&&action==='create')track('oracle_paypal_opened')
       if(data.approval){window.location.assign(data.approval);return}
       if(data.status==='cancelled'){
         keep(null);setNotice('Commande annulée par PayPal. Tu peux reprendre une nouvelle commande.');return
@@ -53,7 +59,10 @@ export default function OraclePurchase(){
         setPaid(true);setNotice(data.status==='paid'?'Paiement confirmé. L’accès Lumïa est disponible pour l’adresse choisie.':'Paiement confirmé. Ton accès doit être vérifié par MediumIA. Ne paie pas une seconde fois.')
         keep(null)
       }
-    }catch(error){setNotice(error.message)}
+    }catch(error){
+      if(action==='create')track('oracle_order_error')
+      setNotice(error.message)
+    }
     finally{lock.current=false;setBusy(false)}
   }
   useEffect(()=>{
@@ -63,6 +72,7 @@ export default function OraclePurchase(){
       const params=new URLSearchParams(location.search)
       if(!previous)return
       const returned=params.has('oracleReturn'),cancelled=params.has('oracleCancel')
+      if(cancelled)track('oracle_paypal_cancelled')
       if(returned||cancelled){
         // A page reload must not be read as a new return from PayPal.
         for(const key of ['oracleReturn','oracleCancel','token','PayerID'])params.delete(key)
@@ -85,6 +95,10 @@ export default function OraclePurchase(){
     try{keep({...attempt,declines:declined.declines,retrying:true})}catch{setNotice('Impossible de conserver une référence de commande sur cet appareil.');return}
     window.location.assign(declined.approval)
   }
+  function start(){
+    if(started.current)return
+    started.current=true;track('oracle_order_started')
+  }
   function create(e){
     e.preventDefault()
     if(!enabled||lock.current||!accepted)return
@@ -92,7 +106,7 @@ export default function OraclePurchase(){
     try{keep(next)}catch{setNotice('Impossible de conserver une référence de commande sur cet appareil.');return}
     void run('create',next,{buyerEmail:buyer,beneficiaryEmail:gift?beneficiary:buyer,termsAccepted:accepted})
   }
-  return <section id="oracle-commande" className="mx-auto max-w-xl rounded-2xl border border-gold/40 bg-white p-5 text-left text-deep">
+  return <section id="oracle-commande" className="scroll-mt-28 mx-auto max-w-xl rounded-2xl border border-gold/40 bg-white p-5 text-left text-deep">
     <p className="font-georgia text-3xl font-medium">34,69 € TTC</p>
     <p className="mt-1 text-sm text-mist">1 coffret · 29,90 € + 4,79 € de livraison, en France métropolitaine</p>
     {!enabled&&<p role="status" className="mt-4 rounded-xl bg-gold/10 px-4 py-3 font-semibold">{CLOSED[sales]}</p>}
@@ -104,7 +118,7 @@ export default function OraclePurchase(){
       <button type="button" disabled={busy} onClick={()=>{keep(null);setDeclined(null)}} className="mt-2 min-h-11 w-full text-sm underline">Recommencer une nouvelle commande</button>
     </div>}
     {attempt&&!paid&&!declined&&<button type="button" disabled={busy} onClick={()=>run('confirm',attempt)} className="mt-4 min-h-12 rounded border p-2">Vérifier mon paiement existant</button>}
-    {enabled&&!paid&&!declined&&<form onSubmit={create} className="mt-4 grid gap-3">
+    {enabled&&!paid&&!declined&&<form onSubmit={create} onChange={start} className="mt-4 grid gap-3">
       <p className="text-sm text-mist">Aucun compte MediumIA n’est nécessaire pour acheter. Vérifiez votre adresse de livraison dans PayPal.</p>
       <label>Votre adresse e-mail, qui ouvrira aussi l’accès à Lumïa<input required type="email" autoComplete="email" className="block w-full rounded border p-3 text-base" value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={gift} onChange={e=>{setGift(e.target.checked);if(e.target.checked)setBeneficiary('')}}/>J’offre l’Oracle à une autre personne</label>

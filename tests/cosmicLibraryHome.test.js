@@ -123,7 +123,7 @@ test('homepage distinguishes paid offers on light blue blocks from free experien
   assert.doesNotMatch(freeSection, /DiscoverCard|Tirage test offert|Défi Intuition/)
   assert.match(growth, /Tirage test offert/)
   assert.match(growth, /Exercice d’intuition du jour/)
-  assert.match(growth, /href="\/oracle"/)
+  assert.match(growth, /href="\/oracle#tirage-gratuit"/)
   assert.match(growth, /href="\/defi-intuition"/)
   assert.match(consultations, /bloc-clair grid overflow-hidden/)
   assert.match(consultations, /bg-gold px-6 py-3/)

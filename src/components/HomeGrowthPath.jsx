@@ -13,7 +13,7 @@ function openWith(onOpen, metric) {
 
 // Une seule porte d'entrée gratuite. Fond clair : le bleu est réservé aux offres
 // payantes, et « Gratuit » se lit avant le titre (demande de Sébastien, 22/12/2026).
-export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
+export function QuizInvite({ onOpenQuiz }) {
   return (
     <section id="quiz" className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-16" aria-labelledby="quiz-invite-title">
       <article className="rounded-3xl border-2 border-gold/60 bg-white p-7 shadow-[0_16px_44px_rgba(26,21,53,.08)] md:p-10 lg:p-12">
@@ -40,7 +40,7 @@ export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
             <p className="font-georgia text-lg font-medium text-deep">Également offerts</p>
             <ul className="mt-3 divide-y divide-gold/25 border-y border-gold/25">
               <li>
-                <a href="/oracle" onClick={openWith(onOpenOracle, 'oracle')} className="group flex min-h-[68px] items-center gap-4 py-3">
+                <a href="/oracle#tirage-gratuit" onClick={openWith(null, 'oracle')} className="group flex min-h-[68px] items-center gap-4 py-3">
                   <span className="flex-1">
                     <span className="block font-georgia text-lg font-medium text-deep">Tirage test offert</span>
                     <span className="block font-georgia text-sm text-mist">Trois cartes de l’Oracle et une première lecture.</span>

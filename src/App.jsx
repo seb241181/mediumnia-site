@@ -135,7 +135,7 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
         <DiscoverSection id="decouvrir" onOpenChronosphere={onOpenChronosphere} />
 
         {/* ── Lumïa, compagne de l'Oracle : accès des propriétaires ── */}
-        <MuseLumia />
+        <MuseLumia onOpenOracle={onOpenOracle} />
 
         <MuseConferences onOpenConferences={onOpenConferences} />
 

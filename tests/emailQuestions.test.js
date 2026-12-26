@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { missingQuestionFields } from '../src/lib/questionForm.js'
 import { readFileSync } from 'node:fs'
 import {
   EMAIL_QUESTION_DAILY_CAP,
@@ -212,8 +213,13 @@ test('contexte obligatoire : création refusée avant toute requête DB ou PayPa
 
 test('formulaire : chaque contexte est requis avant l’affichage du paiement', () => {
   const page = read('src/components/QuestionPage.jsx')
-  assert.match(page, /contexts\.slice\(0, count\)\.every\(\(context\) => context\.trim\(\)\.length >= 20\)/)
-  assert.match(page, /questionsOk && contextsOk && waived && rulesOk/)
+  assert.match(page, /const missing = missingQuestionFields\(\{ firstName, email, questions, contexts, count, rulesOk, waived \}\)/)
+  assert.match(page, /const formValid = missing\.length === 0/)
+  const full = { firstName: 'Claire', email: 'c@example.fr', questions: ['Première question', 'Deuxième question'], contexts: ['x'.repeat(20), 'x'.repeat(20)], count: 2, rulesOk: true, waived: true }
+  assert.deepEqual(missingQuestionFields(full), [])
+  for (const change of [{ contexts: ['x'.repeat(19), 'x'.repeat(20)] }, { contexts: ['x'.repeat(20), ' '.repeat(30)] }, { questions: ['court', 'Deuxième question'] }, { rulesOk: false }, { waived: false }, { email: 'c@' }, { firstName: ' ' }]) {
+    assert.equal(missingQuestionFields({ ...full, ...change }).length, 1)
+  }
   assert.match(page, /minLength=\{20\}/)
   assert.doesNotMatch(page, /facultatif, quelques lignes/)
 })

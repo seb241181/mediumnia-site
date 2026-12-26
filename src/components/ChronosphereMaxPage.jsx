@@ -15,6 +15,7 @@ import ChronosphereRitual from './ChronosphereRitual'
 import { requestChronosphereReading } from '../lib/chronosphereRequest.js'
 import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 import { userErrorMessage } from '../lib/userErrorMessage.js'
+import { DECLINED_NOTICE, isDeclined, reopenPayPal } from '../lib/paypalDeclined.js'
 
 function formatDate(value) {
   if (!value) return ''
@@ -532,7 +533,7 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
       body: JSON.stringify({ orderId }),
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok || data.product !== 'max3') throw new Error(data.error || 'capture_failed')
+    if (!res.ok || data.product !== 'max3') throw Object.assign(new Error(data.error || 'capture_failed'), { restartable: data.restartable })
     try {
       localStorage.setItem(maxTokenKey(userId), token)
       localStorage.removeItem(maxPendingKey(userId))
@@ -609,12 +610,16 @@ export default function ChronosphereMaxPage({ onBack, onNavigate }) {
             trackMediumiaMetric('chronosphere_max_order_created', 'chronosphere')
             return data.id
           },
-          onApprove: async (data) => {
+          onApprove: async (data, actions) => {
             const pending = pendingPaymentRef.current
             if (!pending?.packToken) throw new Error('max_payment_token_missing')
             setPaymentBusy(true)
             try {
               await captureMaxOrder(data.orderID, pending.packToken)
+            } catch (error) {
+              if (!isDeclined(error?.message)) throw error
+              setPaymentError(DECLINED_NOTICE)
+              reopenPayPal({ error: error.message, restartable: error.restartable }, actions)
             } finally {
               setPaymentBusy(false)
             }

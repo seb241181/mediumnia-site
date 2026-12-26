@@ -128,6 +128,19 @@ input[type='radio']:not(.sr-only) {
   height: 22px;
 }
 
+/* iPhone et iPad : Safari ajoute les marges intérieures à la largeur des champs
+   date et heure, qui dépassent alors de leur cadre. Sans son habillage, ils
+   suivent la largeur des autres champs ; le sélecteur natif s'ouvre toujours. */
+@supports (-webkit-touch-callout: none) {
+  input:is([type='date'], [type='time'], [type='month'], [type='datetime-local']) {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input::-webkit-date-and-time-value { min-height: 1.5em; text-align: left; }
+}
+
 /* Or lisible pour les petits textes (9 à 14 px) sur fond clair : l'or de
    marque #C9A84C n'atteint que 2,3:1 de contraste sur fond clair, l'or foncé
    du site #9b640b 4,97:1 (WCAG AA). Les grands titres dorés ne changent pas.

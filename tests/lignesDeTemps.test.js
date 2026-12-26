@@ -66,3 +66,10 @@ test('la démonstration montre les cartes et un ciel qui correspond au profil fi
   assert.deepEqual(signeSolaire(await chargerMoteur(), instant, true), { signe: chronosphereMaxDemoProfile.solarSign })
   assert.match(read('src/components/ChronosphereExamplePage.jsx'), /naissance fictive/)
 })
+
+test('sur téléphone, le curseur du temps suit le ciel et les champs date restent dans leur cadre', () => {
+  const systeme = read('src/components/SystemeSolaire.jsx')
+  const [ciel, temps, carteAstre] = ['systeme__ciel', 'systeme__temps', 'systeme__carte"'].map((nom) => systeme.indexOf(`className="${nom}`))
+  assert.ok(ciel > 0 && ciel < temps && temps < carteAstre)
+  assert.match(read('src/index.css'), /-webkit-touch-callout: none\) \{\s*input:is\(\[type='date'\], \[type='time'\][^}]*appearance: none;[^}]*max-width: 100%/)
+})

@@ -193,6 +193,11 @@ function FormationCheckout() {
   const [status, setStatus] = useState('')
   const [success, setSuccess] = useState(false)
   const containerRef = useRef(null)
+  const statusRef = useRef(null)
+  // Refus ou doute : le message vient sous les yeux, sans avoir à le chercher.
+  useEffect(() => {
+    if (status === DECLINED_NOTICE || status === UNCERTAIN_NOTICE) statusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [status])
 
   useEffect(() => {
     let cancelled = false
@@ -329,11 +334,11 @@ function FormationCheckout() {
         </div>
       ) : (
         <>
+          {status && <p ref={statusRef} role="status" className="font-georgia text-base leading-relaxed text-deep text-center my-4 rounded-xl border border-gold/40 bg-white px-4 py-3">{status}</p>}
           <div ref={containerRef} className={termsAccepted && immediateAccessAccepted ? 'min-h-[48px]' : 'hidden'} />
           {(!termsAccepted || !immediateAccessAccepted) && (
             <p className="font-georgia text-xs text-mist text-center italic">Cochez les deux cases ci-dessus pour afficher PayPal et, si disponible, le paiement par carte bancaire sans compte.</p>
           )}
-          {status && <p className="font-georgia text-xs text-mist text-center mt-3">{status}</p>}
         </>
       )}
     </div>

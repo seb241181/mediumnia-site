@@ -59,6 +59,7 @@ function matches(row, key, raw) {
   if (op === 'gte') return cell >= value
   if (op === 'lte') return cell <= value
   if (op === 'lt') return cell < value
+  if (op === 'gt') return cell > value
   if (op === 'in') return value.replace(/^\(|\)$/g, '').split(',').includes(cell)
   throw new Error(`unsupported filter ${op}`)
 }
@@ -145,4 +146,37 @@ test('payments in progress count in the daily maximum, exactly as at payment tim
   assert.ok(full.body.slots.some((s) => s.held), 'remaining slots shown as « en cours de réservation »')
   const open = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date: '2031-03-12' })
   assert.equal(open.body.slots.some((s) => s.available), true)
+})
+
+test('next free slots come from the same engine: chronological, two per day at most, all bookable in the day view', async () => {
+  const query = { practitioner: 'sebastien-seguin', service_slug: 'consultation', from: '2031-03-03', days: '14' }
+  const { body } = await call({ ...query, next: '3' })
+  assert.deepEqual(body.next, [
+    { date: '2031-03-03', time: '09:00' },
+    { date: '2031-03-03', time: '10:00' },
+    { date: '2031-03-07', time: '14:00' },
+  ])
+  for (const slot of body.next) {
+    const day = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date: slot.date })
+    assert.equal(day.body.slots.find(s => s.time === slot.time)?.available, true)
+  }
+  assert.equal('next' in (await call(query)).body, false, 'calendar answer unchanged')
+  assert.equal((await call({ ...query, next: '7' })).status, 400)
+  assert.equal((await call({ ...query, next: 'x' })).status, 400)
+})
+
+test('a slot proposed to someone is never shown free, even once the link has expired', async () => {
+  const base = { practitioner: 'sebastien-seguin', service_slug: 'consultation' }
+  const free = async () => (await call({ ...base, date: '2031-03-03' })).body.slots.filter((s) => s.available).map((s) => s.time)
+  const before = await free()
+  assert.ok(before.includes('09:00'))
+  const offer = { id: 'o1', practitioner_id: 'p1', status: 'open', expires_at: iso('2020-01-01T00:00:00Z'), starts_at: iso('2031-03-03T08:00:00Z'), ends_at: iso('2031-03-03T09:00:00Z') }
+  tables.booking_slot_offers = [offer]
+  try {
+    assert.ok(!(await free()).includes('09:00'))
+    const range = await call({ ...base, from: '2031-03-03', days: '1', next: '3' })
+    assert.ok(!range.body.next.some((s) => s.time === '09:00'))
+    offer.status = 'cancelled' // « A dit non »
+    assert.deepEqual(await free(), before)
+  } finally { delete tables.booking_slot_offers }
 })

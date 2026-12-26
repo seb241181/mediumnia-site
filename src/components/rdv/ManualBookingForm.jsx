@@ -7,6 +7,7 @@ const MESSAGES = {
   booking_busy: 'Un autre rendez-vous occupe déjà ce créneau (marges comprises).',
   payment_busy: 'Un paiement est en cours sur ce créneau (PayPal ou virement en attente).',
   slot_offered: 'Ce créneau est déjà proposé à un autre client.',
+  offer_busy: 'Ce créneau est proposé à un client qui n’a pas dit non. Notez d’abord sa réponse dans « Proposer un créneau ».',
   duplicate_booking: 'Ce client a déjà un rendez-vous à cette heure.',
   outside_availability: 'Ce créneau est hors de vos horaires.',
   exception_closed: 'Cette journée est fermée dans votre planning.',

@@ -50,6 +50,8 @@ const LABELS = {
   rdv_funnel_confirmed: 'RDV payants · réservations confirmées',
   rdv_booking_completed: 'Rendez-vous réservés',
   rdv_request_sent: 'Demandes RDV envoyées',
+  rdv_next_slot_chosen: 'RDV · prochains créneaux choisis en un geste',
+  rdv_waitlist_joined: 'RDV · inscriptions « Prévenez-moi »',
 }
 
 function authHeader(session) {

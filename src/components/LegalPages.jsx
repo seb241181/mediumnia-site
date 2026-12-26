@@ -116,6 +116,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         <p>
           Lors d'une demande de rendez-vous, les données suivantes peuvent être collectées :
           prénom, nom, email, téléphone, message, adresse / code postal / ville (en cas de déplacement), créneau souhaité.
+          Pour « Prévenez-moi si une place se libère » : prénom, téléphone ou email, moment préféré.
         </p>
         <p>Finalité : gestion de la demande et du rendez-vous. Base légale : mesures précontractuelles et exécution contractuelle.</p>
       </Section>

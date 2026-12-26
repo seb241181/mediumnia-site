@@ -13,7 +13,7 @@ import { getPilotageConferenceStats } from '../lib/pilotageConference.js'
 import { oracleIncome } from '../lib/oracleIncome.js'
 import { getChronosphereIncome } from '../lib/chronosphereFinance.js'
 import { setFicheAssistantPublic } from '../lib/publicAssistant.js'
-import { cancelSlotOffer, createSlotOffer, listSlotOffers, updateSlotOfferContact } from '../lib/rdvSlotOffers.js'
+import { cancelSlotOffer, createSlotOffer, listSlotOffers, pendingOffers, sameOfferPerson, updateSlotOfferContact } from '../lib/rdvSlotOffers.js'
 import { listDepositSettlements, refundBookingDeposit, retainBookingDeposit, transferBookingDeposit } from '../lib/rdvDepositSettlements.js'
 import { handleLumiaApi } from '../lib/lumiaRdvIntake.js'
 import { handleLumiaInboxApi } from '../lib/lumiaMessageInbox.js'
@@ -709,6 +709,17 @@ async function handleRequests(req, res, supabase, userId) {
       }
       if (!request.customer_first_name || !request.customer_last_name || !request.customer_email) {
         return res.status(409).json({ error: 'Complétez le prénom, le nom et l’e-mail du client avant de confirmer.' })
+      }
+
+      // Créneau déjà proposé à quelqu'un d'autre qui n'a pas dit non : on ne le
+      // donne pas à cette demande.
+      try {
+        const { data: svcOffer } = await supabase.from('booking_services').select('duration_min').eq('id', request.service_id).single()
+        const offered = await pendingOffers({ supabase, practitionerId: pid, fromMs: scheduledDate.getTime(), toMs: scheduledDate.getTime() + (svcOffer?.duration_min || 60) * 60_000 })
+        const other = offered.find(o => !sameOfferPerson(o, request))
+        if (other) return res.status(409).json({ error: `Ce créneau est déjà proposé${other.customer_first_name ? ` à ${other.customer_first_name}` : ' à une autre personne'}. Notez d’abord sa réponse négative dans « Proposer un créneau ».` })
+      } catch {
+        return res.status(503).json({ error: 'Impossible de vérifier les créneaux déjà proposés. Réessayez dans un instant.' })
       }
 
       // ── Google FreeBusy (optionnel — fail open si non connecté ou erreur réseau) ──

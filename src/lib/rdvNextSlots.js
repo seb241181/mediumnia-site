@@ -1,0 +1,42 @@
+// Prochains créneaux libres de la page publique de réservation.
+
+const WANTED = 3
+const RANGE_DAYS = 31
+// Au plus trois mois parcourus : au-delà, le calendrier prend le relais.
+const MAX_REQUESTS = 3
+
+const localDate = (date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+
+// Périodes à interroger : de demain à la fin de l'horizon de réservation,
+// comme le calendrier.
+export function nextSlotRanges(today, horizonDays = 42) {
+  const ranges = []
+  for (let offset = 1; offset <= horizonDays && ranges.length < MAX_REQUESTS; offset += RANGE_DAYS) {
+    ranges.push({
+      from: localDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)),
+      days: Math.min(RANGE_DAYS, horizonDays - offset + 1),
+    })
+  }
+  return ranges
+}
+
+export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDays, signal, today = new Date(), fetchImpl = fetch }) {
+  const found = []
+  for (const { from, days } of nextSlotRanges(today, horizonDays ?? 42)) {
+    const params = new URLSearchParams({ practitioner: practitionerSlug, service_slug: serviceSlug, from, days: String(days), next: String(WANTED - found.length) })
+    const response = await fetchImpl(`/api/rdv-availability?${params}`, { signal })
+    if (!response.ok) break
+    const body = await response.json()
+    if (body?.mode !== 'live' || !Array.isArray(body.next)) break
+    found.push(...body.next)
+    if (found.length >= WANTED) break
+  }
+  return found.slice(0, WANTED)
+}
+
+export const hourLabel = (time) => time.replace(/^0/, '').replace(':', ' h ')
+
+export function slotLabel({ date, time }) {
+  const day = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date(`${date}T12:00:00Z`))
+  return { day, hour: hourLabel(time) }
+}

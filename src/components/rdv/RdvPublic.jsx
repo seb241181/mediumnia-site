@@ -2,6 +2,9 @@ import { titreSansTiret } from '../../lib/titreSansTiret.js'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import LegalFooter from '../LegalFooter'
 import RdvDepositCheckout from './RdvDepositCheckout'
+import NextSlots from './NextSlots.jsx'
+import SlotAlertForm from './SlotAlertForm.jsx'
+import { hourLabel } from '../../lib/rdvNextSlots.js'
 import { clearCheckoutId, rdvCheckoutKey, readCheckoutId, writeCheckoutId } from './rdvCheckoutStorage.js'
 import { GoogleReviewCard, Stars, useGoogleReviews } from '../ReviewsPage'
 import { commonDepositCents, descriptionParagraphs, groupServices } from '../../lib/rdvServiceGroups.js'
@@ -1071,6 +1074,13 @@ export default function RdvPublic({ onBack, onNavigate }) {
     if (requiresDeposit && t) trackFunnel('rdv_funnel_slot')
     setTime(t); setBookingError(null)
   }
+  // Un des prochains créneaux libres : jour et heure choisis d'un seul geste.
+  function pickNextSlot(slot) {
+    trackMediumiaMetric('rdv_next_slot_chosen', metricSource)
+    setDate(new Date(`${slot.date}T12:00:00`))
+    selectTime(slot.time)
+    setStep(2)
+  }
   const nextAvailableKey = Object.keys(dayAvail).filter(key => dayAvail[key] === true).sort()[0]
   const nextAvailableDate = nextAvailableKey ? new Date(`${nextAvailableKey}T12:00:00`) : null
 
@@ -1419,16 +1429,23 @@ export default function RdvPublic({ onBack, onNavigate }) {
                     {bookingError} Choisissez un autre horaire.
                   </div>
                 )}
-                {!date && nextAvailableDate && (
-                  <button
-                    type="button"
-                    onClick={() => selectDate(nextAvailableDate)}
-                    className="mb-4 w-full rounded-xl border border-gold/40 bg-gold px-4 py-3 text-left font-georgia text-sm text-deep transition-colors"
-                  >
-                    <span className="block text-[10px] uppercase tracking-[0.16em] text-mist">Prochaine disponibilité</span>
-                    <span className="font-semibold capitalize">{fmt(nextAvailableDate)}</span> : voir les horaires →
-                  </button>
-                )}
+                <NextSlots
+                  key={service.slug}
+                  practitionerSlug={slug}
+                  serviceSlug={service.slug}
+                  horizonDays={configData.horizonDays}
+                  onPick={pickNextSlot}
+                  fallback={!date && nextAvailableDate && (
+                    <button
+                      type="button"
+                      onClick={() => selectDate(nextAvailableDate)}
+                      className="mb-4 w-full rounded-xl border border-gold/40 bg-gold px-4 py-3 text-left font-georgia text-sm text-deep transition-colors"
+                    >
+                      <span className="block text-[10px] uppercase tracking-[0.16em] text-mist">Prochaine disponibilité</span>
+                      <span className="font-semibold capitalize">{fmt(nextAvailableDate)}</span> : voir les horaires →
+                    </button>
+                  )}
+                />
                 <CalendarGrid
                   practitionerSlug={slug}
                   serviceSlug={service.slug}
@@ -1459,6 +1476,14 @@ export default function RdvPublic({ onBack, onNavigate }) {
                     )}
                   </div>
                 )}
+                <SlotAlertForm
+                  key={`${service.slug}:${accountUser && accountProfile ? 'profil' : ''}`}
+                  practitionerSlug={slug}
+                  practitionerFirstName={practitioner?.name?.split(' ')[0]}
+                  serviceSlug={service.slug}
+                  prefill={accountUser ? { ...bookingPrefill(accountProfile), email: accountUser.email } : null}
+                  onJoined={() => trackMediumiaMetric('rdv_waitlist_joined', metricSource)}
+                />
               </div>
             )}
 
@@ -1488,6 +1513,12 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   {!offer && <button onClick={() => setStep(1)} className="font-georgia text-xs text-mist hover:text-deep">← Date & Heure</button>}
                   <h2 className="font-georgia font-medium text-xl">Vos coordonnées</h2>
                 </div>
+                {!offer && date && time && (
+                  <p className="mb-5 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 font-georgia text-sm text-deep">
+                    <span className="inline-block font-semibold first-letter:uppercase">{fmt(date)} à {hourLabel(time)}</span>
+                    <span className="block text-mist">{service.displayTitle || titreSansTiret(service.title)}</span>
+                  </p>
+                )}
                 <ContactForm
                   key={`${accountUser?.id || 'sans-compte'}:${accountUser && accountProfile ? 'profil' : ''}`}
                   prefill={accountUser ? bookingPrefill(accountProfile, selectedModality === 'video') : null}

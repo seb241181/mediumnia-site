@@ -55,16 +55,16 @@ function clearShortcutHash(hash) {
   }
 }
 
-export default function SlotOfferModal({ practitionerId, session, onClose }) {
+export default function SlotOfferModal({ practitionerId, session, onClose, prefill = null }) {
   const closeModal = () => { clearShortcutHash('#proposer'); onClose?.() }
   const [services, setServices] = useState([])
   const [offers, setOffers] = useState([])
   const [serviceId, setServiceId] = useState('')
   const [date, setDate] = useState(todayParis())
   const [time, setTime] = useState('')
-  const [firstName, setFirstName] = useState('')
-  const [newPhone, setNewPhone] = useState('')
-  const [newEmail, setNewEmail] = useState('')
+  const [firstName, setFirstName] = useState(prefill?.firstName || '')
+  const [newPhone, setNewPhone] = useState(prefill?.phone || '')
+  const [newEmail, setNewEmail] = useState(prefill?.email || '')
   const [expandedOfferId, setExpandedOfferId] = useState(null)
   const [contactDraft, setContactDraft] = useState({ customer_phone: '', customer_email: '' })
   const [contactError, setContactError] = useState('')
@@ -92,10 +92,11 @@ export default function SlotOfferModal({ practitionerId, session, onClose }) {
           && s.reservation_payment_kind === 'arrhes' && Number(s.reservation_payment_cents) > 0)
         setServices(list)
         if (list.length === 1) setServiceId(list[0].id)
+        else if (list.some(s => s.id === prefill?.serviceId)) setServiceId(prefill.serviceId)
       })
       .catch(() => {})
     loadOffers().catch(() => {})
-  }, [headers, practitionerId, loadOffers])
+  }, [headers, practitionerId, loadOffers, prefill?.serviceId])
 
   async function submit(event) {
     event.preventDefault()

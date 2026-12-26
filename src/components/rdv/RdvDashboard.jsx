@@ -9,6 +9,8 @@ import BankTransferAdminPanel from './BankTransferAdminPanel.jsx'
 import UpcomingVisioToCollect from './UpcomingVisioToCollect.jsx'
 import { phoneActionHref } from '../../lib/rdvPhoneActions.js'
 import RdvMessageHistory from './RdvMessageHistory.jsx'
+import { createPortal } from 'react-dom'
+import SlotOfferModal from './SlotOfferModal.jsx'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -758,7 +760,7 @@ const INTAKE_MATCH_LABELS = {
   ambiguous: 'Client à identifier — rapprochement incertain, rien n’a été fusionné',
 }
 const INTAKE_MISSING_LABELS = { service: 'prestation', first_name: 'prénom', last_name: 'nom', email: 'e-mail', phone: 'téléphone', wish: 'date souhaitée' }
-const agentLabel = (agent) => (agent ? agent.charAt(0).toUpperCase() + agent.slice(1) : 'Agent')
+const agentLabel = (agent) => (agent === 'waitlist' ? 'Liste d’attente' : agent ? agent.charAt(0).toUpperCase() + agent.slice(1) : 'Agent')
 
 function parisInputs(iso) {
   if (!iso) return { date: '', time: '' }
@@ -799,6 +801,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
   const [contact, setContact] = useState({ service_id: '', customer_first_name: '', customer_last_name: '', customer_email: '', customer_phone: '', video_channel: '' })
   const [savingContact, setSavingContact] = useState(false)
   const [waitlistOpen, setWaitlistOpen] = useState(false)
+  const [offerFor, setOfferFor] = useState(null)
   const [waitlist, setWaitlist] = useState({ customer_first_name: '', customer_last_name: '', customer_phone: '', customer_email: '', preferred_period: '', customer_message: '', proposed_starts_at: '' })
   const waitlistKey = useRef(null)
   const [savingWaitlist, setSavingWaitlist] = useState(false)
@@ -1061,6 +1064,12 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                 )}
                 {['pending', 'contacted', 'handled'].includes(req.status) && !req.confirmed_booking_id && (
                   <div className="flex w-full flex-col gap-2 sm:w-auto" onClick={event => event.stopPropagation()}>
+                    {req.secretariat_category === 'waitlist' && (
+                      <button type="button" onClick={() => setOfferFor(req)}
+                        className="min-h-10 shrink-0 whitespace-nowrap rounded-lg bg-deep px-3 py-2 font-georgia text-base font-semibold text-gold hover:opacity-90">
+                        Proposer un créneau
+                      </button>
+                    )}
                     {messageHref && (
                       <a href={messageHref} className="min-h-10 shrink-0 whitespace-nowrap rounded-lg border border-blue-300 bg-blue-50 px-3 py-2 text-center font-georgia text-base text-blue-900 hover:bg-blue-100">
                         Répondre par message
@@ -1289,6 +1298,8 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-base text-red-800">{error}</div>
       )}
+      {offerFor && createPortal(<SlotOfferModal practitionerId={practitionerId} session={session} onClose={() => { setOfferFor(null); onChanged() }}
+        prefill={{ firstName: offerFor.customer_first_name || '', phone: offerFor.customer_phone, email: offerFor.customer_email, serviceId: offerFor.service_id }} />, document.body)}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" aria-label="Compteurs du secrétariat">
         {categories.map(category => <a key={category.key} href={`#secretariat-${category.key}`}
           className={`min-h-12 rounded-xl border p-2.5 font-georgia text-base font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 ${category.cls}`}>

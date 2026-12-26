@@ -146,3 +146,20 @@ test('payments in progress count in the daily maximum, exactly as at payment tim
   const open = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date: '2031-03-12' })
   assert.equal(open.body.slots.some((s) => s.available), true)
 })
+
+test('next free slots come from the same engine: chronological, two per day at most, all bookable in the day view', async () => {
+  const query = { practitioner: 'sebastien-seguin', service_slug: 'consultation', from: '2031-03-03', days: '14' }
+  const { body } = await call({ ...query, next: '3' })
+  assert.deepEqual(body.next, [
+    { date: '2031-03-03', time: '09:00' },
+    { date: '2031-03-03', time: '10:00' },
+    { date: '2031-03-07', time: '14:00' },
+  ])
+  for (const slot of body.next) {
+    const day = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date: slot.date })
+    assert.equal(day.body.slots.find(s => s.time === slot.time)?.available, true)
+  }
+  assert.equal('next' in (await call(query)).body, false, 'calendar answer unchanged')
+  assert.equal((await call({ ...query, next: '7' })).status, 400)
+  assert.equal((await call({ ...query, next: 'x' })).status, 400)
+})

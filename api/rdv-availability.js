@@ -81,13 +81,21 @@ function holdsStartingIn(holds, startMs, endMs) {
  * source des créneaux affichés et rdv-book revérifie tout à la réservation.
  *
  * Réponse : { mode: 'live', days: { 'YYYY-MM-DD': true|false } }
+ *
+ * Avec &next=N (6 au plus), la réponse contient aussi les N premiers créneaux
+ * libres de la période, deux par jour au maximum : next: [{ date, time }].
  */
+const NEXT_PER_DAY = 2
+
 async function handleRange(req, res, slug) {
   const { from, service_slug: serviceSlug } = req.query
   const days = Number(req.query.days)
+  const nextWanted = req.query.next === undefined ? 0 : Number(req.query.next)
 
   if (!DATE_RE.test(from) || !Number.isInteger(days) || days < 1 || days > 31)
     return res.status(400).json({ error: 'Paramètres from/days invalides (31 jours maximum)' })
+  if (!Number.isInteger(nextWanted) || nextWanted < 0 || nextWanted > 6)
+    return res.status(400).json({ error: 'Paramètre next invalide (6 maximum)' })
   if (!serviceSlug || !SERVICE_SLUG_RE.test(serviceSlug))
     return res.status(400).json({ error: 'Paramètre service_slug manquant ou invalide' })
 
@@ -156,8 +164,10 @@ async function handleRange(req, res, slug) {
   }
 
   const result = Object.fromEntries(dates.map(date => [date, false]))
+  const next = []
+  const payload = () => ({ mode: 'live', days: result, ...(nextWanted ? { next } : {}) })
   if (![...rulesByDate.values()].some(Boolean)) {
-    return res.status(200).json({ mode: 'live', days: result })
+    return res.status(200).json(payload())
   }
 
   let googleBusy = []
@@ -220,11 +230,15 @@ async function handleRange(req, res, slug) {
       start: new Date(b.starts_at).getTime() - bufBeforeMs,
       end:   new Date(b.ends_at).getTime() + bufAfterMs,
     })), ...holdsBusy]
-    result[date] = generateSlots(date, rules, googleBusy, existingBusy, offsetMs, svc.duration_min, bufBeforeMs, bufAfterMs)
-      .some(slot => slot.available && parisTimeToUTC(date, slot.time, offsetMs).getTime() >= earliestBookableAt)
+    const free = generateSlots(date, rules, googleBusy, existingBusy, offsetMs, svc.duration_min, bufBeforeMs, bufAfterMs)
+      .filter(slot => slot.available && parisTimeToUTC(date, slot.time, offsetMs).getTime() >= earliestBookableAt)
+    result[date] = free.length > 0
+    for (const slot of free.slice(0, NEXT_PER_DAY)) {
+      if (next.length < nextWanted) next.push({ date, time: slot.time })
+    }
   }
 
-  return res.status(200).json({ mode: 'live', days: result })
+  return res.status(200).json(payload())
 }
 
 export default async function handler(req, res) {

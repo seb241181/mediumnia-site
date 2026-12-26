@@ -40,6 +40,7 @@ import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js'
 import { findUsableGiftCard, recordGiftRedemption, reserveGiftBalance, restoreGiftBalance, restoreGiftForCancelledBooking } from '../lib/giftCards.js'
 import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
 import { getPublicSlotOffer } from '../lib/rdvSlotOffers.js'
+import { joinSiteWaitlist } from '../lib/rdvSecretariat.js'
 import { deleteBookingFromGoogleCalendar, syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
 import { isVideoOnly, visioLabel, visioContactNote, VISIO_PENDING_NOTE } from '../lib/visioChannel.js'
 import { accountSpaceEmailBlock, accountSpaceUrl, normalizeVideoChannel, saveBookingContactMode, singleModality } from '../lib/rdvContactMode.js'
@@ -70,7 +71,7 @@ function extractClientIp(req) {
 // connexion. Si la vérification elle-même échoue (réglage manquant, adresse
 // illisible, base indisponible), la demande passe : un vrai client n'est
 // jamais bloqué par une panne (décision du 10/12/2026).
-async function checkBookingRateLimit(req, res, supabase) {
+async function checkBookingRateLimit(req, res, supabase, endpoint = 'rdv_book') {
   const secret = (process.env.RDV_RATE_LIMIT_SECRET || '').trim()
   const clientIp = extractClientIp(req)
   if (!/^[0-9a-fA-F]{64}$/.test(secret) || !clientIp) {
@@ -83,7 +84,7 @@ async function checkBookingRateLimit(req, res, supabase) {
   try {
     const { data, error } = await supabase.rpc('consume_api_rate_limit', {
       p_ip_hash: ipHash,
-      p_endpoint: 'rdv_book',
+      p_endpoint: endpoint,
       p_hourly_limit: RDV_HOURLY_LIMIT,
       p_daily_limit: RDV_DAILY_LIMIT,
     })
@@ -452,6 +453,25 @@ async function handleCancellation(req, res, supabase) {
   })
 }
 
+// ── « Prévenez-moi si une place se libère » ──────────────────────────────────
+
+async function handleWaitlist(req, res, supabase) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+  const body = req.body || {}
+  // Champ invisible : seul un robot le remplit. On répond comme si tout allait bien.
+  if (body.website) return res.status(200).json({ ok: true })
+  const { data: practitioner } = await supabase.from('booking_practitioners')
+    .select('id, is_active, booking_enabled').eq('slug', String(body.practitioner_slug || '')).maybeSingle()
+  if (!practitioner?.is_active || !practitioner.booking_enabled) return res.status(404).json({ error: 'practitioner_unavailable' })
+  const { data: service } = await supabase.from('booking_services')
+    .select('id, modality, is_active, booking_mode').eq('slug', String(body.service_slug || ''))
+    .eq('practitioner_id', practitioner.id).maybeSingle()
+  if (!service?.is_active || service.booking_mode !== 'instant') return res.status(404).json({ error: 'service_unavailable' })
+  if (await checkBookingRateLimit(req, res, supabase, 'rdv_waitlist')) return
+  const result = await joinSiteWaitlist(supabase, { practitionerId: practitioner.id, service, body })
+  return res.status(result.status).json(result.body)
+}
+
 // ── handleBookingRequest ──────────────────────────────────────────────────────
 
 async function handleBookingRequest(req, res, supabase, practitioner, service, customer) {
@@ -568,6 +588,7 @@ export default async function handler(req, res) {
   const supabase = getSupabaseAdmin()
   const action = req.query?.action || req.body?.action
   if (action === 'cancel') return handleCancellation(req, res, supabase)
+  if (action === 'waitlist') return handleWaitlist(req, res, supabase)
   // Lien personnel (créneau d'urgence) : le jeton voyage dans le corps de la
   // requête, jamais dans une adresse.
   if (action === 'offer') {

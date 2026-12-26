@@ -86,7 +86,7 @@ function TodayRow({ row, onGo }) {
 }
 
 function TodoRow({ item, onGo }) {
-  const icons = { payment_review: '!', request: '✉', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', review: '★' }
+  const icons = { payment_review: '!', request: '✉', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', waitlist: '⏳', review: '★' }
   const urgent = item.kind === 'payment_review'
   const detail = item.kind === 'request'
     ? [item.at ? `Reçue ${when(item.at)}` : null, item.detail].filter(Boolean).join(' · ')
@@ -105,6 +105,7 @@ function TodoRow({ item, onGo }) {
       <div className="col-start-2 flex flex-wrap items-start gap-2">
         {item.phone && <a href={telHref(item.phone)} className={btn}>Appeler</a>}
         {item.kind === 'request' && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Répondre</button>}
+        {item.kind === 'waitlist' && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Voir la liste</button>}
         {(item.kind === 'payment_review' || item.kind === 'bank_review') && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Vérifier</button>}
         {item.kind === 'email_question' && <button type="button" className={btnMain} onClick={() => onGo('email')}>Ouvrir</button>}
         {item.kind === 'unfinished_payment' && item.phone && <FollowupSms key={item.id || item.title} phone={item.phone} kind={item.kind} />}

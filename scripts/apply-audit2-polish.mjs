@@ -47,13 +47,6 @@ if (!hasCosmicLibraryHero) {
   )
 }
 
-app = replaceRequired(
-  app,
-  `            src="/images/brand/MEDIUMIA_logo_maitre_2026-08-16.png"\n            alt="MediumIA, accompagnement à la médiumnité consciente"\n            className="aspect-[4/3] w-full object-cover object-center"`,
-  `            src="/images/brand/MEDIUMIA_logo_maitre_2026-08-16.png"\n            alt="MediumIA, accompagnement à la médiumnité consciente"\n            loading="lazy"\n            decoding="async"\n            fetchPriority="low"\n            className="aspect-[4/3] w-full object-cover object-center"`,
-  'below-fold master logo lazy loading',
-)
-
 await writeFile(appPath, app)
 
 let chrono = await readFile(chronoPath, 'utf8')

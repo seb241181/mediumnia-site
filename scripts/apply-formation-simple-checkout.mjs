@@ -112,39 +112,42 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
 
   // ── Accueil pédagogique sans tarifs : le visiteur découvre avant les prix ──
   page = replaceBetween(page, '        {/* ── Premier écran : quoi, pour qui, ce que ça apporte, prix, comment rejoindre ── */}', '        <section id="offre"', `        {/* ── Premier écran : transmettre la méthode avant de présenter les formules ── */}
-        <section id="formation-top" data-formation-positioning="human-first-v1" className="px-6 pt-6 pb-8 md:pt-12 md:pb-16">
-          <div className="max-w-6xl mx-auto grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center">
-            <div>
-              <p className="font-georgia text-gold tracking-[0.24em] text-xs uppercase mb-4">Formation MediumIA · en ligne</p>
-              <h1 className="font-georgia font-medium text-4xl md:text-6xl leading-[1.08] mb-5">Développer sa médiumnité, pas à pas</h1>
-              <p className="font-georgia text-lg md:text-xl text-deep/85 leading-relaxed mb-4">J’ai conçu et écrit cette méthode à partir de plus de douze ans de pratique, pour vous aider à comprendre ce que vous percevez, dans la clarté et à votre rythme.</p>
-              <p className="font-georgia text-sm md:text-base text-mist leading-relaxed">Une transmission construite autour de la pratique, de l'expérience personnelle et du discernement, avec un accompagnement humain.</p>
-            </div>
-            <aside className="rounded-2xl border-2 border-gold/55 bg-white/90 p-5 md:p-8 shadow-[0_18px_50px_rgba(26,21,53,0.08)]" aria-label="Découvrir la méthode MediumIA">
-              <p className="font-georgia text-xs uppercase tracking-[0.18em] text-gold mb-2">Ce que vous allez découvrir</p>
-              <h2 className="font-georgia text-2xl font-medium text-deep mb-4">Une méthode complète, à votre rythme</h2>
-              <ul className="font-georgia text-sm text-deep space-y-2 mb-5">
-                {['25 modules répartis en 4 niveaux', '84 exercices pour expérimenter', 'Des rencontres en visio avec Sébastien', 'Des supports à conserver et un assistant facultatif'].map((item) => (
-                  <li key={item} className="flex gap-3 items-start"><span className="text-gold" aria-hidden="true">✓</span><span>{item}</span></li>
-                ))}
-              </ul>
-              <div className="flex flex-col gap-3">
-                <button type="button" onClick={() => { const programme = document.getElementById('programme'); if (programme) programme.open = true; goTo('programme') }} className="font-georgia px-5 py-3 rounded-lg bg-deep text-gold font-bold">Découvrir le programme →</button>
-                <button type="button" onClick={() => goTo('rencontres')} className="font-georgia px-4 py-2 rounded-lg border border-gold/50 text-deep font-medium">Voir les rencontres en visio</button>
+        <section id="formation-top" data-formation-positioning="human-first-v1" className="formation-hero on-dark">
+          <div className="formation-large formation-hero__grille">
+            <div className="formation-hero__texte">
+              <p className="formation-hero__surtitre">Formation MediumIA · en ligne</p>
+              <h1>Développer sa médiumnité, pas à pas</h1>
+              <p className="formation-hero__chapeau">J’ai conçu et écrit cette méthode à partir de plus de douze ans de pratique, pour vous aider à comprendre ce que vous percevez, dans la clarté et à votre rythme.</p>
+              <div className="formation-hero__boutons">
+                <button type="button" onClick={ouvrirProgramme} className="formation-bouton">Découvrir le programme →</button>
+                <button type="button" onClick={() => goTo('rencontres')} className="formation-bouton formation-bouton--contour">Voir les rencontres en visio</button>
               </div>
-            </aside>
+            </div>
+            <figure className="formation-hero__portrait">
+              <img src="/sebastien.jpg" alt="Sébastien Seguin, médium et fondateur de MediumIA" width="720" height="1079" fetchPriority="high" />
+              <figcaption><strong>Sébastien Seguin</strong> Votre formateur, médium professionnel</figcaption>
+            </figure>
           </div>
+          <h2 className="formation-large formation-hero__methode">Une méthode complète, à votre rythme</h2>
+          <p className="formation-large formation-hero__resume">25 modules répartis en 4 niveaux, des supports à conserver et un assistant facultatif.</p>
+          <dl className="formation-large formation-chiffres">
+            {[['25', 'modules écrits, en PDF'], ['84', 'exercices guidés'], ['5', 'rencontres en visio, avec la formation complète'], ['12', 'mois d’accès à l’application']].map(([nombre, libelle]) => (
+              <div key={libelle}><dt>{libelle}</dt><dd>{nombre}</dd></div>
+            ))}
+          </dl>
         </section>
 
+        <FormationPortes onOpen={ouvrirProgramme} />
+
         {/* ── Les valeurs de la méthode ── */}
-        <section className="px-6 pb-10" aria-labelledby="formation-methode">
-          <div className="max-w-5xl mx-auto">
-            <h2 id="formation-methode" className="font-georgia font-medium text-2xl md:text-3xl text-center mb-6">Ce qui rend cette méthode particulière</h2>
-            <div className="grid gap-3 md:grid-cols-3">
+        <section className="formation-valeurs" aria-labelledby="formation-methode">
+          <div className="formation-large">
+            <h2 id="formation-methode">Ce qui rend cette méthode particulière</h2>
+            <div className="formation-valeurs__liste">
               {[POINTS[0], POINTS[1], POINTS[3]].map((p) => (
-                <div key={p.titre} className="rounded-xl border border-gold/25 bg-white/60 p-5">
-                  <p className="font-georgia text-deep font-medium mb-2"><span className="text-gold mr-2" aria-hidden="true">✦</span>{p.titre}</p>
-                  <p className="font-georgia text-sm text-mist leading-relaxed">{p.texte}</p>
+                <div key={p.titre}>
+                  <h3>{p.titre}</h3>
+                  <p>{p.texte}</p>
                 </div>
               ))}
             </div>

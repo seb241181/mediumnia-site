@@ -20,8 +20,8 @@ test('J-3 email: date, time, service, visio channel (never a Meet link); never �
   const visio = buildAppointmentReminderEmail({ firstName: 'Elea', serviceTitle: 'Guidance — Visio', startsAt: '2026-10-02T12:00:00Z', visio: 'Visio — WhatsApp' })
   assert.equal(visio.subject, 'Rappel : votre rendez-vous du vendredi 2 octobre à 14 h 00')
   assert.match(visio.text, /Bonjour Elea,/)
-  assert.match(visio.text, /Modalité : Visio — WhatsApp/)
-  assert.match(visio.html, /Visio — WhatsApp/)
+  assert.match(visio.text, /Modalité : Visio · WhatsApp/)
+  assert.match(visio.html, /Visio · WhatsApp/)
   // Visio = WhatsApp ou FaceTime : plus aucun lien ni bouton Google Meet.
   assert.doesNotMatch(visio.text + visio.html, /meet\.google|Rejoindre la visioconférence|Lien de visioconférence/)
   const pending = buildAppointmentReminderEmail({ firstName: 'Elea', serviceTitle: 'Guidance — Visio', startsAt: '2026-10-02T12:00:00Z', visio: 'Visio — canal à confirmer' })
@@ -88,7 +88,7 @@ test('one J-3 email per appointment; balance visios, fresh bookings and failures
   process.env.RESEND_FROM_EMAIL = 'MediumIA <rdv@exemple.fr>'
   globalThis.fetch = async (url, init) => {
     const body = JSON.parse(init.body)
-    sent.push({ to: body.to, meet: /meet\.google\.com/.test(body.text + body.html), visio: /Visio — canal à confirmer/.test(body.text) })
+    sent.push({ to: body.to, meet: /meet\.google\.com/.test(body.text + body.html), visio: /Visio · canal à confirmer/.test(body.text) })
     return body.to === 'fail@exemple.fr' ? { ok: false, status: 500 } : { ok: true, json: async () => ({ id: 'e1' }) }
   }
   try {

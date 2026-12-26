@@ -1,3 +1,4 @@
+import { titreSansTiret } from '../../lib/titreSansTiret.js'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import LegalFooter from '../LegalFooter'
 import RdvDepositCheckout from './RdvDepositCheckout'
@@ -883,7 +884,7 @@ function Summary({ practitioner, service, date, time }) {
       {service && (
         <div className="py-3 border-b border-gold/10">
           <p className="font-georgia text-[10px] uppercase tracking-wide text-mist mb-1">Prestation</p>
-          <p className="font-georgia text-sm font-semibold">{service.displayTitle || service.title}</p>
+          <p className="font-georgia text-sm font-semibold">{service.displayTitle || titreSansTiret(service.title)}</p>
           <p className="font-georgia text-xs text-mist mt-0.5">{service.durationLabel} · {service.priceLabel}</p>
           <p className="font-georgia text-xs text-mist">{service.modalityLabel}</p>
           {service.bookingMode === 'instant' && service.reservationPaymentCents > 0 && (
@@ -1210,7 +1211,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
             {noAutoExpiry ? <>Votre créneau est conservé. <strong>Votre virement reste à vérifier.</strong> Sébastien vérifiera sa réception sur son compte bancaire.</> : <>Votre rendez-vous n’est <strong>pas encore confirmé</strong>. Sébastien confirmera la réservation après avoir vérifié la réception du virement sur son compte.</>}
           </p>
           <div className="mt-5 space-y-2 rounded-xl border border-gold/20 bg-cream/70 p-5 text-sm">
-            <p><strong>Prestation :</strong> {service?.displayTitle || service?.title}</p>
+            <p><strong>Prestation :</strong> {service?.displayTitle || titreSansTiret(service?.title)}</p>
             <p><strong>Date :</strong> {fmt(date)} à {time}</p>
             <p><strong>Montant à virer :</strong> {(bookingResult.amountCents/100).toFixed(2).replace('.',',')} €</p>
             <p><strong>Titulaire :</strong> {bookingResult.holder}</p>
@@ -1252,7 +1253,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
             </p>
             {service && (
               <div className="rounded-2xl border border-gold/25 bg-white/60 px-6 py-5 mb-8 text-left space-y-2.5">
-                <p className="font-georgia text-sm"><span className="text-mist">Prestation :</span> <strong>{service.displayTitle || service.title}</strong></p>
+                <p className="font-georgia text-sm"><span className="text-mist">Prestation :</span> <strong>{service.displayTitle || titreSansTiret(service.title)}</strong></p>
                 <p className="font-georgia text-sm"><span className="text-mist">Tarif de base :</span> <strong>{service.priceLabel}</strong></p>
               </div>
             )}
@@ -1298,7 +1299,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
             </p>
             <div className="rounded-2xl border border-gold/25 bg-white/60 px-6 py-5 mb-8 text-left space-y-2.5">
               {practitioner && <p className="font-georgia text-sm"><span className="text-mist">Praticien :</span> <strong>{practitioner.name}</strong></p>}
-              <p className="font-georgia text-sm"><span className="text-mist">Prestation :</span> <strong>{service.displayTitle || service.title}</strong></p>
+              <p className="font-georgia text-sm"><span className="text-mist">Prestation :</span> <strong>{service.displayTitle || titreSansTiret(service.title)}</strong></p>
               <p className="font-georgia text-sm capitalize"><span className="text-mist">Date :</span> <strong>{fmt(date)}</strong></p>
               <p className="font-georgia text-sm"><span className="text-mist">Heure :</span> <strong>{time}</strong></p>
               <p className="font-georgia text-sm"><span className="text-mist">Modalité :</span> <strong>{service.modalityLabel}</strong></p>
@@ -1313,11 +1314,11 @@ export default function RdvPublic({ onBack, onNavigate }) {
             <CabinetAddressIfPresent practitionerSlug={slug} modality={selectedModality} className="mb-8" />
             {(() => {
               const links = calendarLinks({
-                title: `Rendez-vous MediumIA · ${service.displayTitle || service.title}`,
+                title: `Rendez-vous MediumIA · ${service.displayTitle || titreSansTiret(service.title)}`,
                 date,
                 time,
                 durationMin: service.duration_min,
-                details: `${service.displayTitle || service.title}${practitioner ? ` avec ${practitioner.name}` : ''} (${service.modalityLabel}). ${emailConfirmation.sent === true ? 'Toutes les informations figurent dans votre e-mail de confirmation.' : 'Les détails de votre rendez-vous sont affichés sur cette page.'}`,
+                details: `${service.displayTitle || titreSansTiret(service.title)}${practitioner ? ` avec ${practitioner.name}` : ''} (${service.modalityLabel}). ${emailConfirmation.sent === true ? 'Toutes les informations figurent dans votre e-mail de confirmation.' : 'Les détails de votre rendez-vous sont affichés sur cette page.'}`,
               })
               return (
                 <div className="mb-8">
@@ -1472,7 +1473,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
               <div className="mb-6 rounded-2xl border border-gold/35 bg-white/80 px-5 py-4">
                 <p className="font-georgia text-[10px] uppercase tracking-[0.18em] text-gold">Créneau réservé pour vous{offer.first_name ? ` · ${offer.first_name}` : ''}</p>
                 <p className="mt-1 font-georgia text-base font-medium text-deep">
-                  {service.displayTitle || service.title} · {fmt(date)} à {time.replace(':', ' h ')}
+                  {service.displayTitle || titreSansTiret(service.title)} · {fmt(date)} à {time.replace(':', ' h ')}
                 </p>
                 <p className="mt-1 font-georgia text-xs text-mist">
                   {slug === 'sebastien-seguin' ? 'Je vous ai proposé ce créneau' : `Proposé par ${practitioner?.name || 'votre praticien'}`} · lien valable jusqu’au {new Date(offer.expires_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}

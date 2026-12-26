@@ -100,9 +100,9 @@ test('visio labels: WhatsApp, FaceTime or channel to confirm — never another t
 test('deposit / full-payment confirmation: « Visio — canal à confirmer », no Meet link or button', () => {
   for (const depositCents of [2000, 7000]) {
     const mail = buildRdvDepositConfirmation({ firstName: 'Claire', serviceTitle: 'Guidance — Visio', startsAt: '2026-10-13T12:00:00Z', servicePriceCents: 7000, depositCents, cancelUrl: 'https://mediumia.fr/rdv/annuler#t', visio: visioLabel('a_preciser') })
-    assert.match(mail.text, /Modalité : Visio — canal à confirmer/)
+    assert.match(mail.text, /Modalité : Visio · canal à confirmer/)
     assert.match(mail.text, /WhatsApp ou FaceTime/)
-    assert.match(mail.html, /Visio — canal à confirmer/)
+    assert.match(mail.html, /Visio · canal à confirmer/)
     assert.doesNotMatch(mail.text + mail.html, /meet\.google|Rejoindre la visioconférence|Lien de visioconférence/)
   }
   const cabinet = buildRdvDepositConfirmation({ firstName: 'Paul', serviceTitle: 'Guidance — En présence', startsAt: '2026-10-13T12:00:00Z', servicePriceCents: 7000, depositCents: 2000, cancelUrl: 'https://mediumia.fr/x' })
@@ -111,7 +111,7 @@ test('deposit / full-payment confirmation: « Visio — canal à confirmer », n
 
 test('balance paid confirmation: visio channel, never an old Meet link', () => {
   const mail = buildRdvBalancePaidConfirmation({ firstName: 'Claire', serviceTitle: 'Guidance — Visio', startsAt: '2026-10-13T12:00:00Z', paidCents: 5000, visio: visioLabel('a_preciser'), meetLink: 'https://meet.google.com/old' })
-  assert.match(mail.text, /Modalité : Visio — canal à confirmer/)
+  assert.match(mail.text, /Modalité : Visio · canal à confirmer/)
   assert.doesNotMatch(mail.text + mail.html, /meet\.google|Rejoindre la visioconférence/)
 })
 

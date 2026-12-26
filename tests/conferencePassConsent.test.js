@@ -344,7 +344,7 @@ test('e-mail : 499 € au lieu de 597 €, 4 fois sans garantie, lien en fragmen
     assert.match(part, /Votre PDF complet personnel, envoyé après le paiement/)
     assert.ok(part.includes(NON_CUMULATIVE_NOTICE))
     assert.match(part, /#pass=TOKEN/)
-    assert.match(part, /Sébastien Seguin — MediumIA/)
+    assert.match(part, /Sébastien Seguin · MediumIA/)
     assert.match(part, /répondez simplement « STOP »/)
     assert.match(part, /vous avez demandé votre Pass participant sur mediumia\.fr le 23 octobre 2026/)
     assert.match(part, /365 jours d’accès/)

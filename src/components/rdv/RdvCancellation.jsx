@@ -1,3 +1,4 @@
+import { titreSansTiret } from '../../lib/titreSansTiret.js'
 import { useEffect, useState } from 'react'
 
 function formatWhen(startsAt, timezone = 'Europe/Paris') {
@@ -114,7 +115,7 @@ export default function RdvCancellation({ onBack }) {
               <p className="font-georgia text-gold tracking-[0.2em] text-[11px] uppercase mb-3">Votre rendez-vous</p>
               <h1 className="font-georgia text-3xl font-medium mb-6">Annuler ce rendez-vous ?</h1>
               <div className="rounded-2xl bg-cream border border-gold/20 p-5 text-left mb-6 space-y-2">
-                <p className="font-georgia text-sm"><span className="text-mist">Prestation :</span> <strong>{booking?.service}</strong></p>
+                <p className="font-georgia text-sm"><span className="text-mist">Prestation :</span> <strong>{titreSansTiret(booking?.service)}</strong></p>
                 <p className="font-georgia text-sm"><span className="text-mist">Date :</span> <strong>{when.date}</strong></p>
                 <p className="font-georgia text-sm"><span className="text-mist">Heure :</span> <strong>{when.time}</strong></p>
               </div>

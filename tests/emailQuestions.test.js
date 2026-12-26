@@ -334,7 +334,7 @@ test('la réponse de guidance reprend le style Chronosphère et échappe les con
     ],
   }, 'Voici ma guidance <b>personnelle</b>.\nDeuxième ligne.')
 
-  assert.equal(email.subject, 'Votre guidance par e-mail — MediumIA')
+  assert.equal(email.subject, 'Votre guidance par e-mail · MediumIA')
   assert.match(email.html, /background:#f3efe6/)
   assert.match(email.html, /background:#1a1535/)
   assert.match(email.html, /#d4b469/)

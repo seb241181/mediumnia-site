@@ -1,3 +1,4 @@
+import { titreSansTiret } from '../../lib/titreSansTiret.js'
 import RdvMessageHistory from './RdvMessageHistory.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { phoneActionHref } from '../../lib/rdvPhoneActions.js'
@@ -42,7 +43,7 @@ function when(iso) {
 
 export function offerMessage({ firstName, serviceTitle, startsAt, url }) {
   const hello = firstName ? `Bonjour ${firstName},` : 'Bonjour,'
-  return `${hello} je vous propose un rendez-vous « ${serviceTitle} » le ${when(startsAt)}. Pour le réserver et régler l’acompte, c’est ici : ${url}\nSébastien — MediumIA`
+  return `${hello} je vous propose un rendez-vous « ${titreSansTiret(serviceTitle)} » le ${when(startsAt)}. Pour le réserver et régler l’acompte, c’est ici : ${url}\nSébastien · MediumIA`
 }
 
 // Raccourcis téléphone : le « #… » reste dans l'adresse tant que la fenêtre est

@@ -123,21 +123,21 @@ async function completeOracleFreeDraw(supabase, reservationId) {
 function buildOracleEmail(cards, interpretation) {
   const cardRows = cards.map((card, index) => {
     const label = cardLabels[index]
-    return `<li style="margin:0 0 12px;"><strong>${escapeHtml(label)}</strong> — n°${card.id} « ${escapeHtml(card.name)} »</li>`
+    return `<li style="margin:0 0 12px;"><strong>${escapeHtml(label)}</strong> : n°${card.id} « ${escapeHtml(card.name)} »</li>`
   }).join('')
   const textCards = cards.map((card, index) => (
-    `${cardLabels[index]} — n°${card.id} « ${card.name} »`
+    `${cardLabels[index]} : n°${card.id} « ${card.name} »`
   )).join('\n')
   const htmlInterpretation = escapeHtml(interpretation).replace(/\n/g, '<br>')
 
   return {
-    subject: 'MediumIA — Votre tirage Oracle',
+    subject: 'MediumIA : votre tirage Oracle',
     html: `<!doctype html>
 <html lang="fr">
   <body style="margin:0;background:#f8f5ee;color:#1a1535;font-family:Georgia,serif;">
     <div style="max-width:640px;margin:0 auto;padding:32px 24px;">
       <h1 style="margin:0 0 8px;font-size:26px;color:#1a1535;">Votre tirage Oracle ✦</h1>
-      <p style="margin:0 0 24px;color:#786f84;">Oracle Au-de-l’Âme — guidance par Lumïa</p>
+      <p style="margin:0 0 24px;color:#786f84;">Oracle Au-de-l’Âme · guidance par Lumïa</p>
       <h2 style="margin:0 0 12px;font-size:18px;color:#1a1535;">Vos trois cartes</h2>
       <ul style="margin:0 0 28px;padding-left:20px;">${cardRows}</ul>
       <h2 style="margin:0 0 12px;font-size:18px;color:#1a1535;">L'interprétation de Lumïa</h2>
@@ -145,7 +145,7 @@ function buildOracleEmail(cards, interpretation) {
     </div>
   </body>
 </html>`,
-    text: `MediumIA — Votre tirage Oracle
+    text: `MediumIA : votre tirage Oracle
 
 Vos trois cartes
 ${textCards}

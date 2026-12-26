@@ -48,7 +48,7 @@ test('e-mails carry the code, the validity and how to use it, escaped', () => {
   assert.match(buyer.text, /24 septembre 2027/)
   assert.match(buyer.text, /envoyée par e-mail à c@exemple\.fr le 24 décembre/)
   assert.match(buyer.text, /70,00 € à utiliser pour une consultation/)
-  assert.match(buyer.text, /ChronoSphère — pack de 3 tirages/)
+  assert.match(buyer.text, /ChronoSphère · pack de 3 tirages/)
   const recipient = buildGiftEmail({ card, code: 'MDIA-ABCD-EFGH', viewUrl: 'x', forRecipient: true })
   assert.equal(recipient.subject, 'Aurélie vous offre une carte cadeau MediumIA')
   assert.doesNotMatch(recipient.html, /<Claire>/)

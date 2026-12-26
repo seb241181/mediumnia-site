@@ -14,6 +14,7 @@ import { clearChronosphereDraft, readChronosphereDraft, writeChronosphereDraft }
 import { downloadChronosphereCalendar } from '../lib/chronosphereCalendar.js'
 import ChronosphereSphere from './ChronosphereSphere'
 import ChronosphereRitual from './ChronosphereRitual'
+import { ouvrirAuDebut } from '../lib/ouvrirAuDebut.js'
 import ChronosphereJeu from './ChronosphereJeu'
 import RoueNatale from './RoueNatale'
 import CarteLigne, { CartesPosees, TirageCartes } from './CarteLigne'
@@ -316,6 +317,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const resultsRef = useRef(null)
+  const summaryRef = useRef(null)
 
   const [paypalConfig, setPaypalConfig] = useState(null)
   const [selectedProduct, setSelectedProduct] = useState(null)
@@ -576,9 +578,6 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
           try { localStorage.removeItem(PACK_TOKEN_KEY) } catch {}
         }
       }
-      requestAnimationFrame(() => {
-        resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
     } catch (err) {
       setError(userErrorMessage(err, 'La lecture n’a pas pu être générée. Réessayez dans quelques instants.'))
     } finally {
@@ -588,6 +587,12 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   }
 
   launchRef.current = launchInterpretation
+
+  // La lecture s'ouvre sur son début. Si l'e-mail n'est pas parti, on montre d'abord ce message.
+  useEffect(() => {
+    if (!result) return undefined
+    return ouvrirAuDebut(() => (result.delivery?.email === 'error' ? null : summaryRef.current) || resultsRef.current)
+  }, [result])
 
   useEffect(() => {
     if (!paypalConfig || !selectedProduct || !consentAccepted || drawToken || legacyDrawToken || !showPayment) return
@@ -1448,7 +1453,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
 
               {/* Summary */}
               {(parts.summary30s || parts.direction) && (
-                <div className="rounded-[22px] border-2 border-gold bg-gradient-to-br from-gold/[.14] to-white/90 p-6 shadow-md md:p-7">
+                <div ref={summaryRef} className="scroll-mt-24 rounded-[22px] border-2 border-gold bg-gradient-to-br from-gold/[.14] to-white/90 p-6 shadow-md md:p-7">
                   <span className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">
                     Votre tirage en 30 secondes
                   </span>

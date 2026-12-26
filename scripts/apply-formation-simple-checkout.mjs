@@ -123,11 +123,11 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
                 <button type="button" onClick={() => goTo('rencontres')} className="formation-bouton formation-bouton--contour">Voir les rencontres en visio</button>
               </div>
             </div>
-            <figure className="formation-hero__portrait">
-              <img src="/sebastien.jpg" alt="Sébastien Seguin, médium et fondateur de MediumIA" width="720" height="1079" fetchPriority="high" />
-              <figcaption><strong>Sébastien Seguin</strong> Votre formateur, médium professionnel</figcaption>
-            </figure>
           </div>
+          <picture className="formation-hero__photo">
+            <source media="(min-width: 60rem)" srcSet="/images/formation/bureau.webp" />
+            <img src="/images/formation/bureau-mobile.webp" alt="" width="640" height="716" fetchPriority="high" decoding="async" />
+          </picture>
           <h2 className="formation-large formation-hero__methode">Une méthode complète, à votre rythme</h2>
           <p className="formation-large formation-hero__resume">25 modules répartis en 4 niveaux, des supports à conserver et un assistant facultatif.</p>
           <dl className="formation-large formation-chiffres">

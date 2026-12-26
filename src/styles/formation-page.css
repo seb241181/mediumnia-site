@@ -59,8 +59,8 @@ details[open] > summary .details-mark__closed { display: none; }
   outline-offset: 3px;
 }
 
-/* ── Présentation : bibliothèque cosmique, portrait en arche, quatre portes ── */
-.formation-large { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem; }
+/* ── Présentation : bureau au crépuscule, une photo par niveau ── */
+.formation-large { width: 100%; max-width: 66rem; margin-inline: auto; padding-inline: 1.5rem; }
 .cosmic-page--formation::before, .cosmic-page--formation::after { content: none; }
 
 .formation-hero {
@@ -68,30 +68,23 @@ details[open] > summary .details-mark__closed { display: none; }
   margin-top: -124px;
   padding-top: 148px;
   color: #fffaf0;
-  background:
-    linear-gradient(180deg, rgba(12, 20, 51, 0.5) 0%, rgba(12, 20, 51, 0.82) 38%, rgba(12, 20, 51, 0.94) 100%),
-    url('/images/home/mediumia-cosmic-library-hero-mobile.webp') center top / cover no-repeat #0c1433;
+  isolation: isolate;
+  overflow: hidden;
+  background: #17120c;
 }
-.formation-hero__grille { display: grid; gap: 2rem; }
+.formation-hero__photo { display: block; position: relative; z-index: -1; margin: -0.5rem 0 -2.5rem; }
+.formation-hero__photo img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 74%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 74%, transparent 100%); }
 .formation-hero__surtitre { margin-bottom: 0.9rem; font-family: Georgia, serif; font-size: 0.95rem; color: #f3d592; }
-.cosmic-page .formation-hero h1 { margin-bottom: 1.1rem; font-family: Georgia, serif; font-size: clamp(2.35rem, 5.4vw, 4rem); font-weight: 500; line-height: 1.06; color: #fffdf6; text-shadow: 0 2px 18px rgba(12, 20, 51, 0.7); text-wrap: balance; }
+.cosmic-page .formation-hero h1 { margin-bottom: 1.1rem; font-family: Georgia, serif; font-size: clamp(2.35rem, 5.4vw, 4rem); font-weight: 500; line-height: 1.06; color: #fffdf6; text-shadow: 0 2px 18px rgba(23, 18, 12, 0.8); text-wrap: balance; }
 .formation-hero__chapeau { max-width: 36rem; font-family: Georgia, serif; font-size: clamp(1.08rem, 1.5vw, 1.25rem); line-height: 1.6; color: #f4efe2; }
 .formation-hero__boutons { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
 .formation-bouton {
   min-height: 3.25rem; padding: 0.75rem 1.6rem; border: 1.5px solid #e9c675; border-radius: 999px;
   background: linear-gradient(180deg, #f8e1a4, #dcae4f); font-family: Georgia, serif; font-size: 1rem; font-weight: 700; color: #171b3a;
 }
-.formation-bouton--contour { background: rgba(12, 20, 51, 0.45); color: #fff6dd; }
+.formation-bouton--contour { background: rgba(23, 18, 12, 0.55); color: #fff6dd; }
 .formation-bouton--clair { display: block; margin: 2.25rem auto 0; background: #101938; border-color: #101938; color: #f6dc9d; }
 .formation-bouton:focus-visible { outline: 3px solid #fff6dd; outline-offset: 3px; }
-
-.formation-hero__portrait { position: relative; width: min(17rem, 74vw); margin: 0 auto; }
-.formation-hero__portrait img {
-  display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 6%;
-  border: 3px solid #e3bd68; border-radius: 999px 999px 0 0; box-shadow: 0 0 0 9px rgba(255, 253, 246, 0.16), 0 0 80px rgba(255, 226, 150, 0.4);
-}
-.formation-hero__portrait figcaption { margin-top: 9px; padding: 0.75rem 0.5rem; border-radius: 0 0 1rem 1rem; background: rgba(12, 20, 51, 0.88); font-family: Georgia, serif; font-size: 0.95rem; line-height: 1.4; text-align: center; color: #efe7d4; }
-.formation-hero__portrait strong { display: block; font-size: 1.15rem; font-weight: 500; color: #fffdf6; }
 
 .formation-chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 1.25rem; padding-block: 1.75rem 2.25rem; }
 .formation-chiffres > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 1px solid rgba(233, 198, 117, 0.5); padding-top: 0.7rem; }
@@ -104,7 +97,7 @@ details[open] > summary .details-mark__closed { display: none; }
 .formation-portes__intro { max-width: 36rem; margin: 0.9rem auto 0; font-family: Georgia, serif; font-size: 1.08rem; line-height: 1.6; text-align: center; text-wrap: balance; color: #4a4668; }
 .formation-portes__liste { display: grid; gap: 1.75rem; margin-top: 2rem; }
 .formation-portes__liste li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: 1.1rem; }
-.formation-portes__liste svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 18px rgba(90, 66, 14, 0.18)); }
+.formation-portes__liste img { box-shadow: 0 14px 26px rgba(90, 66, 14, 0.2); }
 .formation-portes__liste h3 { font-family: Georgia, serif; font-size: 1.25rem; font-weight: 500; line-height: 1.2; color: #101938; }
 .formation-portes__modules { margin: 0.25rem 0 0.5rem; font-family: Georgia, serif; font-size: 0.92rem; color: #8a5a0a; }
 .formation-portes__liste p:last-child { font-family: Georgia, serif; font-size: 0.97rem; line-height: 1.55; color: #4a4668; }
@@ -140,14 +133,11 @@ details[open] > summary .details-mark__closed { display: none; }
 }
 @media (min-width: 761px) { .formation-hero { margin-top: -150px; padding-top: 185px; } }
 @media (min-width: 60rem) {
-  .formation-hero {
-    background:
-      linear-gradient(90deg, rgba(12, 20, 51, 0.95) 0%, rgba(12, 20, 51, 0.84) 42%, rgba(12, 20, 51, 0.1) 72%, rgba(12, 20, 51, 0.25) 100%),
-      linear-gradient(0deg, rgba(12, 20, 51, 0.97) 0%, rgba(12, 20, 51, 0.9) 24%, rgba(12, 20, 51, 0) 48%),
-      url('/images/home/mediumia-cosmic-library-hero.webp') 0 0 / max(138%, 88rem) auto no-repeat #0c1433;
-  }
-  .formation-hero__grille { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; }
-  .formation-hero__portrait { width: 20rem; }
+  .formation-hero__texte { max-width: 38rem; }
+  .formation-hero__photo { position: absolute; top: 2.75rem; right: max(0px, calc(50% - 60rem)); width: min(80%, 72rem); margin: 0; }
+  .formation-hero__photo::before { position: absolute; inset: 0 auto 0 0; z-index: 1; width: 62%; background: linear-gradient(90deg, #17120c 0%, rgba(23, 18, 12, 0.72) 48%, rgba(23, 18, 12, 0) 100%); content: ''; }
+  .formation-hero__photo img { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 70%, transparent 100%); }
+  .formation-hero__photo::after { position: absolute; inset: 0 0 0 auto; width: 18%; background: linear-gradient(270deg, #17120c 0%, rgba(23, 18, 12, 0) 100%); content: ''; }
 }
 @media (min-width: 1360px) { .formation-hero { margin-top: -104px; padding-top: 132px; } }
 .cosmic-page .formation-hero h2 { padding-top: 2rem; font-family: Georgia, serif; font-size: clamp(1.35rem, 2.2vw, 1.7rem); font-weight: 500; color: #fffdf6; text-shadow: none; }

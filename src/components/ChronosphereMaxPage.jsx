@@ -343,7 +343,7 @@ function FinalSynthesis({ timeline, exemple = false }) {
           <p className="font-georgia text-[10px] uppercase tracking-[0.14em] text-gold">{exemple ? 'Cartes qui reviennent' : 'Nombres qui reviennent'}</p>
           <ul className="mt-2 grid gap-1 font-georgia text-sm text-cream/78">
             {synthesis.recurringNumbers.map((item) => (
-              <li key={item.number}>{exemple ? '' : `N°${item.number} · `}{item.name} — lectures {item.readings.join(', ')}</li>
+              <li key={item.number}>{exemple ? '' : `N°${item.number} · `}{item.name}, lectures {item.readings.join(', ')}</li>
             ))}
           </ul>
         </div>

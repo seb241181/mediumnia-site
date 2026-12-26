@@ -31,7 +31,7 @@ const THEMES = [
   { value: 'energie', label: 'Énergie' },
   { value: 'direction de vie', label: 'Direction de vie' },
   { value: 'projet', label: 'Projet' },
-  { value: 'autre', label: 'Autre — question personnelle' },
+  { value: 'autre', label: 'Autre (question personnelle)' },
 ]
 
 function esc(s) {
@@ -234,8 +234,8 @@ function TimelineFrise({ timing }) {
 function ResultSection({ eyebrow, title, children, highlight = false }) {
   return (
     <article className={`${highlight ? 'border-2 border-gold bg-gold/[.08]' : 'border border-gold/25 bg-white/80'} rounded-3xl p-5 shadow-sm md:p-8`}>
-      <p className="font-georgia text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">{eyebrow}</p>
-      <h2 className="mt-2 font-georgia text-2xl font-medium leading-tight text-deep md:text-3xl">{title}</h2>
+      {eyebrow && <p className="mb-2 font-georgia text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">{eyebrow}</p>}
+      <h2 className="font-georgia text-2xl font-medium leading-tight text-deep md:text-3xl">{title}</h2>
       <div className="mt-4">{children}</div>
     </article>
   )
@@ -895,10 +895,10 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               Une lecture complète, avec des pistes concrètes
             </h2>
             <ul className="mt-4 grid gap-2 font-georgia text-sm leading-relaxed text-deep/85 sm:grid-cols-2">
-              <li>— Une synthèse de votre situation et de vos trois cartes</li>
-              <li>— Deux chemins possibles à explorer</li>
-              <li>— Des périodes à observer dans les mois à venir</li>
-              <li>— Trois leviers pour éclairer vos prochains choix</li>
+              <li>✦ Une synthèse de votre situation et de vos trois cartes</li>
+              <li>✦ Deux chemins possibles à explorer</li>
+              <li>✦ Des périodes à observer dans les mois à venir</li>
+              <li>✦ Trois leviers pour éclairer vos prochains choix</li>
             </ul>
             <p className="mt-4 border-t border-gold/20 pt-3 font-georgia text-xs leading-relaxed text-mist">
               Lecture affichée à l'écran après paiement, avec une copie envoyée par e-mail. Cette interprétation symbolique reste ouverte à vos décisions.
@@ -1130,7 +1130,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     max="58"
                     value={numbers[index]}
                     onChange={(e) => updateNumber(index, e.target.value)}
-                    placeholder="1–58"
+                    placeholder="1 à 58"
                     required
                     disabled={loading}
                     className="w-full rounded-xl border-2 border-gold/25 bg-white px-3 py-4 text-center font-georgia text-xl text-deep outline-none focus:border-gold/70 disabled:opacity-60"
@@ -1295,19 +1295,19 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 Tirage payant
               </p>
               <p className="mb-5 font-georgia text-sm leading-relaxed text-deep/80">
-                Chaque tirage ChronoSphère 999 part de trois cartes réelles de mon Oracle des Lignes de Temps, puis les croise avec votre ciel natal et vos fenêtres temporelles personnalisées. L’intelligence artificielle intervient ensuite comme outil d’interprétation de cet ensemble — elle ne choisit pas les cartes et ne crée pas l’oracle.
+                Chaque tirage ChronoSphère 999 part de trois cartes réelles de mon Oracle des Lignes de Temps, puis les croise avec votre ciel natal et vos fenêtres temporelles personnalisées. L’intelligence artificielle intervient ensuite comme outil d’interprétation de cet ensemble : elle ne choisit pas les cartes et ne crée pas l’oracle.
               </p>
               <p className="mb-6 text-center font-georgia text-2xl font-medium text-deep">
                 {formattedPrice ? formattedPrice.replace(' TTC', '') : '...'}
                 <span className="ml-2 text-base font-normal text-mist">
-                  TTC — {selectedProduct === 'single' ? '1 tirage' : 'pack de 3 tirages'}
+                  TTC · {selectedProduct === 'single' ? '1 tirage' : 'pack de 3 tirages'}
                 </span>
               </p>
 
               {paypalConfig?.env === 'sandbox' && (
                 <div className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-center">
                   <p className="font-georgia text-xs font-medium text-deep/70">
-                    Sandbox — montant de test {chargedPrice?.replace(' TTC', '') || '1,00 €'}
+                    Sandbox : montant de test {chargedPrice?.replace(' TTC', '') || '1,00 €'}
                   </p>
                 </div>
               )}
@@ -1430,7 +1430,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
 
               {creditState?.creditsRemaining === 0 && (
                 <button type="button" onClick={() => { setResult(null); setShowPayment(false); setError('') }} className="chrono-no-print w-full rounded-xl bg-gold px-6 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">
-                  Obtenir 3 nouveaux tirages — {formattedPrice || '9,90 € TTC'}
+                  Obtenir 3 nouveaux tirages · {formattedPrice || '9,90 € TTC'}
                 </button>
               )}
 
@@ -1469,11 +1469,106 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               {readingSections.length > 0 ? (
                 <div className="space-y-5">
                   {sectionsById.current_picture && (
-                    <ResultSection eyebrow="Photographie de l’instant" title={sectionsById.current_picture.title}>
+                    <ResultSection title={sectionsById.current_picture.title}>
                       <TextBlock content={sectionsById.current_picture.content} />
                     </ResultSection>
                   )}
 
+                  <ResultSection eyebrow="Oracle des Lignes de Temps" title="Vos trois cartes et leur synthèse" highlight>
+                    <div className="grid grid-cols-3 gap-2 md:gap-3">
+                      {result.cards.map((card, i) => (
+                        <article key={card.number} className={`rounded-2xl border p-2 md:p-4 ${i === 0 ? 'border-gold bg-white' : 'border-gold/30 bg-white/70'}`}>
+                          <CarteLigne numero={card.number} grande legende={false} className="mx-auto mb-3 max-w-[11rem] md:mb-4" />
+                          <p className="font-georgia text-[10px] uppercase tracking-[0.06em] text-gold md:tracking-[0.12em]">
+                            {i === 0 ? 'Principale' : `Résonance ${i}`} · N°{String(card.number).padStart(2, '0')}
+                          </p>
+                          <h3 className="mt-1 break-words font-georgia text-sm font-medium leading-tight text-deep md:mt-2 md:text-lg">{esc(card.name)}</h3>
+                          <p className="mt-1 hidden md:block font-georgia text-xs leading-relaxed text-mist">
+                            {esc(card.block)}{card.density ? ` · densité ${esc(card.density).toLowerCase()}` : ''}
+                            {card.astre ? ` · ${esc(card.astre)}` : ''}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                    <div className="mt-5 grid gap-4">
+                      {frequencySections.map((section) => (
+                        <div key={section.id} className="rounded-2xl bg-white/70 p-4">
+                          <p className="font-georgia text-[11px] uppercase tracking-[0.14em] text-gold">{section.title}</p>
+                          <div className="mt-2">
+                            <TextBlock content={section.content} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ResultSection>
+
+                  {sectionsById.birth_sky_context && (
+                    <ResultSection title={sectionsById.birth_sky_context.title}>
+                      {result.profile?.birthDate && (
+                        <RoueNatale birthDate={result.profile.birthDate} birthTime={result.profile.birthTimeUnknown ? '' : result.profile.birthTime} natal={result.sky?.natal} ciel="jour" cielDate={result.createdAt} className="mb-6" />
+                      )}
+                      <div className="mt-6"><TextBlock content={sectionsById.birth_sky_context.content} /></div>
+                    </ResultSection>
+                  )}
+
+                  {sectionsById.timeline && (
+                    <ResultSection title={sectionsById.timeline.title}>
+                      <TextBlock content={sectionsById.timeline.content} />
+                      <div className="mt-5">
+                        <TimelineFrise timing={result.sky?.timing} />
+                      </div>
+                    </ResultSection>
+                  )}
+
+                  {sectionsById.two_possible_paths && (
+                    <ResultSection title={sectionsById.two_possible_paths.title}>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        {pathCards.map((path) => (
+                          <div key={path.label} className="rounded-2xl border border-gold/25 bg-white/70 p-5">
+                            <p className="font-georgia text-[11px] uppercase tracking-[0.14em] text-gold">{path.label}</p>
+                            <h3 className="mt-2 font-georgia text-lg font-medium leading-snug text-deep">{path.title}</h3>
+                            <p className="mt-3 font-georgia text-sm leading-relaxed text-deep/75">{path.text}</p>
+                          </div>
+                        ))}
+                      </div>
+                      {!pathCards.length && <TextBlock content={sectionsById.two_possible_paths.content} />}
+                    </ResultSection>
+                  )}
+
+                  {sectionsById.concrete_levers && (
+                    <ResultSection title={sectionsById.concrete_levers.title} highlight>
+                      <div className="grid gap-3 md:grid-cols-3">
+                        {leverCards.map((lever) => (
+                          <div key={lever.label} className="rounded-2xl bg-white p-4 shadow-sm">
+                            <p className="font-georgia text-[11px] uppercase tracking-[0.14em] text-gold">{lever.label}</p>
+                            <p className="mt-2 font-georgia text-sm leading-relaxed text-deep/80">{lever.text}</p>
+                          </div>
+                        ))}
+                      </div>
+                      {!leverCards.length && <TextBlock content={sectionsById.concrete_levers.content} />}
+                    </ResultSection>
+                  )}
+
+                  {sectionsById.mirror_question && (
+                    <ResultSection title={sectionsById.mirror_question.title}>
+                      <p className="font-bodoni text-2xl italic leading-relaxed text-deep md:text-3xl">
+                        {sectionsById.mirror_question.content}
+                      </p>
+                    </ResultSection>
+                  )}
+                </div>
+              ) : (
+                <article className="rounded-3xl border-2 border-gold/25 bg-white p-7 md:p-9">
+                  <div className="whitespace-pre-line font-georgia text-[15px] leading-[1.85] text-deep/90 md:text-base">
+                    {fallbackReading}
+                  </div>
+                </article>
+              )}
+
+              {/* L'essentiel reste visible ; le reste s'ouvre à la demande. */}
+              <details className="chrono-details rounded-3xl border border-gold/25 bg-white/80 p-5 md:p-6">
+                <summary className="cursor-pointer font-georgia text-base font-medium text-deep">Voir le détail de mon tirage</summary>
+                <div className="mt-5 space-y-5">
                   {parts.closure && (
                     <ResultSection eyebrow="Passage" title="Ce qui doit se terminer avant la suite">
                       <div className="grid gap-3 md:grid-cols-3">
@@ -1498,47 +1593,6 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                       </div>
                     </ResultSection>
                   )}
-
-                  <ResultSection eyebrow="Oracle des Lignes de Temps" title="Vos trois cartes et leur synthèse" highlight>
-                    <p className="mb-5 font-georgia text-xs leading-relaxed text-mist">
-                      Ces cartes proviennent de mon Oracle des Lignes de Temps. Elles correspondent aux trois nombres que vous avez choisis au début du tirage.
-                    </p>
-                    <div className="grid gap-3 md:grid-cols-3">
-                      {result.cards.map((card, i) => (
-                        <article key={card.number} className={`rounded-2xl border p-4 ${i === 0 ? 'border-gold bg-white' : 'border-gold/30 bg-white/70'}`}>
-                          <CarteLigne numero={card.number} grande legende={false} className="mx-auto mb-4 max-w-[11rem]" />
-                          <p className="font-georgia text-[10px] uppercase tracking-[0.12em] text-gold">
-                            {i === 0 ? 'Fréquence principale' : `Résonance ${i}`} · N°{String(card.number).padStart(2, '0')}
-                          </p>
-                          <h3 className="mt-2 font-georgia text-lg font-medium leading-tight text-deep">{esc(card.name)}</h3>
-                          <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">
-                            {esc(card.block)}{card.density ? ` · densité ${esc(card.density).toLowerCase()}` : ''}
-                            {card.astre ? ` · ${esc(card.astre)}` : ''}
-                          </p>
-                        </article>
-                      ))}
-                    </div>
-                    <div className="mt-5 grid gap-4">
-                      {frequencySections.map((section) => (
-                        <div key={section.id} className="rounded-2xl bg-white/70 p-4">
-                          <p className="font-georgia text-[11px] uppercase tracking-[0.14em] text-gold">{section.title}</p>
-                          <div className="mt-2">
-                            <TextBlock content={section.content} />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </ResultSection>
-
-                  {sectionsById.birth_sky_context && (
-                    <ResultSection eyebrow="Ciel utile du moment" title={sectionsById.birth_sky_context.title}>
-                      {result.profile?.birthDate && (
-                        <RoueNatale birthDate={result.profile.birthDate} birthTime={result.profile.birthTimeUnknown ? '' : result.profile.birthTime} natal={result.sky?.natal} ciel="jour" cielDate={result.createdAt} className="mb-6" />
-                      )}
-                      <TextBlock content={sectionsById.birth_sky_context.content} />
-                    </ResultSection>
-                  )}
-
                   {whyNowItems.length > 0 && (
                     <ResultSection eyebrow="Pourquoi maintenant ?" title="Les appuis calculés de cette période">
                       <div className="space-y-3">
@@ -1553,60 +1607,30 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                       </div>
                     </ResultSection>
                   )}
-
-                  {sectionsById.timeline && (
-                    <ResultSection eyebrow="Ligne de temps" title={sectionsById.timeline.title}>
-                      <TextBlock content={sectionsById.timeline.content} />
-                      <div className="mt-5">
-                        <TimelineFrise timing={result.sky?.timing} />
+                  <ResultSection eyebrow="Identité du calcul" title="Le socle utilisé pour cette lecture">
+                    <div className="grid gap-3 font-georgia text-sm leading-relaxed text-deep/75 sm:grid-cols-2">
+                      <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
+                        <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Profil</span>
+                        <strong className="mt-1 block text-deep">{esc(result.profile.fullName)}</strong>
+                        <span>Naissance le {fullDate(result.profile.birthDate)}{result.profile.birthTime ? ` à ${result.profile.birthTime}` : ', heure inconnue'}</span>
+                        <span className="block">{esc(result.sky.resolvedBirthPlace)}</span>
                       </div>
-                    </ResultSection>
-                  )}
-
-                  {sectionsById.two_possible_paths && (
-                    <ResultSection eyebrow="Deux chemins" title={sectionsById.two_possible_paths.title}>
-                      <div className="grid gap-3 md:grid-cols-2">
-                        {pathCards.map((path) => (
-                          <div key={path.label} className="rounded-2xl border border-gold/25 bg-white/70 p-5">
-                            <p className="font-georgia text-[11px] uppercase tracking-[0.14em] text-gold">{path.label}</p>
-                            <h3 className="mt-2 font-georgia text-lg font-medium leading-snug text-deep">{path.title}</h3>
-                            <p className="mt-3 font-georgia text-sm leading-relaxed text-deep/75">{path.text}</p>
-                          </div>
-                        ))}
+                      <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
+                        <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Calcul</span>
+                        {result.sky.ascendant ? (
+                          <>
+                            <strong className="mt-1 block text-deep">Ascendant {esc(result.sky.ascendant)}</strong>
+                            <span>Milieu du Ciel {esc(result.sky.mc)}</span>
+                          </>
+                        ) : (
+                          <strong className="mt-1 block text-deep">Planètes du jour de naissance, sans Ascendant ni maisons</strong>
+                        )}
+                        <span className="mt-2 block text-xs text-mist">Données calculées, interprétation symbolique.</span>
                       </div>
-                      {!pathCards.length && <TextBlock content={sectionsById.two_possible_paths.content} />}
-                    </ResultSection>
-                  )}
-
-                  {sectionsById.concrete_levers && (
-                    <ResultSection eyebrow="Trois leviers" title={sectionsById.concrete_levers.title} highlight>
-                      <div className="grid gap-3 md:grid-cols-3">
-                        {leverCards.map((lever) => (
-                          <div key={lever.label} className="rounded-2xl bg-white p-4 shadow-sm">
-                            <p className="font-georgia text-[11px] uppercase tracking-[0.14em] text-gold">{lever.label}</p>
-                            <p className="mt-2 font-georgia text-sm leading-relaxed text-deep/80">{lever.text}</p>
-                          </div>
-                        ))}
-                      </div>
-                      {!leverCards.length && <TextBlock content={sectionsById.concrete_levers.content} />}
-                    </ResultSection>
-                  )}
-
-                  {sectionsById.mirror_question && (
-                    <ResultSection eyebrow="Question miroir" title={sectionsById.mirror_question.title}>
-                      <p className="font-bodoni text-2xl italic leading-relaxed text-deep md:text-3xl">
-                        {sectionsById.mirror_question.content}
-                      </p>
-                    </ResultSection>
-                  )}
+                    </div>
+                  </ResultSection>
                 </div>
-              ) : (
-                <article className="rounded-3xl border-2 border-gold/25 bg-white p-7 md:p-9">
-                  <div className="whitespace-pre-line font-georgia text-[15px] leading-[1.85] text-deep/90 md:text-base">
-                    {fallbackReading}
-                  </div>
-                </article>
-              )}
+              </details>
 
               {/* Act */}
               <article className="rounded-2xl bloc-clair p-6">
@@ -1620,31 +1644,6 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                   {esc(parts.realignmentAct?.decree || result.cards[0].decree)}
                 </p>
               </article>
-
-
-              {/* Calculation identity */}
-              <ResultSection eyebrow="Identité du calcul" title="Le socle utilisé pour cette lecture">
-                <div className="grid gap-3 font-georgia text-sm leading-relaxed text-deep/75 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
-                    <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Profil</span>
-                    <strong className="mt-1 block text-deep">{esc(result.profile.fullName)}</strong>
-                    <span>Naissance le {fullDate(result.profile.birthDate)}{result.profile.birthTime ? ` à ${result.profile.birthTime}` : ', heure inconnue'}</span>
-                    <span className="block">{esc(result.sky.resolvedBirthPlace)}</span>
-                  </div>
-                  <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
-                    <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Calcul</span>
-                    {result.sky.ascendant ? (
-                      <>
-                        <strong className="mt-1 block text-deep">Ascendant {esc(result.sky.ascendant)}</strong>
-                        <span>Milieu du Ciel {esc(result.sky.mc)}</span>
-                      </>
-                    ) : (
-                      <strong className="mt-1 block text-deep">Planètes du jour de naissance, sans Ascendant ni maisons</strong>
-                    )}
-                    <span className="mt-2 block text-xs text-mist">Données calculées, interprétation symbolique.</span>
-                  </div>
-                </div>
-              </ResultSection>
 
               <div className="chrono-no-print">
                 <EcosystemNextSteps

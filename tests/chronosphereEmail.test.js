@@ -86,7 +86,7 @@ test('email pack avec 1 crédit contient le lien du dernier tirage', () => {
 test('email pack épuisé ne contient plus le token et propose un nouveau pack', () => {
   const email = buildChronosphereEmail(emailResult, { packToken, creditsRemaining: 0 })
   assert.match(email.html, /Votre pack de 3 tirages est maintenant terminé\./)
-  assert.match(email.html, /Obtenir 3 nouveaux tirages — 9,90 €/)
+  assert.match(email.html, /Obtenir 3 nouveaux tirages · 9,90 €/)
   assert.doesNotMatch(email.html, new RegExp(packToken))
   assert.doesNotMatch(email.text, new RegExp(packToken))
   assert.doesNotMatch(email.html, /#resume=/)

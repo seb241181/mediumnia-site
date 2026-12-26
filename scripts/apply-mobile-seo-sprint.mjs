@@ -36,16 +36,16 @@ writeIfChanged(guardianPath, guardian)
 let html = fs.readFileSync(indexPath, 'utf8')
 html = html
   .replace(
-    '<meta name="description" content="Mediumia — Accompagnement à la Médiumnité Consciente par Sébastien Seguin. 25 modules, application mobile, coach IA personnel." />',
+    '<meta name="description" content="Mediumia : Accompagnement à la Médiumnité Consciente par Sébastien Seguin. 25 modules, application mobile, coach IA personnel." />',
     '<meta name="description" content="MediumIA réunit formation à la médiumnité, consultations, Chronosphère, Oracle Au-de-l’Âme et réseau de praticiens du spirituel et du bien-être." />',
   )
   .replace(
-    '<title>Mediumia — Accompagnement à la Médiumnité Consciente</title>',
-    '<title>MediumIA — Médiumnité, formation, consultations & réseau</title>',
+    '<title>Mediumia : Accompagnement à la Médiumnité Consciente</title>',
+    '<title>MediumIA : Médiumnité, formation, consultations & réseau</title>',
   )
   .replace(
-    '<meta property="og:title" content="Mediumia — Formation à la Médiumnité Consciente" />',
-    '<meta property="og:title" content="MediumIA — Le monde spirituel, relié autrement" />',
+    '<meta property="og:title" content="Mediumia : Formation à la Médiumnité Consciente" />',
+    '<meta property="og:title" content="MediumIA : Le monde spirituel, relié autrement" />',
   )
   .replace(
     '<meta property="og:description" content="25 modules pour apprendre la médiumnité consciente, du premier ressenti à la pratique structurée. Avec un compagnon numérique disponible jour et nuit." />',
@@ -64,8 +64,8 @@ html = html
     '<meta property="og:site_name" content="MediumIA" />',
   )
   .replace(
-    '<meta name="twitter:title" content="Mediumia — Formation à la Médiumnité Consciente" />',
-    '<meta name="twitter:title" content="MediumIA — Le monde spirituel, relié autrement" />',
+    '<meta name="twitter:title" content="Mediumia : Formation à la Médiumnité Consciente" />',
+    '<meta name="twitter:title" content="MediumIA : Le monde spirituel, relié autrement" />',
   )
   .replace(
     '<meta name="twitter:description" content="25 modules pour apprendre la médiumnité consciente, avec un compagnon numérique disponible jour et nuit." />',

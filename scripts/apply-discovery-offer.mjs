@@ -92,7 +92,7 @@ const discoveryCard = `
                 <p className="font-georgia text-4xl text-deep font-medium mt-3">29 €</p>
               </div>
               <ul className="font-georgia text-sm md:text-base text-deep/85 space-y-2.5 max-w-lg mx-auto mb-6">
-                {['Introduction complète','Module 1 — L’Intention comme Porte','Exercices du Module 1','Carnet de pratique intégré','MediumIA pendant 30 jours','PDF Découverte personnel'].map((item, i) => (
+                {['Introduction complète','Module 1 : L’Intention comme Porte','Exercices du Module 1','Carnet de pratique intégré','MediumIA pendant 30 jours','PDF Découverte personnel'].map((item, i) => (
                   <li key={i} className="flex gap-3 items-start"><span className="text-gold shrink-0 mt-0.5">✓</span><span>{item}</span></li>
                 ))}
               </ul>

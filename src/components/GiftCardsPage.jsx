@@ -1,3 +1,4 @@
+import { titreSansTiret } from '../lib/titreSansTiret.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import LegalFooter from './LegalFooter'
 import PublicPageNav from './PublicPageNav'
@@ -133,13 +134,13 @@ function Purchase() {
             )}
             {(choice.kind === 'consultation' || choice.kind === 'coffret') && (
               <select aria-label="Consultation offerte" value={choice.serviceId} onChange={(e) => setChoice((c) => ({ ...c, serviceId: e.target.value }))} className={input}>
-                {(catalog?.services || []).map((s) => <option key={s.id} value={s.id}>{s.title} — {money(s.priceCents)}{choice.kind === 'coffret' ? ` + ChronoSphère (${money(catalog.coffretExtraCents)})` : ''}</option>)}
+                {(catalog?.services || []).map((s) => <option key={s.id} value={s.id}>{titreSansTiret(s.title)} : {money(s.priceCents)}{choice.kind === 'coffret' ? ` + ChronoSphère (${money(catalog.coffretExtraCents)})` : ''}</option>)}
               </select>
             )}
             {choice.kind === 'chronosphere' && (
               <div className="flex flex-wrap gap-2">
                 {(catalog?.chronosphere || []).map((p) => (
-                  <button key={p.id} type="button" aria-pressed={choice.chronosphereProduct === p.id} onClick={() => setChoice((c) => ({ ...c, chronosphereProduct: p.id }))} className={`rounded-full border px-4 py-2 font-georgia text-sm ${choice.chronosphereProduct === p.id ? 'border-deep bg-deep text-gold' : 'border-gold/30 bg-white text-deep'}`}>{p.label} · {money(p.cents)}</button>
+                  <button key={p.id} type="button" aria-pressed={choice.chronosphereProduct === p.id} onClick={() => setChoice((c) => ({ ...c, chronosphereProduct: p.id }))} className={`rounded-full border px-4 py-2 font-georgia text-sm ${choice.chronosphereProduct === p.id ? 'border-deep bg-deep text-gold' : 'border-gold/30 bg-white text-deep'}`}>{titreSansTiret(p.label)} · {money(p.cents)}</button>
                 ))}
               </div>
             )}
@@ -192,7 +193,7 @@ function Purchase() {
 
       <aside className="h-fit space-y-4 rounded-3xl border border-gold/30 bg-white/80 p-6 md:sticky md:top-24">
         <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">Votre carte cadeau</p>
-        <p className="font-georgia text-3xl text-deep">{price ? money(price) : '—'}</p>
+        <p className="font-georgia text-3xl text-deep">{price ? money(price) : '…'}</p>
         <p className="font-georgia text-xs leading-relaxed text-mist">Valable {catalog?.validityMonths || 12} mois. Utilisable en une ou plusieurs fois pour les consultations ; ChronoSphère s’active avec le code.</p>
         <label className="flex items-start gap-3 font-georgia text-xs leading-relaxed text-deep/80">
           <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
@@ -240,7 +241,7 @@ function CardView({ token }) {
         <div className="p-8 md:p-10">
           <img src="/images/brand/MEDIUMIA_logo_officiel_or_champagne_2026-09-12.png" alt="MediumIA" className="h-16 w-auto" />
           <p className="mt-6 font-georgia text-[11px] uppercase tracking-[0.28em] text-gold">Carte cadeau</p>
-          <h1 className="mt-2 font-georgia text-3xl leading-tight">{card.label}</h1>
+          <h1 className="mt-2 font-georgia text-3xl leading-tight">{titreSansTiret(card.label)}</h1>
           <p className="mt-4 font-georgia text-lg">Pour {card.recipientName}<span className="text-cream/70"> · de la part de {card.buyerName}</span></p>
           {card.message && <p className="mt-4 font-georgia italic text-cream/85">« {card.message} »</p>}
           <p className="mt-8 font-georgia text-[11px] uppercase tracking-[0.2em] text-cream/60">Votre code</p>

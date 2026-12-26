@@ -35,7 +35,7 @@ if (!page.includes(SENTINEL)) {
 
   // ── Constantes : contenu de la Découverte (inchangé), sommaire réordonné ──
   page = replaceBetween(page, 'const HERO_APPORTS = [', 'const FORMATION_SECTIONS = [', `// Contenu exact de la Découverte (inchangé, désormais visible sans clic).
-const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention comme Porte', 'Exercices du Module 1', 'Carnet de pratique intégré', 'Assistant MediumIA facultatif pendant 30 jours', 'PDF Découverte personnel']
+const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 : L’Intention comme Porte', 'Exercices du Module 1', 'Carnet de pratique intégré', 'Assistant MediumIA facultatif pendant 30 jours', 'PDF Découverte personnel']
 
 `, 'hero apports')
   page = replaceBetween(page, 'const FORMATION_SECTIONS = [', '// Téléphone, tablette et petits écrans', `const FORMATION_SECTIONS = [
@@ -102,7 +102,7 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
             <p className="font-georgia text-xs text-mist text-center italic">Cochez les deux cases ci-dessus pour afficher PayPal et, si disponible, le paiement par carte bancaire sans compte.</p>
           )}`, `          {!showButtons && (
             <button type="button" onClick={continueToPayment} className="w-full font-georgia px-7 py-4 rounded-lg bg-deep text-gold font-bold text-base">
-              {isDiscovery ? 'Commencer ma découverte — 29 €' : 'Continuer vers le paiement'}
+              {isDiscovery ? 'Commencer ma découverte : 29 €' : 'Continuer vers le paiement'}
             </button>
           )}
           {consentError && !consentsGiven && <p role="alert" className="font-georgia text-sm text-red-700 text-center mt-3">Pour continuer, cochez les deux cases ci-dessus.</p>}
@@ -245,8 +245,8 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
           <h2 className="font-georgia text-2xl text-deep mb-2">Choisissez votre formation</h2>
           <p className="font-georgia text-sm text-mist mb-6">597 € TTC pour les 25 modules, ou Découverte à 29 € pour commencer sans engagement.</p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={() => goTo('formation-complete')} className="font-georgia px-7 py-4 rounded-lg bg-deep text-gold font-bold">Accéder à la formation complète — 597 €</button>
-            <button type="button" onClick={() => goTo('formation-decouverte')} className="font-georgia px-7 py-4 rounded-lg border-2 border-gold/40 text-deep font-bold">Découverte — 29 €</button>
+            <button type="button" onClick={() => goTo('formation-complete')} className="font-georgia px-7 py-4 rounded-lg bg-deep text-gold font-bold">Accéder à la formation complète : 597 €</button>
+            <button type="button" onClick={() => goTo('formation-decouverte')} className="font-georgia px-7 py-4 rounded-lg border-2 border-gold/40 text-deep font-bold">Découverte : 29 €</button>
           </div>
           <div className="mt-8"><button onClick={onBack} className="font-georgia text-sm text-mist hover:text-deep transition-colors">← Retour à MediumIA</button></div>
         </section>

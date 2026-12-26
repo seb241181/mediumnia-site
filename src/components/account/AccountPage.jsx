@@ -1,3 +1,4 @@
+import { titreSansTiret } from '../../lib/titreSansTiret.js'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../lib/useAuth.js'
 import { isSupabaseConfigured, supabase } from '../../lib/supabase.js'
@@ -353,7 +354,7 @@ function BookingCard({ booking, upcoming, token }) {
       </div>
 
       <dl className="mt-4 space-y-2 font-georgia text-sm">
-        <div><dt className="inline text-mist">Prestation : </dt><dd className="inline font-semibold">{booking.serviceTitle || '—'}{booking.durationMin ? ` · ${booking.durationMin} min` : ''}</dd></div>
+        <div><dt className="inline text-mist">Prestation : </dt><dd className="inline font-semibold">{booking.serviceTitle ? titreSansTiret(booking.serviceTitle) : 'À préciser'}{booking.durationMin ? ` · ${booking.durationMin} min` : ''}</dd></div>
         {booking.practitionerName && <div><dt className="inline text-mist">Avec : </dt><dd className="inline font-semibold">{booking.practitionerName}</dd></div>}
         <div><dt className="inline text-mist">Consultation : </dt><dd className="inline font-semibold">{mode.label}</dd></div>
       </dl>
@@ -435,7 +436,7 @@ function Payments({ overview, token }) {
               return (
                 <li key={booking.id} className="rounded-2xl border border-gold/25 bg-white/70 p-5">
                   <div className="flex items-baseline justify-between gap-4 font-georgia">
-                    <span className="text-sm"><strong>{booking.serviceTitle}</strong><br /><span className="text-mist">{formatBookingDate(booking.startsAt, booking.timezone)}</span></span>
+                    <span className="text-sm"><strong>{titreSansTiret(booking.serviceTitle)}</strong><br /><span className="text-mist">{formatBookingDate(booking.startsAt, booking.timezone)}</span></span>
                     <strong className="shrink-0 text-lg">{amounts.lines.find((line) => line.key === 'due')?.value}</strong>
                   </div>
                   {amounts.note && <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">{amounts.note}</p>}
@@ -510,7 +511,7 @@ export default function AccountPage() {
   }, [token, attempt])
 
   useEffect(() => {
-    document.title = 'Mon espace client — MediumIA'
+    document.title = 'Mon espace client · MediumIA'
     if (!supabase) return undefined
     const { data: listener } = supabase.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') setRecovery(true) })
     return () => listener?.subscription?.unsubscribe?.()
@@ -546,7 +547,7 @@ export default function AccountPage() {
       <p className="mt-1 break-all font-georgia text-sm text-mist">{user.email}</p>
 
       <a href="/lumia" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/45 bg-deep p-4 text-gold">
-        <span><span className="block font-georgia text-lg">Lumïa — Au-de-l’Âme</span><span className="block text-xs">{lumiaStatus?.token===token&&lumiaStatus.active?'Votre accès Lumïa est disponible.':'Activer mon oracle ou retrouver mes échanges privés.'}</span></span>
+        <span><span className="block font-georgia text-lg">Lumïa · Au-de-l’Âme</span><span className="block text-xs">{lumiaStatus?.token===token&&lumiaStatus.active?'Votre accès Lumïa est disponible.':'Activer mon oracle ou retrouver mes échanges privés.'}</span></span>
         <span aria-hidden="true">→</span>
       </a>
 

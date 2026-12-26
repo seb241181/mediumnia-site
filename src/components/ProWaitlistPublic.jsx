@@ -29,7 +29,7 @@ const CAPABILITIES = [
   {
     icon: '◌',
     title: 'Assistant Communication',
-    description: 'Rédigez vos contenus, publications et messages dans votre ton — sans perdre votre identité.',
+    description: 'Rédigez vos contenus, publications et messages dans votre ton, sans perdre votre identité.',
   },
   {
     icon: '✺',

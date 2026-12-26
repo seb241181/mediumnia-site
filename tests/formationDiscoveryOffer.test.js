@@ -212,7 +212,7 @@ test('public Formation page presents installments first in bottom pricing and pr
   assert.ok(page.indexOf('id="formation-progressive"') < page.indexOf('id="formation-complete"'))
   assert.ok(page.indexOf('id=\"formation-decouverte\"') < page.indexOf('id=\"formation-complete\"'))
   assert.match(page, /Introduction complète/)
-  assert.match(page, /Module 1 — L’Intention comme Porte/)
+  assert.match(page, /Module 1 : L’Intention comme Porte/)
   assert.match(page, /Exercices du Module 1/)
   assert.match(page, /Carnet de pratique intégré/)
   assert.match(page, /Assistant MediumIA facultatif pendant 30 jours/)

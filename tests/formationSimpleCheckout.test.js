@@ -10,10 +10,10 @@ const checkout = () => {
   return source.slice(source.indexOf('function FormationCheckout('), source.indexOf('export default function FormationPage('))
 }
 
-test('Découverte : bouton « Commencer ma découverte — 29 € » visible sans attendre les cases', () => {
+test('Découverte : bouton « Commencer ma découverte : 29 € » visible sans attendre les cases', () => {
   const c = checkout()
   assert.match(c, /\{!showButtons && \(\n\s+<button type="button" onClick=\{continueToPayment\}/)
-  assert.match(c, /isDiscovery \? 'Commencer ma découverte — 29 €' : 'Continuer vers le paiement'/)
+  assert.match(c, /isDiscovery \? 'Commencer ma découverte : 29 €' : 'Continuer vers le paiement'/)
   assert.doesNotMatch(c, /Cochez les deux cases ci-dessus pour afficher les boutons de paiement/)
 })
 
@@ -60,8 +60,8 @@ test('formation : découverte avant les prix, parcours progressif en premier et 
   assert.doesNotMatch(offre, /<details/, 'Les choix de paiement restent visibles sans accordéon')
   assert.doesNotMatch(main.slice(0, main.indexOf('id="offre"')), /<span className="text-5xl font-medium">597 €/)
   assert.match(main, /Découvrir le programme →/)
-  assert.match(main.slice(footerStart), /Accéder à la formation complète — 597 €/)
-  assert.match(main.slice(footerStart), /Découverte — 29 €/)
+  assert.match(main.slice(footerStart), /Accéder à la formation complète : 597 €/)
+  assert.match(main.slice(footerStart), /Découverte : 29 €/)
 })
 
 test('pas d’avis présentés sur la page Formation (aucun avis de consultation réattribué)', () => {

@@ -23,7 +23,7 @@ export function buildAssistantDraft(practitioner) {
   const p = practitioner
   const practical = p.practical || {}
   const knowledge = [
-    `${p.name} — ${p.role}${p.city ? `, ${p.city}` : ''}.`,
+    `${p.name}, ${p.role}${p.city ? `, ${p.city}` : ''}.`,
     p.introduction && `Présentation : ${clip(p.introduction, 900)}`,
     p.approach && `Approche : ${clip(p.approach, 900)}`,
     p.spirituality && `Dimension spirituelle : ${clip(p.spirituality, 600)}`,

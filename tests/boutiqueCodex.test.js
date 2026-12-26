@@ -7,7 +7,7 @@ const read = path => fs.readFileSync(path, 'utf8')
 test('CODEX is public in the MediumIA boutique with its own cover and Amazon link', () => {
   const products = read('src/data/boutiqueProducts.js')
   assert.match(products, /id: 'le-codex'/)
-  assert.match(products, /CODEX — Le Livre de l'Arche/)
+  assert.match(products, /CODEX : Le Livre de l'Arche/)
   assert.match(products, /coverImage: '\/images\/boutique\/codex-cover\.jpg'/)
   assert.match(products, /availability: 'available'/)
   assert.match(products, /https:\/\/www\.amazon\.fr\/dp\/B0HJY4CFFD/)

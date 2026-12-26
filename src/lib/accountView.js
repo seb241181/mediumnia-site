@@ -4,13 +4,15 @@
 // enregistré »), ne jamais présenter comme encaissé un paiement en attente,
 // ne jamais proposer de lien de visioconférence.
 
+import { titreSansTiret } from './titreSansTiret.js'
+
 export const ACCOUNT_PATH = '/mon-espace'
 
 const TZ = 'Europe/Paris'
 const pad2 = (n) => String(n).padStart(2, '0')
 
 export function formatEuros(cents) {
-  if (cents == null || !Number.isFinite(Number(cents))) return '—'
+  if (cents == null || !Number.isFinite(Number(cents))) return 'À préciser'
   const value = Number(cents) / 100
   return `${value.toFixed(2).replace('.', ',').replace(/,00$/, '')} €`
 }
@@ -46,7 +48,7 @@ export function describeMode(booking = {}) {
     const channel = CHANNEL_LABELS[booking.videoChannel]
     if (channel) {
       return {
-        label: `À distance — ${channel}`,
+        label: `À distance · ${channel}`,
         note: `Le jour de votre rendez-vous, Sébastien vous contactera directement via ${channel}${phone ? `, au ${phone}` : ''}.`,
       }
     }
@@ -136,7 +138,7 @@ export function listAllPayments(overview = {}) {
   const rows = []
   for (const booking of [...(overview.upcoming || []), ...(overview.past || [])]) {
     for (const payment of booking.payments || []) {
-      rows.push({ ...describePayment(payment), bookingId: booking.id, serviceTitle: booking.serviceTitle, bookingDate: formatShortDate(booking.startsAt, booking.timezone), sortAt: payment.occurredAt || booking.startsAt })
+      rows.push({ ...describePayment(payment), bookingId: booking.id, serviceTitle: titreSansTiret(booking.serviceTitle), bookingDate: formatShortDate(booking.startsAt, booking.timezone), sortAt: payment.occurredAt || booking.startsAt })
     }
   }
   return rows.sort((x, y) => new Date(y.sortAt).getTime() - new Date(x.sortAt).getTime())
@@ -149,10 +151,10 @@ export function bookingCalendarLinks(booking = {}, now = new Date()) {
   const start = new Date(booking.startsAt)
   const end = new Date(booking.endsAt || start.getTime() + (booking.durationMin || 60) * 60_000)
   if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return null
-  const title = `Rendez-vous MediumIA — ${booking.serviceTitle || 'Consultation'}`
+  const title = `Rendez-vous MediumIA · ${titreSansTiret(booking.serviceTitle) || 'Consultation'}`
   const mode = describeMode(booking)
   const details = [
-    `${booking.serviceTitle || 'Consultation'}${booking.practitionerName ? ` avec ${booking.practitionerName}` : ''}.`,
+    `${titreSansTiret(booking.serviceTitle) || 'Consultation'}${booking.practitionerName ? ` avec ${booking.practitionerName}` : ''}.`,
     booking.mode ? mode.label + '.' : null,
     mode.note,
     'Retrouvez ce rendez-vous dans votre espace MediumIA : https://mediumia.fr/mon-espace',

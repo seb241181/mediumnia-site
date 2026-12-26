@@ -40,7 +40,7 @@ test('practitioner pages use their portrait; routes without meta are skipped', (
   const files = pages.map((p) => p.file)
   assert.deepEqual(files, ['index.html', 'formation/index.html', 'reseau/gilda/index.html'])
   const gilda = pages.find((p) => p.file === 'reseau/gilda/index.html').html
-  assert.match(gilda, /<title>Gilda — Voyante \| Réseau MediumIA<\/title>/)
+  assert.match(gilda, /<title>Gilda, Voyante \| Réseau MediumIA<\/title>/)
   assert.match(gilda, /og:image" content="https:\/\/mediumia\.fr\/images\/reseau\/gilda\.jpg"/)
 })
 
@@ -48,7 +48,7 @@ test('legal and private pages get their own head instead of the home page one', 
   const pages = buildStaticPages(shell + '<meta name="robots" content="index,follow" />'.replace(/^/, ''))
   const byFile = Object.fromEntries(pages.map((p) => [p.file, p.html]))
   assert.equal(pages.length, STATIC_PAGES.length)
-  assert.match(byFile['mentions/index.html'], /<title>Mentions légales — MediumIA<\/title>/)
+  assert.match(byFile['mentions/index.html'], /<title>Mentions légales \| MediumIA<\/title>/)
   assert.match(byFile['mentions/index.html'], /<link rel="canonical" href="https:\/\/mediumia\.fr\/mentions" \/>/)
   assert.match(byFile['retractation/index.html'], /og:url" content="https:\/\/mediumia\.fr\/retractation"/)
   assert.match(byFile['formation/parcours/index.html'], /<meta name="robots" content="noindex,nofollow" \/>/)

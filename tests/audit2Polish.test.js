@@ -55,7 +55,7 @@ test('Chronosphere exposes its public example immediately before the form', asyn
 
 test('privacy policy explicitly documents Chronosphere birth data', async () => {
   const legal = await readFile(legalPath, 'utf8')
-  assert.match(legal, /Données collectées — Chronosphère/)
+  assert.match(legal, /Données collectées : Chronosphère/)
   assert.match(legal, /heure exacte de naissance/)
   assert.match(legal, /lieu de naissance/)
   assert.match(legal, /trois nombres distincts/)

@@ -21,19 +21,19 @@ app = replaceRequired(
 
 const routeSeoHelpers = `const ROUTE_META = {
   home: {
-    title: 'MediumIA — Médiumnité, formation, consultations & réseau',
+    title: 'MediumIA : Médiumnité, formation, consultations & réseau',
     description: 'MediumIA réunit formation à la médiumnité, consultations, Chronosphère, Oracle Au-de-l’Âme et réseau de praticiens du spirituel et du bien-être.',
   },
   formation: {
-    title: 'Formation à la médiumnité consciente — MediumIA',
+    title: 'Formation à la médiumnité consciente | MediumIA',
     description: 'Découvrez l’accompagnement MediumIA : 25 modules, 84 exercices guidés, assistant personnel et 12 mois d’accès pour structurer votre pratique médiumnique.',
   },
   oracle: {
-    title: 'Oracle Au-de-l’Âme — Tirage offert | MediumIA',
+    title: 'Oracle Au-de-l’Âme : Tirage offert | MediumIA',
     description: 'Découvrez l’Oracle Au-de-l’Âme et réalisez un tirage test offert avec interprétation personnalisée par Lumïa.',
   },
   chronosphere: {
-    title: 'ChronoSphère 999 — Cycles, lignes de temps & thème astral | MediumIA',
+    title: 'ChronoSphère 999 : Cycles, lignes de temps & thème astral | MediumIA',
     description: 'Explorez les lignes de temps possibles avec mon Oracle des Lignes de Temps, relié à votre thème natal, au ciel du moment et à trois cartes choisies par vos nombres.',
   },
   'chronosphere-example': {
@@ -41,19 +41,19 @@ const routeSeoHelpers = `const ROUTE_META = {
     description: 'Découvrez comment je relie mon Oracle des Lignes de Temps, votre thème natal et le ciel du moment pour explorer plusieurs trajectoires possibles avec ChronoSphère.',
   },
   'chronosphere-max': {
-    title: 'ChronoSphère MAX — Suivre votre Ligne de Temps en 3 lectures | MediumIA',
+    title: 'ChronoSphère MAX : Suivre votre Ligne de Temps en 3 lectures | MediumIA',
     description: 'Suivez une même situation dans le temps : 3 lectures reliées, mémoire du suivi, comparaison de ce qui persiste ou évolue, tempérament solaire et synthèse finale.',
   },
   pro: {
-    title: 'MediumIA Pro — Assistants IA pour les professionnels de l’accompagnement',
+    title: 'MediumIA Pro : Assistants IA pour les professionnels de l’accompagnement',
     description: 'MediumIA Pro prépare des assistants IA et des outils pour les professionnels de l’accompagnement, du bien-être et de la médiumnité. Rejoignez la liste prioritaire.',
   },
   'reseau-dir': {
-    title: 'Réseau MediumIA — Trouver un praticien',
+    title: 'Réseau MediumIA : Trouver un praticien',
     description: 'Découvrez les praticiens du Réseau MediumIA et trouvez un accompagnement selon votre besoin, votre pratique et votre localisation.',
   },
   'reseau-form': {
-    title: 'Rejoindre le Réseau MediumIA — Praticiens',
+    title: 'Rejoindre le Réseau MediumIA : Praticiens',
     description: 'Présentez votre pratique et rejoignez le Réseau MediumIA, pensé pour relier praticiens et personnes en recherche d’accompagnement.',
   },
   conferences: {
@@ -61,19 +61,19 @@ const routeSeoHelpers = `const ROUTE_META = {
     description: 'Les conférences en direct de Sébastien Seguin sur la médiumnité. La prochaine date sera annoncée ici. En attendant, découvrez trois exercices offerts et les vidéos.',
   },
   'cartes-cadeaux': {
-    title: 'Cartes cadeaux MediumIA — Offrir une consultation ou ChronoSphère',
+    title: 'Cartes cadeaux MediumIA : Offrir une consultation ou ChronoSphère',
     description: 'Offrez une consultation, un montant libre, une lecture ChronoSphère ou un coffret. Carte à imprimer ou envoyée par e-mail à la date de votre choix, valable 12 mois.',
   },
   'defi-intuition': {
-    title: 'Défi Intuition — Exercice d’intuition du jour | MediumIA',
+    title: 'Défi Intuition : Exercice d’intuition du jour | MediumIA',
     description: 'Un exercice d’intuition gratuit chaque jour : cinq cartes, une seule cache l’Étoile. Écoutez votre premier ressenti, gardez votre série et partagez votre score.',
   },
   videos: {
-    title: 'Vidéos sur la médiumnité — Sébastien Seguin | MediumIA',
+    title: 'Vidéos sur la médiumnité : Sébastien Seguin | MediumIA',
     description: 'Je réponds en vidéo aux questions qui reviennent sur la médiumnité, les ressentis, l’intuition, les défunts et le déroulement d’une guidance.',
   },
   avis: {
-    title: 'Avis clients — MediumIA',
+    title: 'Avis clients | MediumIA',
     description: 'Avis vérifiés et modérés sur les consultations, la formation, l’Oracle et ChronoSphère MediumIA. Positifs comme négatifs, publiés du plus récent au plus ancien.',
   },
 }
@@ -93,7 +93,7 @@ function routeMeta(view) {
     const practitioner = reseauPractitioners.find((item) => item.id === slug)
     if (practitioner) {
       return {
-        title: practitioner.name + ' — ' + practitioner.role + ' | Réseau MediumIA',
+        title: practitioner.name + ', ' + practitioner.role + ' | Réseau MediumIA',
         description: 'Découvrez le profil de ' + practitioner.name + ', ' + practitioner.role + (practitioner.city ? ' à ' + practitioner.city : '') + ', membre du Réseau MediumIA.',
       }
     }

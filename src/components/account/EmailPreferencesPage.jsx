@@ -33,7 +33,7 @@ export default function EmailPreferencesPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    document.title = 'Préférences e-mail — MediumIA'
+    document.title = 'Préférences e-mail · MediumIA'
   }, [])
 
   const action = link ? ACTIONS[link.kind] : null

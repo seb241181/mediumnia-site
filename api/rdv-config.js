@@ -35,7 +35,7 @@ const CONFIG_REQUIRED = (notice, practitioner = null, services = []) => ({
   mode: 'configuration_required',
   availableWeekdays: null,
   horizonDays: null,
-  notice: notice || 'Réservations temporairement indisponibles — configuration en cours.',
+  notice: notice || 'Réservations temporairement indisponibles : configuration en cours.',
   practitioner,
   services,
 })
@@ -148,7 +148,7 @@ export default async function handler(req, res) {
   }
 
   if (!isSupabaseConfigured()) {
-    return res.status(200).json(CONFIG_REQUIRED('Réservations temporairement indisponibles — configuration en cours.'))
+    return res.status(200).json(CONFIG_REQUIRED('Réservations temporairement indisponibles : configuration en cours.'))
   }
 
   const supabase = getSupabaseAdmin()
@@ -160,7 +160,7 @@ export default async function handler(req, res) {
     .single()
 
   if (!practitioner || !practitioner.is_active) {
-    return res.status(200).json(CONFIG_REQUIRED('Réservations temporairement indisponibles — configuration en cours.'))
+    return res.status(200).json(CONFIG_REQUIRED('Réservations temporairement indisponibles : configuration en cours.'))
   }
 
   const practitionerPublic = {
@@ -196,7 +196,7 @@ export default async function handler(req, res) {
 
   if (!conn) {
     return res.status(200).json(CONFIG_REQUIRED(
-      'Réservations temporairement indisponibles — configuration en cours.',
+      'Réservations temporairement indisponibles : configuration en cours.',
       practitionerPublic,
       activeServices,
     ))
@@ -204,7 +204,7 @@ export default async function handler(req, res) {
 
   if (!practitioner.booking_horizon_days) {
     return res.status(200).json(CONFIG_REQUIRED(
-      'Réservations temporairement indisponibles — configuration en cours.',
+      'Réservations temporairement indisponibles : configuration en cours.',
       practitionerPublic,
       activeServices,
     ))
@@ -217,7 +217,7 @@ export default async function handler(req, res) {
 
   if (rulesErr || !rules?.length) {
     return res.status(200).json(CONFIG_REQUIRED(
-      'Réservations temporairement indisponibles — configuration en cours.',
+      'Réservations temporairement indisponibles : configuration en cours.',
       practitionerPublic,
       activeServices,
     ))

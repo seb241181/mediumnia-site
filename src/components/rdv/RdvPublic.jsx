@@ -30,7 +30,7 @@ function formatService(svc) {
     ...svc,
     durationLabel:  `${svc.duration_min} min`,
     priceLabel:     svc.price_cents != null ? `${(svc.price_cents / 100).toFixed(0)} €` : 'Tarif à confirmer',
-    modalityLabel:  (svc.modality || []).map(m => MODALITY_LABELS[m] || m).join(' · ') || '—',
+    modalityLabel:  (svc.modality || []).map(m => MODALITY_LABELS[m] || m).join(' · ') || 'À préciser',
     bookingMode:    svc.booking_mode || 'instant',
     reservationPaymentKind: svc.reservation_payment_kind || 'none',
     reservationPaymentCents: Number(svc.reservation_payment_cents || 0),
@@ -614,7 +614,7 @@ function TimeSlots({ practitionerSlug, date, service, selected, onSelect }) {
   return (
     <div>
       {result.mode === 'demo' && (
-        <p className="font-georgia text-xs text-mist/70 italic mb-3">Créneaux de démonstration — agenda réel non connecté.</p>
+        <p className="font-georgia text-xs text-mist/70 italic mb-3">Créneaux de démonstration : agenda réel non connecté.</p>
       )}
       {[
         ['Matin', freeSlots.filter(slot => slot.time < '12:00')],
@@ -1313,7 +1313,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
             <CabinetAddressIfPresent practitionerSlug={slug} modality={selectedModality} className="mb-8" />
             {(() => {
               const links = calendarLinks({
-                title: `Rendez-vous MediumIA — ${service.displayTitle || service.title}`,
+                title: `Rendez-vous MediumIA · ${service.displayTitle || service.title}`,
                 date,
                 time,
                 durationMin: service.duration_min,
@@ -1371,7 +1371,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
         {configData.mode === 'demo' && (
           <div className="rounded-xl border border-gold/20 bg-gold/5 px-5 py-3.5 mb-6">
             <p className="font-georgia text-xs text-mist/80 italic">
-              Mode démonstration — la connexion Google Agenda et la configuration des disponibilités sont requises pour activer les réservations réelles.
+              Mode démonstration : la connexion Google Agenda et la configuration des disponibilités sont requises pour activer les réservations réelles.
             </p>
           </div>
         )}
@@ -1425,7 +1425,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
                     className="mb-4 w-full rounded-xl border border-gold/40 bg-gold px-4 py-3 text-left font-georgia text-sm text-deep transition-colors"
                   >
                     <span className="block text-[10px] uppercase tracking-[0.16em] text-mist">Prochaine disponibilité</span>
-                    <span className="font-semibold capitalize">{fmt(nextAvailableDate)}</span> — voir les horaires →
+                    <span className="font-semibold capitalize">{fmt(nextAvailableDate)}</span> : voir les horaires →
                   </button>
                 )}
                 <CalendarGrid
@@ -1453,7 +1453,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
                         onClick={() => setStep(2)}
                         className="mt-6 w-full font-georgia py-4 rounded-xl bg-gold text-deep font-bold hover:bg-gold/90 transition-colors"
                       >
-                        Continuer — {time} →
+                        Continuer : {time} →
                       </button>
                     )}
                   </div>

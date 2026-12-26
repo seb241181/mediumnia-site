@@ -121,7 +121,7 @@ export default function PractitionerProfile({ practitionerId, onBack, onNavigate
             <div>
               <p className="font-georgia text-[10px] uppercase tracking-[0.22em] text-gold">
                 {practitioner.founder
-                  ? `Membre Fondateur MediumIA${practitioner.founderNumber != null ? ` — N°${String(practitioner.founderNumber).padStart(3, '0')}` : ''}`
+                  ? `Membre Fondateur MediumIA${practitioner.founderNumber != null ? ` · N°${String(practitioner.founderNumber).padStart(3, '0')}` : ''}`
                   : 'Membre du Réseau MediumIA'}
               </p>
               {practitioner.founder && (

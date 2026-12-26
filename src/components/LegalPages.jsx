@@ -49,7 +49,7 @@ export function MentionsLegales({ onBack, onNavigate }) {
       </Section>
 
       <Section title="Hébergement">
-        <p>Vercel Inc. — 340 S Lemon Ave #4133, Walnut, CA 91789, États-Unis — <a href="https://vercel.com" target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">vercel.com</a></p>
+        <p>Vercel Inc., 340 S Lemon Ave #4133, Walnut, CA 91789, États-Unis, <a href="https://vercel.com" target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">vercel.com</a></p>
       </Section>
 
       <Section title="Nature des contenus">
@@ -87,9 +87,9 @@ export function MentionsLegales({ onBack, onNavigate }) {
           le consommateur peut recourir gratuitement au médiateur de la consommation désigné :
         </p>
         <p>
-          CM2C — Centre de la Médiation de la Consommation de Conciliateurs de Justice<br />
+          CM2C, Centre de la Médiation de la Consommation de Conciliateurs de Justice<br />
           49 rue de Ponthieu, 75008 Paris<br />
-          <a href="mailto:contact@cm2c.net" className="text-gold hover:underline">contact@cm2c.net</a> — 01 89 47 00 14<br />
+          <a href="mailto:contact@cm2c.net" className="text-gold hover:underline">contact@cm2c.net</a>, 01 89 47 00 14<br />
           <a href="https://www.cm2c.net" target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">www.cm2c.net</a>
         </p>
       </Section>
@@ -112,7 +112,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Données collectées — Rendez-vous">
+      <Section title="Données collectées : Rendez-vous">
         <p>
           Lors d'une demande de rendez-vous, les données suivantes peuvent être collectées :
           prénom, nom, email, téléphone, message, adresse / code postal / ville (en cas de déplacement), créneau souhaité.
@@ -120,14 +120,14 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         <p>Finalité : gestion de la demande et du rendez-vous. Base légale : mesures précontractuelles et exécution contractuelle.</p>
       </Section>
 
-      <Section title="Données collectées — Oracle (achat)">
+      <Section title="Données collectées : Oracle (achat)">
         <p>
           L'achat de l'Oracle est traité par PayPal. Nous n'avons pas accès à vos données bancaires.
           Les données de commande (nom, email, adresse de livraison) sont utilisées pour le traitement et l'expédition.
         </p>
       </Section>
 
-      <Section title="Données collectées — Rétractation">
+      <Section title="Données collectées : Rétractation">
         <p>
           Lors d'une demande de rétractation en ligne, les données suivantes sont collectées :
           prénom, nom, email, email utilisé lors de l'achat, référence de commande, date d'achat.
@@ -139,7 +139,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Données collectées — Avis clients">
+      <Section title="Données collectées : Avis clients">
         <p>
           Lorsque vous déposez un avis, nous collectons : prénom ou pseudonyme, adresse e-mail, prestation concernée, note,
           texte de l’avis, mois de l’expérience (facultatif) et votre accord de publication. Aucune adresse IP n’est enregistrée.
@@ -152,7 +152,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Données collectées — Défi Intuition (jeu gratuit)">
+      <Section title="Données collectées : Défi Intuition (jeu gratuit)">
         <p>
           Le jeu ne demande aucune inscription : vos scores et votre série restent uniquement sur votre appareil. Le site
           compte, de façon anonyme et par jour, le nombre de parties, de nouveaux joueurs et de partages, sans aucune donnée
@@ -166,7 +166,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Lumïa — accompagnement de l’Oracle">
+      <Section title="Lumïa : accompagnement de l’Oracle">
         <p>Ton compte vérifié et une empreinte de ton adresse permettent de reconnaître ton accès.
           Tes messages, les cartes, des extraits de la conversation et les repères que tu choisis
           de conserver sont transmis à OpenAI pour répondre. Évite de partager des données sensibles.</p>
@@ -179,7 +179,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
           jusqu’à 30 jours par défaut, sauf exceptions décrites dans sa <a href="https://developers.openai.com/api/docs/guides/your-data" className="underline">documentation</a>.</p>
       </Section>
 
-      <Section title="Données collectées — Oracle (tirage gratuit)">
+      <Section title="Données collectées : Oracle (tirage gratuit)">
         <p>
           Le tirage test gratuit collecte votre adresse email. Côté serveur, un hash de cette adresse est conservé dans Supabase
           pour appliquer la règle d'un seul tirage gratuit par personne. L'email brut est utilisé transitoirement pour l'envoi
@@ -189,14 +189,14 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Données collectées — Essai MediumIA">
+      <Section title="Données collectées : Essai MediumIA">
         <p>
           Les messages échangés lors d'un essai sont transmis à Anthropic pour générer la réponse.
           Aucune conversation d'essai n'est stockée de manière persistante côté serveur dans MediumIA.
         </p>
       </Section>
 
-      <Section title="Données collectées — ChronoSphère et espace client">
+      <Section title="Données collectées : ChronoSphère et espace client">
         <p>
           Votre lecture ChronoSphère est enregistrée avec une empreinte de l’adresse e-mail à laquelle elle a été envoyée,
           et non l’adresse en clair. Si vous ouvrez un espace client avec cette même adresse, confirmée, cette empreinte permet
@@ -204,7 +204,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Données collectées — Agents MediumIA (espace Pro)">
+      <Section title="Données collectées : Agents MediumIA (espace Pro)">
         <p>
           L'espace Pro permet de créer des agents IA. Les données suivantes sont stockées dans Supabase :
           compte utilisateur, conversations, messages, documents et sources transmises.
@@ -212,7 +212,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Données collectées — Liste prioritaire MediumIA Pro">
+      <Section title="Données collectées : Liste prioritaire MediumIA Pro">
         <p>
           Le formulaire d'inscription à la liste prioritaire MediumIA Pro collecte les données suivantes :
           prénom, adresse email, activité ou métier, besoin principal et un message facultatif.
@@ -228,7 +228,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Données collectées — Candidature Mediumia Réseau">
+      <Section title="Données collectées : Candidature Mediumia Réseau">
         <p>
           Le formulaire de candidature au réseau de praticiens Mediumia collecte les données suivantes :
           prénom, nom, nom professionnel ou enseigne, adresse email professionnelle, téléphone, ville, département,
@@ -252,7 +252,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
-      <Section title="Données collectées — Le Gardien de MediumIA">
+      <Section title="Données collectées : Le Gardien de MediumIA">
         <p>
           Les messages échangés avec Le Gardien (assistant IA public du site) sont transmis à OpenAI pour générer la réponse.
           MediumIA ne les enregistre pas dans sa base de données (store:false côté OpenAI).
@@ -271,14 +271,14 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
       <Section title="Prestataires techniques">
         <p>Les prestataires suivants interviennent dans le traitement de vos données :</p>
         <ul className="list-disc list-inside space-y-1 ml-2">
-          <li>Vercel Inc. — hébergement du site et des fonctions serveur</li>
-          <li>Supabase — base de données et authentification</li>
-          <li>Resend — emails transactionnels</li>
-          <li>Google (Google Calendar) — synchronisation des rendez-vous</li>
-          <li>RepU — affichage des avis Google sur les pages publiques concernées</li>
-          <li>Anthropic — intelligence artificielle (certaines fonctions)</li>
-          <li>OpenAI — intelligence artificielle (certaines fonctions)</li>
-          <li>PayPal — paiement sécurisé de l'Oracle</li>
+          <li>Vercel Inc. : hébergement du site et des fonctions serveur</li>
+          <li>Supabase : base de données et authentification</li>
+          <li>Resend : emails transactionnels</li>
+          <li>Google (Google Calendar) : synchronisation des rendez-vous</li>
+          <li>RepU : affichage des avis Google sur les pages publiques concernées</li>
+          <li>Anthropic : intelligence artificielle (certaines fonctions)</li>
+          <li>OpenAI : intelligence artificielle (certaines fonctions)</li>
+          <li>PayPal : paiement sécurisé de l'Oracle</li>
         </ul>
       </Section>
 
@@ -328,9 +328,9 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
    ───────────────────────────────────── */
 export function ConditionsRdv({ onBack, onNavigate }) {
   return (
-    <LegalShell onBack={onBack} onNavigate={onNavigate} title="Conditions de réservation et d’annulation — Consultations">
+    <LegalShell onBack={onBack} onNavigate={onNavigate} title="Conditions de réservation et d’annulation : Consultations">
       <p className="font-georgia text-xs text-mist">
-        Version du 22 novembre 2026 — applicable aux nouvelles réservations acceptées à partir de cette date.
+        Version du 22 novembre 2026, applicable aux nouvelles réservations acceptées à partir de cette date.
         Les réservations antérieures conservent les conditions qui leur ont été communiquées.
       </p>
       <Section title="1. Objet et nature des prestations">
@@ -456,7 +456,7 @@ export function ConditionsRdv({ onBack, onNavigate }) {
    ───────────────────────────────────── */
 export function CgvOracle({ onBack, onNavigate }) {
   return (
-    <LegalShell onBack={onBack} onNavigate={onNavigate} title="Conditions générales de vente — Oracle Au-de-l’Âme">
+    <LegalShell onBack={onBack} onNavigate={onNavigate} title="Conditions générales de vente : Oracle Au-de-l’Âme">
 
       <Section title="1. Vendeur">
         <p>
@@ -478,8 +478,8 @@ export function CgvOracle({ onBack, onNavigate }) {
 
       <Section title="3. Produit">
         <p>
-          Oracle Au-de-l’Âme — Jeu de 45 Cartes d'Éveil Intuitif.<br />
-          Format : 7 × 12 cm — Papier 350 g haute qualité — Impression recto-verso brillante — Illustrations haute résolution.<br />
+          Oracle Au-de-l’Âme, jeu de 45 Cartes d'Éveil Intuitif.<br />
+          Format : 7 × 12 cm, papier 350 g haute qualité, impression recto-verso brillante, illustrations haute résolution.<br />
           Chaque carte comporte une phrase d'activation et un QR code donnant accès à Lumïa (guide IA intégrée) et à des méditations.<br />
           Création originale française de Sébastien Seguin.
         </p>
@@ -588,9 +588,9 @@ export function CgvOracle({ onBack, onNavigate }) {
           le consommateur peut recourir gratuitement au médiateur de la consommation :
         </p>
         <p>
-          CM2C — Centre de la Médiation de la Consommation de Conciliateurs de Justice<br />
+          CM2C, Centre de la Médiation de la Consommation de Conciliateurs de Justice<br />
           49 rue de Ponthieu, 75008 Paris<br />
-          <a href="mailto:contact@cm2c.net" className="text-gold hover:underline">contact@cm2c.net</a> — 01 89 47 00 14<br />
+          <a href="mailto:contact@cm2c.net" className="text-gold hover:underline">contact@cm2c.net</a>, 01 89 47 00 14<br />
           <a href="https://www.cm2c.net" target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">www.cm2c.net</a>
         </p>
       </Section>
@@ -603,7 +603,7 @@ export function CgvOracle({ onBack, onNavigate }) {
         <h2 className="font-georgia font-medium text-deep text-base mb-4">Modèle de formulaire de rétractation</h2>
         <div className="font-georgia text-sm text-mist leading-relaxed bg-white/60 border border-gold/20 rounded-xl p-6 space-y-3">
           <p className="italic text-mist/70">(À remplir et à renvoyer uniquement si vous souhaitez exercer votre droit de rétractation)</p>
-          <p>À l'attention de : Sébastien Seguin — <a href="mailto:contact@mediumia.fr" className="text-gold hover:underline">contact@mediumia.fr</a></p>
+          <p>À l'attention de : Sébastien Seguin, <a href="mailto:contact@mediumia.fr" className="text-gold hover:underline">contact@mediumia.fr</a></p>
           <p>Je notifie par la présente ma rétractation du contrat portant sur la vente du bien ci-dessous :</p>
           <p>Produit : Oracle Au-de-l’Âme</p>
           <p>Commandé le : _______________</p>
@@ -627,7 +627,7 @@ export function CgvChronosphere({ onBack, onNavigate }) {
     <a href={path} onClick={(e) => { e.preventDefault(); onNavigate(path) }} className="text-gold hover:underline">{label}</a>
   )
   return (
-    <LegalShell onBack={onBack} onNavigate={onNavigate} title="Conditions générales de vente — ChronoSphère 999 et ChronoSphère MAX">
+    <LegalShell onBack={onBack} onNavigate={onNavigate} title="Conditions générales de vente : ChronoSphère 999 et ChronoSphère MAX">
 
       <p className="font-georgia text-xs text-mist">En vigueur à compter du 24 septembre 2026.</p>
 
@@ -651,9 +651,9 @@ export function CgvChronosphere({ onBack, onNavigate }) {
 
       <Section title="3. Services proposés et prix">
         <p>
-          <strong className="text-deep">ChronoSphère 999 — tirage unique</strong> : une lecture personnalisée — 5,00 € TTC.<br />
-          <strong className="text-deep">ChronoSphère 999 — pack de 3 tirages</strong> : trois lectures personnalisées à utiliser quand le client le souhaite — 9,90 € TTC.<br />
-          <strong className="text-deep">ChronoSphère MAX</strong> : suivi d’une même situation en 3 lectures reliées, avec mémoire du suivi, comparaison entre les lectures et synthèse finale — 19,90 € TTC. Un compte MediumIA est nécessaire.
+          <strong className="text-deep">ChronoSphère 999, tirage unique</strong> : une lecture personnalisée, 5,00 € TTC.<br />
+          <strong className="text-deep">ChronoSphère 999, pack de 3 tirages</strong> : trois lectures personnalisées à utiliser quand le client le souhaite, 9,90 € TTC.<br />
+          <strong className="text-deep">ChronoSphère MAX</strong> : suivi d’une même situation en 3 lectures reliées, avec mémoire du suivi, comparaison entre les lectures et synthèse finale, 19,90 € TTC. Un compte MediumIA est nécessaire.
         </p>
         <p>Les prix sont indiqués en euros, toutes taxes comprises (TVA française au taux de 20 % incluse), avant la validation du paiement.</p>
       </Section>
@@ -754,9 +754,9 @@ export function CgvChronosphere({ onBack, onNavigate }) {
           le consommateur peut recourir gratuitement au médiateur de la consommation :
         </p>
         <p>
-          CM2C — Centre de la Médiation de la Consommation de Conciliateurs de Justice<br />
+          CM2C, Centre de la Médiation de la Consommation de Conciliateurs de Justice<br />
           49 rue de Ponthieu, 75008 Paris<br />
-          <a href="mailto:contact@cm2c.net" className="text-gold hover:underline">contact@cm2c.net</a> — 01 89 47 00 14<br />
+          <a href="mailto:contact@cm2c.net" className="text-gold hover:underline">contact@cm2c.net</a>, 01 89 47 00 14<br />
           <a href="https://www.cm2c.net" target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">www.cm2c.net</a>
         </p>
       </Section>
@@ -1008,7 +1008,7 @@ export function Retractation({ onBack, onNavigate }) {
 
       <div className="border-t border-gold/20 pt-8 mt-4">
         <p className="font-georgia text-sm text-mist leading-relaxed">
-          Pour toute question : <a href="mailto:contact@mediumia.fr" className="text-gold hover:underline">contact@mediumia.fr</a> — 06 29 97 38 78
+          Pour toute question : <a href="mailto:contact@mediumia.fr" className="text-gold hover:underline">contact@mediumia.fr</a>, 06 29 97 38 78
         </p>
       </div>
 

@@ -483,7 +483,7 @@ async function handleBookingRequest(req, res, supabase, practitioner, service, c
 
   if (error) {
     if (error.code === '42P01') {
-      return res.status(503).json({ error: 'Table booking_requests non créée — appliquez la migration docs/rdv-requests-migration.sql.' })
+      return res.status(503).json({ error: 'Table booking_requests non créée : appliquez la migration docs/rdv-requests-migration.sql.' })
     }
     return res.status(500).json({ error: "Erreur lors de l'enregistrement de la demande." })
   }
@@ -766,12 +766,12 @@ export default async function handler(req, res) {
 
   if (!conn) {
     return res.status(503).json({
-      error: 'Réservations temporairement indisponibles — Google Agenda n\'est pas connecté.',
+      error: 'Réservations temporairement indisponibles : Google Agenda n\'est pas connecté.',
     })
   }
   if (!conn.google_calendar_id || conn.google_calendar_id === 'primary') {
     return res.status(503).json({
-      error: 'Réservations temporairement indisponibles — aucun calendrier Google n’est configuré.',
+      error: 'Réservations temporairement indisponibles : aucun calendrier Google n’est configuré.',
     })
   }
 
@@ -862,7 +862,7 @@ export default async function handler(req, res) {
   if (rpcErr) {
     if (rpcErr.code === 'PGRST202') {
       return res.status(503).json({
-        error: 'La fonction create_booking n\'existe pas encore — appliquez la migration docs/rdv-migration-v2.sql.',
+        error: 'La fonction create_booking n\'existe pas encore : appliquez la migration docs/rdv-migration-v2.sql.',
       })
     }
     return res.status(500).json({ error: 'Erreur lors de la création de la réservation.', code: rpcErr.code })

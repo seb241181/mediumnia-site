@@ -24,7 +24,7 @@ function LinkedMessage({ content }) {
 
 export default function TrialChat() {
   const [messages, setMessages] = useState([
-    { role: 'assistant', content: "Bonjour. Je suis MediumIA, votre assistant pour l'accompagnement à la médiumnité consciente. Posez-moi vos questions sur le parcours, l'approche ou demandez-moi une courte pratique de découverte — je suis là pour vous éclairer." }
+    { role: 'assistant', content: "Bonjour. Je suis MediumIA, votre assistant pour l'accompagnement à la médiumnité consciente. Posez-moi vos questions sur le parcours, l'approche ou demandez-moi une courte pratique de découverte : je suis là pour vous éclairer." }
   ])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -135,7 +135,7 @@ export default function TrialChat() {
           value={input}
           onChange={e => setInput(e.target.value)}
           disabled={loading || exhausted}
-          placeholder={exhausted ? "Essai terminé — rejoignez l'accompagnement" : "Posez une question ou demandez une courte pratique…"}
+          placeholder={exhausted ? "Essai terminé : rejoignez l'accompagnement" : "Posez une question ou demandez une courte pratique…"}
           className="flex-1 font-georgia text-sm text-deep bg-transparent border-2 border-gold/20 rounded-lg px-4 py-2.5 focus:outline-none focus:border-gold/50 transition-colors disabled:opacity-40"
         />
         <button

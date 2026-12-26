@@ -38,7 +38,7 @@ test('the 8 live services become 4 cards with their formats', () => {
   assert.equal(lieu[0].slug, 'l1')
   assert.equal(lieu[0].booking_mode, 'request')
   assert.equal(lieu[1].slug, 'l2')
-  assert.equal(groups[0].variants[1].displayTitle, 'Désenvoûtement — Visio')
+  assert.equal(groups[0].variants[1].displayTitle, 'Désenvoûtement · Visio')
 })
 
 test('grouping keys ignore case, accents and the format suffix', () => {

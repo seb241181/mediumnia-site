@@ -74,7 +74,7 @@ export default function SiteNav({ current = 'home', onOpenFormation, onOpenConfe
   return (
     <header className="cosmic-nav site-nav fixed top-0 left-0 right-0 z-50 bg-cream/95 backdrop-blur-sm border-b border-gold/20">
       <div className="site-nav__bar max-w-6xl mx-auto px-5 md:px-6 py-3 md:py-4 flex items-center justify-between gap-4">
-        <a href="/" onClick={goHome} className="shrink-0 flex items-center gap-2.5" aria-label="MediumIA — accueil">
+        <a href="/" onClick={goHome} className="shrink-0 flex items-center gap-2.5" aria-label="MediumIA, accueil">
           <img src="/images/brand/MEDIUMIA_symbol_header.png" alt="MediumIA" className="h-9 md:h-11 w-auto" />
           <span className="site-nav__brand-name font-georgia text-deep tracking-[0.2em] text-base md:text-lg font-semibold">MEDIUMIA</span>
         </a>

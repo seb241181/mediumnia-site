@@ -1,3 +1,4 @@
+import { sansTiretsLongs } from '../../lib/sansTiretsLongs.js'
 import LumiaMemory from './LumiaMemory.jsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { lumiaHistoryFromTurns } from '../../lib/lumiaConversation.js'
@@ -32,7 +33,7 @@ async function api(token,action,body={}) {
   return data
 }
 function download(turns){
-  const file='Lumïa — Au-de-l’Âme\n\n'+turns.map(t=>'Cartes : '+t.cards.join(', ')+'\n\nToi : '+t.message+'\n\nLumïa : '+t.answer).join('\n\n--------------------\n\n')
+  const file='Lumïa · Au-de-l’Âme\n\n'+turns.map(t=>'Cartes : '+t.cards.join(', ')+'\n\nToi : '+t.message+'\n\nLumïa : '+sansTiretsLongs(t.answer)).join('\n\n--------------------\n\n')
   const url=URL.createObjectURL(new Blob([file],{type:'text/plain;charset=utf-8'}))
   const a=document.createElement('a');a.href=url;a.download='mon-echange-lumia.txt';a.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
@@ -441,8 +442,8 @@ function CollectorSpace({session,user,signOut}) {
             <div className="flex gap-3">
               <span aria-hidden="true" className="lumia-avatar">✦</span>
               <div className="min-w-0 flex-1">
-                <div className="whitespace-pre-wrap break-words font-georgia text-[17px] leading-relaxed"><span className="sr-only">Lumïa : </span>{t.answer}</div>
-                <button type="button" className="-ml-2 mt-1 min-h-[36px] rounded-lg px-2 text-xs text-[#6B6580] hover:text-[#8A6514]" onClick={()=>copy(t.answer,key)}>{copied===key?'Copié ✓':'Copier'}</button>
+                <div className="whitespace-pre-wrap break-words font-georgia text-[17px] leading-relaxed"><span className="sr-only">Lumïa : </span>{sansTiretsLongs(t.answer)}</div>
+                <button type="button" className="-ml-2 mt-1 min-h-[36px] rounded-lg px-2 text-xs text-[#6B6580] hover:text-[#8A6514]" onClick={()=>copy(sansTiretsLongs(t.answer),key)}>{copied===key?'Copié ✓':'Copier'}</button>
               </div>
             </div>
           </div>})}
@@ -465,7 +466,7 @@ function CollectorSpace({session,user,signOut}) {
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
             <div className="mx-auto max-w-3xl">
               <div className="grid grid-cols-6 gap-2 pb-3 min-[420px]:grid-cols-8 sm:grid-cols-9" role="group" aria-label="Numéros des cartes">
-                {catalog.map(c=>{const order=selected.indexOf(c.number);const picked=order>=0;return <button key={c.number} type="button" aria-label={c.number+' — '+c.title+(picked?', position '+(order+1)+' du tirage':'')} aria-pressed={picked} disabled={!picked&&selected.length>=MAX_CARDS} className={'relative min-h-[46px] rounded-xl border text-[15px] font-semibold disabled:opacity-35 '+(picked?'border-[#C9A84C] bg-[#C9A84C] text-[#1A1535]':'border-[#C9A84C]/45 bg-[#FFFDF9] text-[#1A1535]')} onClick={()=>toggleCard(c.number)}>{c.number}{picked&&<span aria-hidden="true" className="absolute right-1 top-0.5 text-[10px] font-bold leading-none">{order+1}</span>}</button>})}
+                {catalog.map(c=>{const order=selected.indexOf(c.number);const picked=order>=0;return <button key={c.number} type="button" aria-label={c.number+' : '+c.title+(picked?', position '+(order+1)+' du tirage':'')} aria-pressed={picked} disabled={!picked&&selected.length>=MAX_CARDS} className={'relative min-h-[46px] rounded-xl border text-[15px] font-semibold disabled:opacity-35 '+(picked?'border-[#C9A84C] bg-[#C9A84C] text-[#1A1535]':'border-[#C9A84C]/45 bg-[#FFFDF9] text-[#1A1535]')} onClick={()=>toggleCard(c.number)}>{c.number}{picked&&<span aria-hidden="true" className="absolute right-1 top-0.5 text-[10px] font-bold leading-none">{order+1}</span>}</button>})}
               </div>
             </div>
           </div>
@@ -492,7 +493,7 @@ function CollectorSpace({session,user,signOut}) {
             {draft.map(n=>{const c=catalog.find(c=>c.number===n);return <span key={n} className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#C9A84C]/50 bg-[#FFFDF9] py-0.5 pl-1 text-xs text-[#1A1535]">
               <img src={thumb(n)} alt="" aria-hidden="true" className="h-7 w-[18px] rounded-sm object-cover" onError={e=>{e.currentTarget.hidden=true}}/>
               <span className="max-w-[9rem] truncate"><span className="text-[#8A6514]">{n} · </span>{c?.title||'Carte '+n}</span>
-              <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-[#5E5874] hover:text-[#8A6514]" onClick={()=>removeCard(n)} disabled={busy} aria-label={'Retirer la carte '+n+(c?' — '+c.title:'')}>✕</button>
+              <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-[#5E5874] hover:text-[#8A6514]" onClick={()=>removeCard(n)} disabled={busy} aria-label={'Retirer la carte '+n+(c?' : '+c.title:'')}>✕</button>
             </span>})}
           </div>}
           <div className="flex items-end gap-1">
@@ -548,7 +549,7 @@ export default function LumiaCollectorPage(){
   const auth=useAuth()
   const [recovery,setRecovery]=useState(()=>isPasswordRecoveryUrl(window.location.hash,window.location.search))
   useEffect(()=>{
-    document.title='Lumïa · Au-de-l’Âme — MediumIA'
+    document.title='Lumïa · Au-de-l’Âme · MediumIA'
     const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,nofollow';document.head.append(robots)
     if(new URLSearchParams(window.location.hash.slice(1)).has('code'))window.history.replaceState(null,'',window.location.pathname+window.location.search)
     const {data:listener}=supabase?.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setRecovery(true)})||{}

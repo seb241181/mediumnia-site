@@ -47,7 +47,7 @@ export function labelPublicPrices(path, source) {
   if (path === 'src/components/GiftCardsPage.jsx') {
     // A redeemable balance is a credit, not a price: retain its original label.
     code = code.replace(/(money\((?:s\.priceCents|catalog\.coffretExtraCents|p\.cents)\)\})(?! TTC)/g, '$1 TTC')
-    code = code.replace("price ? money(price) : '—'", "price ? money(price) + ' TTC' : '—'")
+    code = code.replace("price ? money(price) : '…'", "price ? money(price) + ' TTC' : '…'")
   }
   if (path === 'src/components/ConferencePassRequest.jsx') {
     code = code.replace(/(euros\(offer\.(?:normalAmountCents|amountCents)\)\})(?! TTC)/g, '$1 TTC')

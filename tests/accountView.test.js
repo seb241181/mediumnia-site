@@ -41,14 +41,14 @@ test('dates et montants en français, heure de Paris', () => {
   assert.equal(formatBookingTime('2026-12-01T09:00:00.000Z'), '10 h 00')
   assert.equal(formatEuros(9000), '90 €')
   assert.equal(formatEuros(4550), '45,50 €')
-  assert.equal(formatEuros(null), '—')
+  assert.equal(formatEuros(null), 'À préciser')
 })
 
 test('à distance : WhatsApp ou FaceTime, avec le numéro donné à la réservation', () => {
   const whatsapp = describeMode(booking())
-  assert.equal(whatsapp.label, 'À distance — WhatsApp')
+  assert.equal(whatsapp.label, 'À distance · WhatsApp')
   assert.equal(whatsapp.note, 'Le jour de votre rendez-vous, Sébastien vous contactera directement via WhatsApp, au +33600000001.')
-  assert.equal(describeMode(booking({ videoChannel: 'facetime' })).label, 'À distance — FaceTime')
+  assert.equal(describeMode(booking({ videoChannel: 'facetime' })).label, 'À distance · FaceTime')
 })
 
 test('canal ou mode inconnu : information neutre, rien d’inventé', () => {

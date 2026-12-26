@@ -78,7 +78,7 @@ test('achat public : le lecteur découvre le programme et les rencontres avant l
   assert.ok(offres.indexOf('id=\"formation-decouverte\"') < offres.indexOf('id=\"formation-complete\"'))
   assert.ok(offres.includes('<ParcoursOffer />'))
   assert.match(source, /goTo\('formation-complete'\)/)
-  assert.match(source, /Accéder à la formation complète — 597 €/)
+  assert.match(source, /Accéder à la formation complète : 597 €/)
   assert.equal((source.match(/<FormationCheckout \/>/g) || []).length, 1)
   assert.equal((source.match(/<FormationCheckout product="discovery" \/>/g) || []).length, 1)
 })

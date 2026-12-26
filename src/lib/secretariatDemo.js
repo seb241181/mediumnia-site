@@ -28,9 +28,9 @@ export function makeSecretariatDemo() {
       { id: 'd4', starts_at: isoAt(0, 17), ends_at: isoAt(0, 17, 30), name: 'Julie B.', phone: '+33600000004', service_title: 'Guidance courte', duration_min: 30, modality: 'phone', total_cents: 5000, paid_cents: 2000, remaining_cents: 3000, session_outcome: 'pending', past: false },
     ],
     todo: [
-      { kind: 'request', at: isoAt(-1, 21, 14), title: 'Demande de rendez-vous — Sophie D.', detail: 'Mardi après-midi de préférence', phone: '+33600000005' },
+      { kind: 'request', at: isoAt(-1, 21, 14), title: 'Demande de rendez-vous : Sophie D.', detail: 'Mardi après-midi de préférence', phone: '+33600000005' },
       { kind: 'email_question', title: 'Une guidance par e-mail à rédiger', due_at: isoAt(2, 18) },
-      { kind: 'unfinished_payment', at: isoAt(-1, 18, 12), title: 'Paiement non terminé — Marc V.', detail: 'A choisi un créneau puis quitté PayPal : rien n’a été prélevé.', phone: '+33600000006', starts_at: isoAt(4, 10), attempts: 2 },
+      { kind: 'unfinished_payment', at: isoAt(-1, 18, 12), title: 'Paiement non terminé : Marc V.', detail: 'A choisi un créneau puis quitté PayPal : rien n’a été prélevé.', phone: '+33600000006', starts_at: isoAt(4, 10), attempts: 2 },
       { kind: 'review', title: 'Un avis client à valider' },
     ],
     week: days.map((day, i) => ({ day, count: counts[i], open: i !== 2 && i !== 3, max: 5, places_left: i === 2 || i === 3 ? null : Math.max(0, 5 - counts[i]), full: counts[i] >= 5 })),

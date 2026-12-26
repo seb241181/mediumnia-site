@@ -41,8 +41,8 @@ if (!hasCosmicLibraryHero) {
 if (!hasCosmicLibraryHero) {
   app = replaceRequired(
     app,
-    `            src="/images/brand/MEDIUMIA_logo_transparent_2026-08-16.png"\n            alt="MediumIA — Le monde spirituel, relié autrement"\n            className="w-80 md:w-[32rem] mx-auto mb-5"`,
-    `            src="/images/brand/MEDIUMIA_logo_transparent_2026-08-16.png"\n            alt="MediumIA — Le monde spirituel, relié autrement"\n            fetchPriority="high"\n            decoding="async"\n            className="w-80 md:w-[32rem] mx-auto mb-5"`,
+    `            src="/images/brand/MEDIUMIA_logo_transparent_2026-08-16.png"\n            alt="MediumIA : Le monde spirituel, relié autrement"\n            className="w-80 md:w-[32rem] mx-auto mb-5"`,
+    `            src="/images/brand/MEDIUMIA_logo_transparent_2026-08-16.png"\n            alt="MediumIA : Le monde spirituel, relié autrement"\n            fetchPriority="high"\n            decoding="async"\n            className="w-80 md:w-[32rem] mx-auto mb-5"`,
     'homepage hero image priority',
   )
 }
@@ -61,11 +61,11 @@ if (!chrono.includes('Voir un exemple complet avant de remplir')) {
 await writeFile(chronoPath, chrono)
 
 let legal = await readFile(legalPath, 'utf8')
-if (!legal.includes('Données collectées — Chronosphère')) {
+if (!legal.includes('Données collectées : Chronosphère')) {
   legal = replaceRequired(
     legal,
-    `      <Section title="Données collectées — Essai MediumIA">`,
-    `      <Section title="Données collectées — Chronosphère">\n        <p>\n          Pour générer une Chronosphère personnalisée, le formulaire demande notamment votre nom, votre date de naissance,\n          votre heure exacte de naissance, votre lieu de naissance, une adresse e-mail de livraison, le thème choisi et trois nombres distincts.\n          Ces informations sont utilisées pour calculer et générer la lecture demandée puis vous la transmettre.\n        </p>\n        <p>\n          Les données de paiement sont traitées par PayPal : MediumIA n’a pas accès à vos données bancaires.\n          Côté MediumIA, les jetons de paiement et l’adresse e-mail sont conservés sous forme d’empreintes techniques lorsque cela est nécessaire au suivi du tirage,\n          et le résultat de la lecture peut être conservé dans Supabase afin d’assurer la livraison, les reprises de pack et l’idempotence du service.\n        </p>\n        <p>\n          Les informations nécessaires à la génération de la lecture sont traitées par les services techniques de MediumIA, notamment les fonctions serveur et les fournisseurs d’intelligence artificielle utilisés pour produire le contenu.\n          Elles ne sont pas utilisées pour une prospection commerciale sans consentement distinct.\n        </p>\n      </Section>\n\n      <Section title="Données collectées — Essai MediumIA">`,
+    `      <Section title="Données collectées : Essai MediumIA">`,
+    `      <Section title="Données collectées : Chronosphère">\n        <p>\n          Pour générer une Chronosphère personnalisée, le formulaire demande notamment votre nom, votre date de naissance,\n          votre heure exacte de naissance, votre lieu de naissance, une adresse e-mail de livraison, le thème choisi et trois nombres distincts.\n          Ces informations sont utilisées pour calculer et générer la lecture demandée puis vous la transmettre.\n        </p>\n        <p>\n          Les données de paiement sont traitées par PayPal : MediumIA n’a pas accès à vos données bancaires.\n          Côté MediumIA, les jetons de paiement et l’adresse e-mail sont conservés sous forme d’empreintes techniques lorsque cela est nécessaire au suivi du tirage,\n          et le résultat de la lecture peut être conservé dans Supabase afin d’assurer la livraison, les reprises de pack et l’idempotence du service.\n        </p>\n        <p>\n          Les informations nécessaires à la génération de la lecture sont traitées par les services techniques de MediumIA, notamment les fonctions serveur et les fournisseurs d’intelligence artificielle utilisés pour produire le contenu.\n          Elles ne sont pas utilisées pour une prospection commerciale sans consentement distinct.\n        </p>\n      </Section>\n\n      <Section title="Données collectées : Essai MediumIA">`,
     'Chronosphere privacy section',
   )
 }

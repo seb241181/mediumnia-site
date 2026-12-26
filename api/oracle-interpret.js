@@ -1,4 +1,5 @@
 /* global process */
+import { sansTiretsLongs } from '../lib/sansTiretsLongs.js'
 import { createHash, createHmac } from 'node:crypto'
 import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js'
@@ -250,7 +251,7 @@ Puis conclus par :
   let shouldReleaseReservation = true
   try {
     const answer = await askOpenAIText({ apiKey: process.env.OPENAI_API_KEY, prompt, maxOutputTokens: 2500 })
-    const interpretation = answer.text
+    const interpretation = sansTiretsLongs(answer.text)
     if (!interpretation) {
       console.error('[oracle] OpenAI', answer.reason)
       return res.status(502).json({ error: 'Oracle interpretation unavailable' })

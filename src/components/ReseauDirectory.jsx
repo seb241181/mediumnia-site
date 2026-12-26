@@ -108,7 +108,7 @@ export default function ReseauDirectory({ onBack, onNavigate, onOpenProfile }) {
                       <div className="p-7 md:p-9 flex flex-col">
                         {practitioner.founder ? (
                           <p className="font-georgia text-gold tracking-[0.2em] text-[10px] uppercase mb-3">
-                            Membre Fondateur Mediumia{practitioner.founderNumber != null ? ` — N°${String(practitioner.founderNumber).padStart(3, '0')}` : ''}
+                            Membre Fondateur Mediumia{practitioner.founderNumber != null ? ` · N°${String(practitioner.founderNumber).padStart(3, '0')}` : ''}
                           </p>
                         ) : (
                           <p className="font-georgia text-gold tracking-[0.2em] text-[10px] uppercase mb-3">

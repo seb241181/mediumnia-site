@@ -17,6 +17,7 @@ test('le Gardien présente le compte comme gratuit, sans promettre ce que la pag
   assert.match(page, /Créer mon espace gratuit/)
   for (const section of ['Mes rendez-vous à venir', 'Mes rendez-vous passés', 'Mes règlements', 'Reste à régler']) assert.ok(page.includes(section), section)
   assert.match(MEDIUMIA_PUBLIC_CATALOG, /La création du compte est entièrement gratuite/)
-  assert.match(MEDIUMIA_PUBLIC_CATALOG, /Ne dis pas que les paiements ou les lectures ChronoSphère à l'unité ou en pack y sont listés/)
+  assert.ok(page.includes('Mes ChronoSphères'))
+  assert.match(MEDIUMIA_PUBLIC_CATALOG, /« Mes ChronoSphères » permet de relire/)
   assert.ok(MEDIUMIA_PUBLIC_CATALOG.includes('https://mediumia.fr/mon-espace'))
 })

@@ -51,6 +51,7 @@ test('vrai site : base et e-mails inchangés', () => withEnv({ ...settings, VERC
 }))
 
 test('les vrais réglages sont retirés avant la suite de tests', () => {
-  assert.match(JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts.test, /--import \.\/tests\/setup\.mjs/)
+  const { scripts } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  for (const name of ['test', 'prebuild']) assert.match(scripts[name], /node --import \.\/tests\/setup\.mjs --test tests\/\*\.test\.js$/)
   if (process.execArgv.some((arg) => arg.includes('setup.mjs'))) assert.equal(process.env.SUPABASE_URL, undefined)
 })

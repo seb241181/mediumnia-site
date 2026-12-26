@@ -31,6 +31,7 @@
 import { encrypt, decrypt, refreshGoogleToken, parisUTCOffsetMs } from '../lib/googleOAuth.js'
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js'
 import { activeHolds, addDays, effectiveRules, generateSlots, parisTimeToUTC } from '../lib/rdvAvailability.js'
+import { pendingOffers } from '../lib/rdvSlotOffers.js'
 
 const SLUG_RE         = /^[a-z0-9][a-z0-9-]{1,60}[a-z0-9]$/
 const DATE_RE         = /^\d{4}-\d{2}-\d{2}$/
@@ -57,6 +58,18 @@ async function loadActiveHolds(supabase, practitionerId, fromMs, toMs) {
     .lt('starts_at', new Date(toMs).toISOString())
   return activeHolds(data || [], new Date())
 }
+
+// Créneaux proposés à une personne qui n'a pas dit non : jamais montrés libres.
+// Lecture en échec → null, et la page affiche « indisponible » plutôt qu'une
+// place déjà promise.
+async function loadOfferedBusy(supabase, practitionerId, fromMs, toMs, bufBeforeMs, bufAfterMs) {
+  try {
+    return holdsAsBusy(await pendingOffers({ supabase, practitionerId, fromMs, toMs }), bufBeforeMs, bufAfterMs)
+  } catch {
+    return null
+  }
+}
+const OFFERS_UNREADABLE = { mode: 'error', slots: [], notice: 'Impossible de vérifier les créneaux pour le moment. Réessayez dans un instant.' }
 
 function holdsAsBusy(holds, bufBeforeMs, bufAfterMs) {
   return holds.map(h => ({
@@ -211,7 +224,9 @@ async function handleRange(req, res, slug) {
 
   const earliestBookableAt = Date.now() + (practitioner.min_advance_hours ?? 0) * 3600_000
   const rangeHolds = await loadActiveHolds(supabase, practitioner.id, rangeStartUTC, rangeEndUTC)
-  const holdsBusy = holdsAsBusy(rangeHolds, bufBeforeMs, bufAfterMs)
+  const offeredBusy = await loadOfferedBusy(supabase, practitioner.id, rangeStartUTC, rangeEndUTC, bufBeforeMs, bufAfterMs)
+  if (!offeredBusy) return res.status(200).json(OFFERS_UNREADABLE)
+  const holdsBusy = [...holdsAsBusy(rangeHolds, bufBeforeMs, bufAfterMs), ...offeredBusy]
 
   for (const date of dates) {
     const rules = rulesByDate.get(date)
@@ -443,6 +458,10 @@ export default async function handler(req, res) {
       })
     }
   }
+
+  const offeredBusy = await loadOfferedBusy(supabase, practitioner.id, parisMidnightUTC, parisMidnightEndUTC, bufBeforeMs, bufAfterMs)
+  if (!offeredBusy) return res.status(200).json(OFFERS_UNREADABLE)
+  existingBusy.push(...offeredBusy)
 
   // ── Calcul des créneaux ───────────────────────────────────────────────────
 

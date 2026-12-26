@@ -26,12 +26,13 @@ const ERRORS = {
   daily_limit_reached: 'Cette journée est déjà complète (maximum de rendez-vous par jour atteint) : le client ne pourrait pas payer. Choisissez un autre jour, ou augmentez le maximum par jour dans les réglages.',
   slot_check_failed: 'Impossible de vérifier les rendez-vous de cette journée. Réessayez dans un instant.',
   google_calendar_unavailable: 'Google Agenda ne répond pas : impossible de vérifier le créneau. Réessayez dans un instant.',
+  offer_payment_in_progress: 'Cette personne est en train de payer avec son lien actuel. Vérifiez votre agenda dans quelques minutes.',
   invalid_contact_phone: 'Ce numéro de téléphone ne semble pas valide.',
   invalid_contact_email: 'Cette adresse e-mail ne semble pas valide.',
   offer_contact_update_failed: 'Impossible d’enregistrer les coordonnées. Réessayez.',
 }
 
-const STATUS = { open: 'En attente', used: 'Réservé ✓', cancelled: 'Annulé', expired: 'Expiré' }
+const STATUS = { open: 'En attente', used: 'Réservé ✓', cancelled: 'Refusé ou annulé', expired: 'Expiré' }
 
 function todayParis() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
@@ -110,6 +111,11 @@ export default function SlotOfferModal({ practitionerId, session, onClose, prefi
         body: JSON.stringify({ op: 'create', practitioner_id: practitionerId, service_id: serviceId, date, time, customer_first_name: firstName.trim(), customer_phone: newPhone.trim(), customer_email: newEmail.trim(), validity_hours: validity }),
       })
       const body = await res.json().catch(() => ({}))
+      if (body.error === 'slot_already_offered') {
+        setError(`Ce créneau est déjà proposé${body.offered_to ? ` à ${body.offered_to}` : ' à une autre personne'} (${when(body.starts_at)}). Tant que cette personne n’a pas dit non, il ne peut pas être proposé à quelqu’un d’autre. Si elle refuse, touchez « A dit non » dans les liens récents.`)
+        loadOffers().catch(() => {})
+        return
+      }
       if (!res.ok) throw new Error(body.error || 'offer_create_failed')
       setCreated(body)
       setCopied(false)
@@ -122,7 +128,7 @@ export default function SlotOfferModal({ practitionerId, session, onClose, prefi
   }
 
   async function cancel(offer) {
-    if (!window.confirm('Annuler ce lien ? La personne ne pourra plus réserver ce créneau avec.')) return
+    if (!window.confirm(`Noter que ${offer.customer_first_name || 'la personne'} a dit non ? Son lien ne marchera plus et la place redeviendra libre.`)) return
     const res = await fetch('/api/rdv-admin?action=slot-offers', {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
@@ -194,7 +200,7 @@ export default function SlotOfferModal({ practitionerId, session, onClose, prefi
           <div>
             <p className="font-georgia text-base uppercase tracking-[0.18em] text-gold">Rendez-vous d’urgence</p>
             <h3 className="mt-1 font-georgia text-xl font-medium text-deep">Proposer un créneau</h3>
-            <p className="mt-1 font-georgia text-base leading-relaxed text-deep">La personne reçoit un lien personnel : elle réserve ce créneau et règle l’acompte en ligne. Vos événements Google Agenda dont le titre commence par « Urgence » ne bloquent pas ce lien ; tout autre événement, si.</p>
+            <p className="mt-1 font-georgia text-base leading-relaxed text-deep">La personne reçoit un lien personnel : elle réserve ce créneau et règle l’acompte en ligne. Vos événements Google Agenda dont le titre commence par « Urgence » ne bloquent pas ce lien ; tout autre événement, si. La place lui est gardée tant que vous n’avez pas noté « A dit non ».</p>
           </div>
           <button type="button" onClick={closeModal} className="text-deep hover:text-deep" aria-label="Fermer">✕</button>
         </div>
@@ -275,11 +281,11 @@ export default function SlotOfferModal({ practitionerId, session, onClose, prefi
                     <button type="button" onClick={() => toggleOffer(o)} aria-expanded={expandedOfferId === o.id}
                       className="min-w-0 flex-1 text-left" aria-label={`Voir les coordonnées de ${o.customer_first_name || 'ce lien'}`}>
                       <p className="font-georgia text-base text-deep [overflow-wrap:anywhere]">{when(o.starts_at)}{o.customer_first_name ? ` · ${o.customer_first_name}` : ''}</p>
-                      <p className="font-georgia text-base text-deep">{titleOf(o.service_id)} · {STATUS[o.status] || o.status}</p>
+                      <p className="font-georgia text-base text-deep">{titleOf(o.service_id)} · {o.blocking && o.status === 'expired' ? 'Sans réponse, place toujours gardée' : STATUS[o.status] || o.status}</p>
                       <p className="mt-1 font-georgia text-base font-semibold text-deep underline underline-offset-2">{expandedOfferId === o.id ? 'Masquer les détails ▲' : 'Coordonnées / Relancer ▼'}</p>
                     </button>
-                    {o.status === 'open' && (
-                      <button type="button" onClick={() => cancel(o)} className="shrink-0 rounded-lg border border-gold/30 px-3 py-1.5 font-georgia text-base text-deep">Annuler</button>
+                    {o.blocking && (
+                      <button type="button" onClick={() => cancel(o)} className="shrink-0 rounded-lg border border-gold/30 px-3 py-1.5 font-georgia text-base text-deep">A dit non</button>
                     )}
                   </div>
                   {expandedOfferId === o.id && (

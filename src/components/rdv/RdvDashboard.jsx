@@ -1025,7 +1025,7 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                   <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1 font-georgia text-base text-amber-900" role="note">
                     <span aria-hidden="true">⚠</span>
                     {req.slot_offer_warning.kind === 'customer'
-                      ? `Créneau déjà proposé à ce client (${new Date(req.slot_offer_warning.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}), lien en attente`
+                      ? `Créneau déjà proposé à ce client (${new Date(req.slot_offer_warning.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}), réponse en attente`
                       : `Créneau déjà proposé${req.slot_offer_warning.customer_first_name ? ` à ${req.slot_offer_warning.customer_first_name}` : ''} : ne pas le reproposer`}
                   </p>
                 )}

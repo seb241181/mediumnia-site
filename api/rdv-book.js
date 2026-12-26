@@ -39,7 +39,7 @@ import { decrypt, refreshGoogleToken, encrypt, parisUTCOffsetMs } from '../lib/g
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js'
 import { findUsableGiftCard, recordGiftRedemption, reserveGiftBalance, restoreGiftBalance, restoreGiftForCancelledBooking } from '../lib/giftCards.js'
 import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
-import { getPublicSlotOffer } from '../lib/rdvSlotOffers.js'
+import { assertSlotNotOffered, getPublicSlotOffer } from '../lib/rdvSlotOffers.js'
 import { joinSiteWaitlist } from '../lib/rdvSecretariat.js'
 import { deleteBookingFromGoogleCalendar, syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
 import { isVideoOnly, visioLabel, visioContactNote, VISIO_PENDING_NOTE } from '../lib/visioChannel.js'
@@ -768,6 +768,15 @@ export default async function handler(req, res) {
 
   if (!fitsInRule) {
     return res.status(409).json({ error: 'Ce créneau ne correspond pas aux horaires de disponibilité.' })
+  }
+
+  // Créneau proposé à une personne qui n'a pas encore dit non : il lui est gardé.
+  try {
+    await assertSlotNotOffered({ supabase, practitioner, startsAt: startsAtUTC, endsAt: endsAtUTC })
+  } catch (error) {
+    return error.message === 'slot_unavailable'
+      ? res.status(409).json({ error: 'Ce créneau n’est plus disponible. Choisissez un autre horaire.' })
+      : res.status(503).json({ error: 'Impossible de confirmer la disponibilité pour le moment. Réessayez dans quelques instants.' })
   }
 
   // ── 10b. Rate limit — avant tout effet externe ────────────────────────────

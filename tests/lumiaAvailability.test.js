@@ -298,7 +298,7 @@ test('12. max_per_day compte les réservations confirmées et les paiements en c
   assert.deepEqual(times(room.payload, '2026-10-13'), ['10:00', '11:00', '15:00', '16:00', '17:00'], 'paiement en cours = créneau bloqué')
 })
 
-test('paiements en cours et liens personnels ouverts bloquent ; expirés non', async () => {
+test('paiement en cours et créneau proposé bloquent ; un lien expiré sans refus aussi, un refus non', async () => {
   const holds = [
     { practitioner_id: 'pA', status: 'payment_pending', expires_at: iso('2026-10-12T05:00:00Z'), starts_at: iso('2026-10-13T07:00:00Z'), ends_at: iso('2026-10-13T08:00:00Z') },
     { practitioner_id: 'pA', status: 'payment_captured', expires_at: null, starts_at: iso('2026-10-13T08:00:00Z'), ends_at: iso('2026-10-13T09:00:00Z') },
@@ -309,7 +309,7 @@ test('paiements en cours et liens personnels ouverts bloquent ; expirés non', a
     { practitioner_id: 'pA', status: 'cancelled', expires_at: iso('2026-10-13T06:00:00Z'), starts_at: iso('2026-10-13T14:00:00Z'), ends_at: iso('2026-10-13T15:00:00Z') },
   ]
   const { payload } = await ask('Qu’est-ce que j’ai de libre mardi pour une guidance ?', { tables: baseTables({ holds, offers }) })
-  assert.deepEqual(times(payload, '2026-10-13'), ['09:00', '11:00', '15:00', '16:00', '17:00'])
+  assert.deepEqual(times(payload, '2026-10-13'), ['09:00', '11:00', '16:00', '17:00'])
 })
 
 // ── 13. Durée réelle de la prestation ───────────────────────────────────────

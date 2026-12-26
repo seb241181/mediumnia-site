@@ -83,6 +83,7 @@ once(
                   setActivePanel(target === 'email' ? 'email' : 'rdv')
                   window.setTimeout(() => {
                     if (target === 'encaisser' && detail?.bookingId) window.dispatchEvent(new CustomEvent('mediumia:manual-payment', { detail: { bookingId: detail.bookingId } }))
+                    if (target === 'proposer') window.dispatchEvent(new CustomEvent('mediumia:slot-offer'))
                     const anchor = { demandes: 'secretariat-demandes', encaisser: 'mediumia-accounting' }[target]
                     const element = anchor && document.getElementById(anchor)
                     if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' })

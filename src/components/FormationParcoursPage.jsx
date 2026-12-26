@@ -4,6 +4,7 @@ import PayPalGuestNotice from './PayPalGuestNotice.jsx'
 import '../styles/formation-page.css'
 import StudentLogin from './StudentLogin.jsx'
 import { forgetClosedSession, useAuth } from '../lib/useAuth.js'
+import { DECLINED_NOTICE, isDeclined, reopenPayPal } from '../lib/paypalDeclined.js'
 
 // /formation/parcours : « Mon parcours » — suivre, continuer au mois, tout
 // débloquer ou arrêter. Même connexion que l'espace élève.
@@ -158,12 +159,18 @@ export default function FormationParcoursPage({ onBack, onNavigate }) {
           if (!ok || !data.id) throw new Error(data.error || 'unlock_failed')
           return data.id
         },
-        onApprove: async (data) => {
+        onApprove: async (data, actions) => {
           setBusy(true)
           const r = await call('unlock-capture', { orderId: data.orderID })
           setBusy(false)
           if (r.ok) { setState((s) => ({ ...s, ...r.data, subscription: null })); setNotice('Votre parcours est entièrement ouvert ✦ Il n’y aura plus aucun prélèvement.') }
           else if (r.data.error === 'amount_changed') { setNotice('Un prélèvement mensuel vient d’être encaissé : le montant restant a changé. Rien n’a été débité, relancez le paiement.'); refresh() }
+          else if (isDeclined(r.data.error)) {
+            // Les mensualités sont arrêtées avant l'encaissement : on le dit franchement.
+            if (r.data.subscriptionStopped) setState((s) => ({ ...s, subscription: null }))
+            setNotice(`${DECLINED_NOTICE}${r.data.subscriptionStopped ? ' Vos mensualités sont arrêtées : si vous préférez continuer au mois, vous pouvez les relancer sur cette page.' : ''}`)
+            reopenPayPal(r.data, actions)
+          }
           else setNotice('Le paiement n’a pas pu être confirmé. Ne repayez pas : écrivez à contact@mediumia.fr.')
         },
         onError: () => setNotice('Le paiement n’a pas abouti. Vous pouvez réessayer.'),

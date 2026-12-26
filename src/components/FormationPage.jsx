@@ -5,6 +5,7 @@ import PayPalGuestNotice from './PayPalGuestNotice.jsx'
 import ParcoursOffer from './ParcoursOffer'
 import { money, parcoursFaqAnswer, useParcoursOffer } from '../lib/parcoursOffer.js'
 import { formationCheckoutHeaders } from '../lib/formationCredit.js'
+import { DECLINED_NOTICE, UNCERTAIN_NOTICE, isDeclined, reopenPayPal } from '../lib/paypalDeclined.js'
 import TrialChat from './TrialChat'
 import SiteNav from './SiteNav'
 import PageRail from './PageRail'
@@ -192,6 +193,11 @@ function FormationCheckout() {
   const [status, setStatus] = useState('')
   const [success, setSuccess] = useState(false)
   const containerRef = useRef(null)
+  const statusRef = useRef(null)
+  // Refus ou doute : le message vient sous les yeux, sans avoir à le chercher.
+  useEffect(() => {
+    if (status === DECLINED_NOTICE || status === UNCERTAIN_NOTICE) statusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [status])
 
   useEffect(() => {
     let cancelled = false
@@ -220,6 +226,7 @@ function FormationCheckout() {
   useEffect(() => {
     if (!config || !termsAccepted || !immediateAccessAccepted || success) return
     let cancelled = false
+    let approved = false
     const node = containerRef.current
     if (!node) return
     node.innerHTML = ''
@@ -239,21 +246,30 @@ function FormationCheckout() {
             if (!res.ok || !data.id) throw new Error(data.error || 'paypal_create_order_failed')
             return data.id
           },
-          onApprove: async (data) => {
-            setStatus('Paiement confirmé par PayPal. Activation de votre accès…')
+          onApprove: async (data, actions) => {
+            approved = true
+            setStatus('Vérification du paiement et activation de votre accès…')
             const res = await fetch('/api/rdv-config?paypalAction=capture', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ orderId: data.orderID }),
-            })
+            }).catch(() => new Response('{}', { status: 503 }))
             const result = await res.json().catch(() => ({}))
+            if (isDeclined(result.error)) {
+              approved = false
+              setStatus(DECLINED_NOTICE)
+              reopenPayPal(result, actions)
+              return
+            }
+            // Issue inconnue : plus de bouton, pour ne pas inviter à payer deux fois.
+            if (!res.ok && result.error !== 'discovery_credit_unavailable') node.innerHTML = ''
             if (!res.ok || result.access?.status !== 'provisioned') throw new Error(result.error || 'access_provision_failed')
             setSuccess(true)
             setStatus(`Accès activé jusqu'au ${new Date(result.access.accessExpiresAt).toLocaleDateString('fr-FR')}.`)
             node.innerHTML = ''
           },
           onCancel: () => setStatus('Paiement annulé. Aucun accès n’a été activé.'),
-          onError: (err) => setStatus(/price_changed|discovery_credit_unavailable|session_expired/.test(String(err?.message || '')) ? 'Le montant à régler a changé depuis l’affichage de la page (vérification de votre Découverte). Rechargez la page avant de payer : rien n’a été débité.' : 'Le paiement n’a pas pu aboutir. Vous pouvez réessayer sans être débité deux fois.'),
+          onError: (err) => setStatus(/price_changed|discovery_credit_unavailable|session_expired/.test(String(err?.message || '')) ? 'Le montant à régler a changé depuis l’affichage de la page (vérification de votre Découverte). Rechargez la page avant de payer : rien n’a été débité.' : approved ? UNCERTAIN_NOTICE : 'Le paiement n’a pas pu démarrer. Rien n’a été débité, vous pouvez réessayer.'),
         }).render(node)
       })
       .catch(() => setStatus('PayPal est momentanément indisponible. Réessayez dans quelques instants.'))
@@ -318,11 +334,11 @@ function FormationCheckout() {
         </div>
       ) : (
         <>
+          {status && <p ref={statusRef} role="status" className="font-georgia text-base leading-relaxed text-deep text-center my-4 rounded-xl border border-gold/40 bg-white px-4 py-3">{status}</p>}
           <div ref={containerRef} className={termsAccepted && immediateAccessAccepted ? 'min-h-[48px]' : 'hidden'} />
           {(!termsAccepted || !immediateAccessAccepted) && (
             <p className="font-georgia text-xs text-mist text-center italic">Cochez les deux cases ci-dessus pour afficher PayPal et, si disponible, le paiement par carte bancaire sans compte.</p>
           )}
-          {status && <p className="font-georgia text-xs text-mist text-center mt-3">{status}</p>}
         </>
       )}
     </div>

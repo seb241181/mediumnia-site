@@ -71,7 +71,7 @@ test('guidance, cartes cadeaux et ChronoSphère traitent toutes le refus', () =>
     assert.match(source, /onApprove: async \(data, actions\)/)
     assert.match(source, /reopenPayPal\(/)
   }
-  for (const file of ['giftCards', 'chronospherePayPal']) assert.match(read(`lib/${file}.js`), /instanceof PayPalDeclinedError\) return res\.status\(402\)/)
+  for (const file of ['giftCards', 'chronospherePayPal']) assert.match(read(`lib/${file}.js`), /instanceof PayPalDeclinedError\) \{\s+await notePaymentDecline\([\s\S]{0,320}return res\.status\(402\)/)
 })
 
 test('guidance : dit précisément ce qu’il manque', () => {

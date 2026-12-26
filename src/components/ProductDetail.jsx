@@ -19,7 +19,7 @@ export default function ProductDetail({ product, onClose, onPurchaseRequest }) {
         <button type="button" className="boutique-detail__close" onClick={onClose} aria-label="Fermer la fiche produit"><CloseIcon /></button>
         <div className="boutique-detail__visual">
           {product.coverImage ? (
-            <div className="flex h-full min-h-[570px] items-center justify-center bg-[#0a0910] p-8 max-[700px]:min-h-[310px] max-[700px]:p-5">
+            <div className="flex h-full min-h-[570px] items-center justify-center bg-[#0c0907] p-8 max-[700px]:min-h-[310px] max-[700px]:p-5">
               <img
                 src={product.coverImage}
                 alt={product.name}

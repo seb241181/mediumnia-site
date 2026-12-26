@@ -295,7 +295,7 @@ export default function ConferencePassPage({ onBack, onNavigate }) {
       <main className="relative isolate overflow-hidden px-6 py-16 md:py-24">
         <div className="pointer-events-none absolute left-1/2 top-20 h-[520px] w-[520px] -translate-x-1/2 rounded-full border border-gold/20 bg-white/25 blur-sm" />
         <section className="relative mx-auto max-w-5xl">
-          <div className="rounded-[2rem] border border-gold/30 bg-white/75 p-6 shadow-[0_20px_70px_rgba(26,21,53,.08)] backdrop-blur md:p-10">
+          <div className="rounded-[2rem] border border-gold/30 bg-white/75 p-6 shadow-[0_20px_70px_rgba(32,24,16,.08)] backdrop-blur md:p-10">
             <div className="grid gap-9 md:grid-cols-[1.15fr_.85fr] md:items-center">
               <div>
                 <p className="font-georgia text-[11px] uppercase tracking-[0.24em] text-gold">Après-conférence · personnel</p>
@@ -315,7 +315,7 @@ export default function ConferencePassPage({ onBack, onNavigate }) {
               </div>
 
               {config && (
-              <aside className="rounded-3xl border border-gold/35 bg-deep p-6 text-cream shadow-[0_18px_44px_rgba(26,21,53,.18)]">
+              <aside className="rounded-3xl border border-gold/35 bg-deep p-6 text-cream shadow-[0_18px_44px_rgba(32,24,16,.18)]">
                 <p className="font-georgia text-[10px] uppercase tracking-[0.2em] text-gold">Offre conférence</p>
                 <p className="mt-4 font-georgia text-sm text-cream/60">Prix normal</p>
                 <p className="font-georgia text-2xl line-through decoration-gold/60">{formatPrice(config?.offer?.normalAmountCents || 59700, currency)}</p>

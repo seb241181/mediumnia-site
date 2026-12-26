@@ -31,10 +31,10 @@ function Card({ index, state, onPick, disabled }) {
       aria-label={revealed ? `Carte ${index + 1} : ${star ? 'l’Étoile' : 'vide'}${picked ? ', votre choix' : ''}` : `Choisir la carte ${index + 1}`}
       className={`relative aspect-[2/3] w-full rounded-xl border-2 font-georgia transition duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 ${
         !revealed
-          ? 'border-gold/60 bg-[radial-gradient(circle_at_50%_35%,#3a2f6b,#1a1535_70%)] shadow-lg motion-safe:hover:-translate-y-1 hover:border-gold'
+          ? 'border-gold/60 bg-[radial-gradient(circle_at_50%_35%,#463524,#1a1535_70%)] shadow-lg motion-safe:hover:-translate-y-1 hover:border-gold'
           : star
             ? 'border-gold bg-[radial-gradient(circle_at_50%_40%,#fff6d8,#e4c77a_55%,#b8923f)] shadow-[0_0_28px_rgba(228,199,122,.65)]'
-            : 'border-[#1a1535]/15 bg-[#1a1535]/[.05]'
+            : 'border-[#201810]/15 bg-[#201810]/[.05]'
       } ${picked ? 'ring-4 ring-deep/70 ring-offset-2 ring-offset-cream' : ''} ${revealed && !star && !picked ? 'opacity-60' : ''}`}
     >
       {!revealed && (
@@ -85,12 +85,12 @@ function Share({ day, hits }) {
   return (
     <div className="mt-6">
       <p className="font-georgia text-sm text-deep">Partagez votre score :</p>
-      <button type="button" onClick={shareImage} disabled={busy} className={`${btn} mt-3 w-full bg-[linear-gradient(90deg,#7b3fe4,#d62f7f,#f0a23b)] text-white disabled:opacity-60`}>
+      <button type="button" onClick={shareImage} disabled={busy} className={`${btn} mt-3 w-full bg-[linear-gradient(90deg,#7e6141,#d62f7f,#f0a23b)] text-white disabled:opacity-60`}>
         {busy ? 'Création de l’image…' : '📸 En story : Instagram, TikTok, Facebook'}
       </button>
       {imageNote && <p role="status" className="mt-2 font-georgia text-xs text-mist">{imageNote}</p>}
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}`} onClick={() => track('defi_share_facebook')} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1b4fa0] text-white`}>Facebook</a>
+        <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}`} onClick={() => track('defi_share_facebook')} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#654d34] text-white`}>Facebook</a>
         <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} onClick={() => track('defi_share_whatsapp')} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1f8f4e] text-white`}>WhatsApp</a>
         <button type="button" onClick={copy} className={`${btn} col-span-2 border border-gold/40 bg-white text-deep`}>{copied ? 'Copié ✓ — collez-le où vous voulez' : 'Copier le texte'}</button>
       </div>
@@ -126,7 +126,7 @@ function Reminder() {
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-gold" />
         <span className="font-georgia text-xs leading-relaxed text-deep/80">J’accepte de recevoir un e-mail de rappel par jour pour le Défi Intuition. Mon adresse ne sert qu’à ça ; je peux me désinscrire en un clic.</span>
       </label>
-      <button type="submit" className="mt-3 w-full rounded-xl bg-[#1a1535] px-5 py-3 font-georgia text-sm font-bold text-gold">Activer le rappel</button>
+      <button type="submit" className="mt-3 w-full rounded-xl bg-[#201810] px-5 py-3 font-georgia text-sm font-bold text-gold">Activer le rappel</button>
       {status && status !== '…' && <p role="alert" className="mt-2 font-georgia text-xs text-red-700">{status}</p>}
     </form>
   )

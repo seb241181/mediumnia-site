@@ -26,7 +26,7 @@ function PractitionerPortrait({ practitioner }) {
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-deep via-[#241d42] to-[#0d1730] px-6 text-center">
+    <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-deep via-[#2b2116] to-[#1e170f] px-6 text-center">
       <img src="/images/brand/MEDIUMIA_symbol_header.png" alt="" aria-hidden="true" className="mb-5 w-24 opacity-80" />
       <p className="font-georgia text-xl text-cream">{practitioner.name}</p>
       <p className="mt-2 font-georgia text-[10px] uppercase tracking-[0.18em] text-gold">Photo à venir</p>

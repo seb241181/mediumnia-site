@@ -275,7 +275,7 @@ function ChronosphereReviews() {
 
 function OracleInvite({ onOpenOracle }) {
   return (
-    <section className="mt-14 overflow-hidden rounded-3xl border border-gold/35 bg-white/75 shadow-[0_14px_36px_rgba(26,21,53,.06)]" aria-labelledby="oracle-invite-title">
+    <section className="mt-14 overflow-hidden rounded-3xl border border-gold/35 bg-white/75 shadow-[0_14px_36px_rgba(32,24,16,.06)]" aria-labelledby="oracle-invite-title">
       <div className="p-6 md:p-8">
         <div className="mx-auto max-w-xl text-center">
           <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Oracle Au-de-l’Âme · offert</p>
@@ -889,7 +889,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
 
           <ChronosphereJeu />
 
-          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold/35 bg-white/85 p-5 shadow-[0_10px_30px_rgba(26,21,53,.05)] md:p-7">
+          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold/35 bg-white/85 p-5 shadow-[0_10px_30px_rgba(32,24,16,.05)] md:p-7">
             <p className="font-georgia text-[11px] uppercase tracking-[0.15em] text-gold">Ce que vous recevez</p>
             <h2 className="mt-2 font-georgia text-xl font-medium leading-snug text-deep md:text-2xl">
               Une lecture complète, avec des pistes concrètes

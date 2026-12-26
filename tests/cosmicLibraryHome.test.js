@@ -107,7 +107,7 @@ test('logo treatment has no rectangular panel and the navigation uses the cosmic
   assert.match(designSystem, /--cosmic-shadow-float:/)
 })
 
-test('homepage distinguishes paid offers in blue from free experiences', async () => {
+test('homepage distinguishes paid offers in dark brown from free experiences', async () => {
   const [discover, consultations, boutique, growth] = await Promise.all([
     readFile(new URL('../src/components/DiscoverSection.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/ConsultationSection.jsx', import.meta.url), 'utf8'),
@@ -119,7 +119,7 @@ test('homepage distinguishes paid offers in blue from free experiences', async (
   const freeSection = discover.slice(discover.indexOf('export default function DiscoverSection('))
   assert.match(chronosphere, /Où en êtes-vous dans votre cycle/)
   assert.match(chronosphere, /on-dark relative overflow-hidden/)
-  assert.match(chronosphere, /linear-gradient\(135deg, #1A1535 0%, #243762 100%\)/)
+  assert.match(chronosphere, /linear-gradient\(135deg, #201810 0%, #463524 100%\)/)
   assert.doesNotMatch(freeSection, /DiscoverCard|Tirage test offert|Défi Intuition/)
   assert.match(growth, /Tirage test offert/)
   assert.match(growth, /Exercice d’intuition du jour/)

@@ -50,7 +50,7 @@ function Consent({ id, checked, onChange }) {
 function Progress({ state }) {
   const pct = Math.round((state.maxModule / state.totalModules) * 100)
   return (
-    <section className="rounded-3xl bg-[#1a1535] p-6 text-cream md:p-8">
+    <section className="rounded-3xl bg-[#201810] p-6 text-cream md:p-8">
       <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Mon parcours</p>
       <p className="mt-2 font-georgia text-3xl">{state.maxModule} / {state.totalModules} modules ouverts</p>
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuemin={0} aria-valuemax={state.totalModules} aria-valuenow={state.maxModule}>
@@ -217,7 +217,7 @@ export default function FormationParcoursPage({ onBack, onNavigate }) {
                       <div className="mt-4 rounded-2xl border border-gold/30 bg-cream/70 p-4">
                         <p className="font-georgia text-sm text-deep">Arrêter maintenant ? Plus aucun prélèvement ni nouveau module. Vos {state.maxModule} modules, vos PDF et votre carnet restent à vous{state.coachUntil ? `, votre coach reste ouvert jusqu’au ${longDate(state.coachUntil)}` : ''}, et vous pourrez reprendre quand vous voudrez.</p>
                         <div className="mt-3 grid grid-cols-2 gap-2">
-                          <button type="button" disabled={busy} onClick={stop} className="rounded-xl bg-[#1a1535] px-4 py-3 font-georgia text-sm font-bold text-gold disabled:opacity-50">Oui, arrêter</button>
+                          <button type="button" disabled={busy} onClick={stop} className="rounded-xl bg-[#201810] px-4 py-3 font-georgia text-sm font-bold text-gold disabled:opacity-50">Oui, arrêter</button>
                           <button type="button" onClick={() => setConfirmStop(false)} className="rounded-xl border border-gold/40 bg-white px-4 py-3 font-georgia text-sm text-deep">Continuer</button>
                         </div>
                       </div>

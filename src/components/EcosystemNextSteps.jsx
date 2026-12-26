@@ -111,7 +111,7 @@ export default function EcosystemNextSteps({
 
   if (context === 'home') {
     return (
-      <section className={`rounded-2xl border border-gold/20 bg-white/55 px-5 py-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] md:px-7 ${className}`}>
+      <section className={`rounded-2xl border border-gold/20 bg-white/55 px-5 py-5 shadow-[0_8px_24px_rgba(32,24,16,.04)] md:px-7 ${className}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <p className="shrink-0 font-georgia text-base font-medium text-deep md:text-lg">
             Que recherchez-vous aujourd’hui ?

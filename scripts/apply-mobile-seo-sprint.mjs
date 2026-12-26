@@ -21,7 +21,7 @@ guardian = guardian.replace(
 
 if (!guardian.includes('@keyframes guardian-breathe-mobile')) {
   const anchor = `        @keyframes guardian-appear {`
-  const mobileKeyframes = `        @keyframes guardian-breathe-mobile {\n          0%, 100% {\n            box-shadow: 0 0 10px 3px rgba(201,168,76,0.25), 0 0 22px 6px rgba(90,60,140,0.1);\n            transform: scale(1);\n          }\n          50% {\n            box-shadow: 0 0 16px 5px rgba(201,168,76,0.34), 0 0 28px 8px rgba(90,60,140,0.14);\n            transform: scale(1.018);\n          }\n        }\n`
+  const mobileKeyframes = `        @keyframes guardian-breathe-mobile {\n          0%, 100% {\n            box-shadow: 0 0 10px 3px rgba(201,168,76,0.25), 0 0 22px 6px rgba(94,72,49,0.1);\n            transform: scale(1);\n          }\n          50% {\n            box-shadow: 0 0 16px 5px rgba(201,168,76,0.34), 0 0 28px 8px rgba(94,72,49,0.14);\n            transform: scale(1.018);\n          }\n        }\n`
   guardian = guardian.replace(anchor, mobileKeyframes + anchor)
 }
 

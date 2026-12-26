@@ -26,7 +26,7 @@
   max-width: 720px;
   margin-top: 0.9rem;
   padding: 0.9rem 1.6rem;
-  color: #101938;
+  color: #211a11;
   font-size: clamp(0.98rem, 1.2vw, 1.12rem);
   line-height: 1.6;
   text-shadow:
@@ -66,12 +66,12 @@
   padding: .8rem 1rem;
   border: 1px solid #d5b66d;
   border-radius: 1rem;
-  background: linear-gradient(135deg, #17132f, #25355b);
+  background: linear-gradient(135deg, #1c160f, #433322);
   color: #faf6ea;
   font-family: Georgia, 'Times New Roman', serif;
   text-align: center;
   text-decoration: none;
-  box-shadow: 0 8px 26px rgba(16, 25, 56, .18);
+  box-shadow: 0 8px 26px rgba(33, 26, 17, .18);
 }
 .cosmic-library__quiz strong {
   font-size: clamp(1.05rem, 2.4vw, 1.35rem);
@@ -96,7 +96,7 @@
   margin-top: .18rem;
   border-radius: .55rem;
   background: #e4c77a;
-  color: #17132f;
+  color: #1c160f;
   font-size: .9rem;
   font-weight: bold;
 }

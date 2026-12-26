@@ -33,7 +33,7 @@ if (source.includes(injectBlock) && !source.includes('const toggleRoom = () =>')
 
 source = source.replace("L’IA est réelle. Les participants et le tirage sont fictifs.", "Copilote test : IA si disponible, secours local sinon. Les participants et le tirage sont fictifs.")
 
-source = source.replace("<button onClick={() => setRunning((v) => !v)} className=\"rounded-xl bg-purple-200 px-4 py-3 font-georgia text-xs font-bold text-[#0f0d21]\">{running ? '⏸ Pause' : '▶ Lancer la salle'}</button>", "<button onClick={toggleRoom} className=\"rounded-xl bg-purple-200 px-4 py-3 font-georgia text-xs font-bold text-[#0f0d21]\">{cursor>=SCRIPT.length?'↻ Relancer la salle':running?'⏸ Pause':'▶ Lancer la salle'}</button>")
+source = source.replace("<button onClick={() => setRunning((v) => !v)} className=\"rounded-xl bg-purple-200 px-4 py-3 font-georgia text-xs font-bold text-[#130f0a]\">{running ? '⏸ Pause' : '▶ Lancer la salle'}</button>", "<button onClick={toggleRoom} className=\"rounded-xl bg-purple-200 px-4 py-3 font-georgia text-xs font-bold text-[#130f0a]\">{cursor>=SCRIPT.length?'↻ Relancer la salle':running?'⏸ Pause':'▶ Lancer la salle'}</button>")
 
 const buttonPlanJoin = "</button>{plan&&<div className=\"mt-5 space-y-4\">"
 if (source.includes(buttonPlanJoin) && !source.includes('Actualisé à {clock(lastAnalyzedAt)}')) {
@@ -47,9 +47,9 @@ if (source.includes(oldFakeDraw)) source = source.replace(oldFakeDraw, newFakeDr
 
 function ivoryTheme(text) {
   return text
-    .replaceAll('bg-[#0f0d21]/95', 'bg-[#f7f1e3]/95')
-    .replaceAll('bg-[#0f0d21]', 'bg-[#f7f1e3]')
-    .replaceAll('bg-[#1b1738]', 'bg-[#fffaf0]')
+    .replaceAll('bg-[#130f0a]/95', 'bg-[#f7f1e3]/95')
+    .replaceAll('bg-[#130f0a]', 'bg-[#f7f1e3]')
+    .replaceAll('bg-[#221a12]', 'bg-[#fffaf0]')
     .replaceAll('text-cream', 'text-deep')
     .replaceAll('bg-white/5', 'bg-white/75')
     .replaceAll('bg-white/10', 'bg-white/85')

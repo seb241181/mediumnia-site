@@ -50,7 +50,7 @@ export default function VideosPage({ onBack, onNavigate }) {
         </section>
 
         <section id="reponses" className="mx-auto max-w-5xl scroll-mt-28 px-6 py-12" aria-labelledby="videos-reponses-title">
-          <div className="rounded-3xl border border-gold/30 bg-deep p-7 text-cream shadow-[0_18px_45px_rgba(26,21,53,.12)] md:p-10">
+          <div className="rounded-3xl border border-gold/30 bg-deep p-7 text-cream shadow-[0_18px_45px_rgba(32,24,16,.12)] md:p-10">
             <p className="font-georgia text-[11px] uppercase tracking-[0.22em] text-gold">Mes réponses</p>
             <h2 id="videos-reponses-title" className="mt-2 font-georgia text-3xl font-medium leading-tight md:text-4xl">
               La première vidéo est en préparation

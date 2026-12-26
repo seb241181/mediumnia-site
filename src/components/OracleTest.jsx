@@ -134,7 +134,7 @@ export default function OracleTest() {
         </div>
         <button type="submit" disabled={loading}
           className="w-full font-georgia text-base px-6 py-4 rounded-lg transition-all hover:opacity-90 disabled:opacity-50 font-bold"
-          style={{ backgroundColor: '#C9A84C', color: '#1A1535' }}>
+          style={{ backgroundColor: '#C9A84C', color: '#201810' }}>
           {loading ? 'Lumïa consulte les cartes…' : 'Recevoir mon tirage →'}
         </button>
         {message && (

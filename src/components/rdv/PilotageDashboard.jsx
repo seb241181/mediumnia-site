@@ -116,7 +116,7 @@ function pct(value, total) {
 
 function MetricCard({ eyebrow, value, note }) {
   return (
-    <article className="rounded-2xl border border-gold/20 bg-white/65 p-5 shadow-[0_8px_24px_rgba(26,21,53,.04)]">
+    <article className="rounded-2xl border border-gold/20 bg-white/65 p-5 shadow-[0_8px_24px_rgba(32,24,16,.04)]">
       <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">{eyebrow}</p>
       <p className="mt-2 font-georgia text-3xl font-medium text-deep">{Number(value || 0).toLocaleString('fr-FR')}</p>
       {note && <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">{note}</p>}

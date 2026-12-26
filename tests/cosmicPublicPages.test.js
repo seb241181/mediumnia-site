@@ -63,7 +63,7 @@ test('targeted visual polish keeps the guardian and discovery offer in the share
     source('scripts/apply-discovery-offer.mjs'),
   ])
 
-  assert.match(guardian, /radial-gradient\(circle at 50% 38%, #294f86 0%, #142e5c 55%, #091a3e 100%\)/)
-  assert.match(guardian, /linear-gradient\(135deg, #1c2b55, #0d1737\)/)
+  assert.match(guardian, /radial-gradient\(circle at 50% 38%, #614b32 0%, #3b2d1e 55%, #221a12 100%\)/)
+  assert.match(guardian, /linear-gradient\(135deg, #382b1d, #1f1810\)/)
   assert.match(discoveryGenerator, /border-2 border-gold\/35 bg-white\/75/)
 })

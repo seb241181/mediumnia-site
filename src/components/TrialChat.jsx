@@ -84,7 +84,7 @@ export default function TrialChat() {
 
   return (
     <div className="border-2 border-gold/30 rounded-2xl overflow-hidden bg-white/70">
-      <div className="on-dark px-5 py-4 border-b border-gold/20 flex items-center gap-3" style={{ background: 'linear-gradient(135deg,#1A1535,#292443)' }}>
+      <div className="on-dark px-5 py-4 border-b border-gold/20 flex items-center gap-3" style={{ background: 'linear-gradient(135deg,#201810,#31261a)' }}>
         <img src="/images/brand/MEDIUMIA_symbol_header.png" alt="MediumIA" className="h-7 w-auto opacity-90" />
         <div className="flex-1">
           <p className="font-georgia text-cream text-sm font-medium">MediumIA</p>
@@ -104,8 +104,8 @@ export default function TrialChat() {
             <div
               className="font-georgia text-sm leading-relaxed rounded-2xl px-4 py-3 max-w-[85%] whitespace-pre-wrap"
               style={m.role === 'user'
-                ? { background: '#1A1535', color: '#FAFAF7', borderRadius: '18px 18px 4px 18px' }
-                : { background: 'rgba(201,168,76,.08)', color: '#1A1535', border: '1px solid rgba(201,168,76,.2)', borderRadius: '18px 18px 18px 4px' }
+                ? { background: '#201810', color: '#FAFAF7', borderRadius: '18px 18px 4px 18px' }
+                : { background: 'rgba(201,168,76,.08)', color: '#201810', border: '1px solid rgba(201,168,76,.2)', borderRadius: '18px 18px 18px 4px' }
               }
             >
               {m.role === 'assistant' ? <LinkedMessage content={m.content} /> : m.content}
@@ -142,7 +142,7 @@ export default function TrialChat() {
           type="submit"
           disabled={loading || exhausted || !input.trim()}
           className="font-georgia text-sm px-5 py-2.5 rounded-lg font-bold transition-all hover:opacity-90 disabled:opacity-30"
-          style={{ backgroundColor: '#C9A84C', color: '#1A1535' }}
+          style={{ backgroundColor: '#C9A84C', color: '#201810' }}
         >
           →
         </button>

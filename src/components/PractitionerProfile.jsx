@@ -24,7 +24,7 @@ function Portrait({ practitioner }) {
   }
 
   return (
-    <div className="flex aspect-[4/5] h-full w-full flex-col items-center justify-center bg-gradient-to-br from-deep via-[#241d42] to-[#0d1730] px-8 text-center">
+    <div className="flex aspect-[4/5] h-full w-full flex-col items-center justify-center bg-gradient-to-br from-deep via-[#2b2116] to-[#1e170f] px-8 text-center">
       <img src="/images/brand/MEDIUMIA_symbol_header.png" alt="" aria-hidden="true" className="mb-6 w-28 opacity-80" />
       <p className="font-georgia text-xs uppercase tracking-[0.24em] text-gold">Membre Fondateur MediumIA</p>
       <p className="mt-3 font-georgia text-2xl text-cream">{practitioner.name}</p>

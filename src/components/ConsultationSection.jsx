@@ -33,7 +33,7 @@ export default function ConsultationSection({
         </div>
         <div className="grid gap-5">
           {visiblePractitioners.map((practitioner) => (
-            <article key={practitioner.id} className="on-dark grid overflow-hidden rounded-3xl border border-gold/30 shadow-[0_14px_38px_rgba(26,21,53,.16)] md:grid-cols-[240px_1fr]" style={{ background: 'linear-gradient(135deg, #1A1535 0%, #243762 100%)' }}>
+            <article key={practitioner.id} className="on-dark grid overflow-hidden rounded-3xl border border-gold/30 shadow-[0_14px_38px_rgba(32,24,16,.16)] md:grid-cols-[240px_1fr]" style={{ background: 'linear-gradient(135deg, #201810 0%, #463524 100%)' }}>
               {practitioner.portrait ? (
                 <img src={practitioner.portrait} alt={practitioner.portraitAlt} loading="lazy" decoding="async" className="h-64 w-full object-cover object-top md:h-full" />
               ) : null}

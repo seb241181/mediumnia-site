@@ -112,7 +112,7 @@ export default function VideoInterview({ id = 'interview', onOpenRdv, onOpenVide
       </div>
 
       <div className={`grid gap-6 ${compact ? 'mt-6' : ''} lg:grid-cols-[1.6fr_1fr] lg:items-start`}>
-        <div id={`${id}-player`} className="relative aspect-video overflow-hidden rounded-3xl border border-gold/30 bg-deep shadow-[0_18px_45px_rgba(26,21,53,.12)]">
+        <div id={`${id}-player`} className="relative aspect-video overflow-hidden rounded-3xl border border-gold/30 bg-deep shadow-[0_18px_45px_rgba(32,24,16,.12)]">
           {playing ? (
             <iframe
               src={youtubeEmbedUrl(video.youtubeId, start)}

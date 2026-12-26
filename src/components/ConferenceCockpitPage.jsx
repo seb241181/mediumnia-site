@@ -359,8 +359,8 @@ export default function ConferenceCockpitPage() {
   const originalSignal = aiRecommendations.find((item) => item.similarCount === 1) || null
 
   return (
-    <div className="min-h-screen bg-[#0f0d21] text-cream">
-      <header className="sticky top-0 z-40 border-b border-gold/20 bg-[#0f0d21]/95 backdrop-blur">
+    <div className="min-h-screen bg-[#130f0a] text-cream">
+      <header className="sticky top-0 z-40 border-b border-gold/20 bg-[#130f0a]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
           <div>
             <p className="font-georgia text-[10px] uppercase tracking-[.24em] text-gold">MEDIUMIA · COCKPIT CONFÉRENCE</p>
@@ -400,7 +400,7 @@ export default function ConferenceCockpitPage() {
                 <p className="font-georgia text-[10px] font-bold uppercase tracking-[.24em] text-gold">🔥 QUESTION ACTIVE</p>
                 <p className="mt-2 font-georgia text-sm text-gold/80">{selectedQuestion.firstName}</p>
                 <p className="mt-4 font-georgia text-2xl leading-relaxed text-cream">{selectedQuestion.question}</p>
-                <button disabled={busyId === selectedQuestion.id} onClick={() => setQuestionStatus(selectedQuestion.id, 'answered')} className="mt-5 rounded-xl bg-emerald-200 px-5 py-3 font-georgia text-sm font-bold text-[#0f0d21] disabled:opacity-50">✓ Répondue · suivante</button>
+                <button disabled={busyId === selectedQuestion.id} onClick={() => setQuestionStatus(selectedQuestion.id, 'answered')} className="mt-5 rounded-xl bg-emerald-200 px-5 py-3 font-georgia text-sm font-bold text-[#130f0a] disabled:opacity-50">✓ Répondue · suivante</button>
               </div>
             )}
 
@@ -427,7 +427,7 @@ export default function ConferenceCockpitPage() {
           </section>
 
           <aside className="space-y-6">
-            <section className="rounded-3xl border border-gold/35 bg-[#1b1738] p-6">
+            <section className="rounded-3xl border border-gold/35 bg-[#221a12] p-6">
               <p className="font-georgia text-[10px] uppercase tracking-[.2em] text-gold">✨ COPILOTE IA MEDIUMIA</p>
               <h2 className="mt-3 font-georgia text-2xl">Lis la salle pour moi</h2>
               <p className="mt-3 font-georgia text-sm leading-relaxed text-cream/55">Regroupe les doublons, repère le thème majeur et propose les trois questions à prendre maintenant. Tu gardes toujours la décision finale.</p>
@@ -482,7 +482,7 @@ export default function ConferenceCockpitPage() {
               <p className="mt-3 font-georgia text-[11px] leading-relaxed text-cream/35">Après une question marquée « Répondue », le copilote recalcule automatiquement la meilleure suite. Les questions répondues ou écartées sont exclues.</p>
             </section>
 
-            <section className="rounded-3xl border border-gold/35 bg-[#1b1738] p-6">
+            <section className="rounded-3xl border border-gold/35 bg-[#221a12] p-6">
               <p className="font-georgia text-[10px] uppercase tracking-[.2em] text-gold">🎁 TIRAGE AU SORT</p>
               <h2 className="mt-3 font-georgia text-2xl">Formation complète · 597 €</h2>
               <div className="mt-4 rounded-2xl border border-white/10 bg-black/10 p-4 font-georgia text-sm text-cream/65">
@@ -500,7 +500,7 @@ export default function ConferenceCockpitPage() {
               <p className="mt-3 font-georgia text-[11px] leading-relaxed text-cream/40">Le serveur refuse le tirage avant la fermeture prévue et conserve le même gagnant en cas de double clic.</p>
             </section>
 
-            <section className="rounded-3xl border border-gold/35 bg-[#1b1738] p-6">
+            <section className="rounded-3xl border border-gold/35 bg-[#221a12] p-6">
               <p className="font-georgia text-[10px] uppercase tracking-[.2em] text-gold">🎟️ APRÈS-CONFÉRENCE</p>
               <h2 className="mt-3 font-georgia text-2xl">Envoyer les Pass MediumIA</h2>
               <p className="mt-3 font-georgia text-sm leading-relaxed text-cream/55">Après la fin du direct, ce bouton envoie un Pass personnel uniquement aux inscrits qui ont demandé leur Pass (accord enregistré). Les doublons sont ignorés et les échecs journalisés.</p>

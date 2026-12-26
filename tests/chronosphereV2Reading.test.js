@@ -97,6 +97,7 @@ test('lecture concise : budget de mots par partie, détails repliés, aucun tire
   assert.ok(budgets.reduce((a, b) => a + b, 0) <= 400)
   assert.match(timeline, /LONGUEUR : REGLE PRIORITAIRE/)
   assert.match(timeline, /N'utilise JAMAIS de tiret long/)
+  assert.match(timeline, /Le troisième dit quoi éviter et commence TOUJOURS par « ne »/)
   assert.ok(timeline.includes("Aucun texte avant ou après le JSON.`.replace(/\\s*—\\s*/g, ' : ')"))
   const details = page.slice(page.indexOf('<details className="chrono-details')).split('</details>')[0]
   for (const bloc of ['Ce qui doit se terminer avant la suite', 'Pourquoi maintenant ?', 'Identité du calcul']) assert.ok(details.includes(bloc), bloc)

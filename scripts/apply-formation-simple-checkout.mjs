@@ -112,7 +112,7 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 — L’Intention c
 
   // ── Accueil pédagogique sans tarifs : le visiteur découvre avant les prix ──
   page = replaceBetween(page, '        {/* ── Premier écran : quoi, pour qui, ce que ça apporte, prix, comment rejoindre ── */}', '        <section id="offre"', `        {/* ── Premier écran : transmettre la méthode avant de présenter les formules ── */}
-        <section id="formation-top" data-formation-positioning="human-first-v1" className="formation-hero">
+        <section id="formation-top" data-formation-positioning="human-first-v1" className="formation-hero on-dark">
           <div className="formation-large formation-hero__grille">
             <div className="formation-hero__texte">
               <p className="formation-hero__surtitre">Formation MediumIA · en ligne</p>

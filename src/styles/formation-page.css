@@ -59,7 +59,7 @@ details[open] > summary .details-mark__closed { display: none; }
   outline-offset: 3px;
 }
 
-/* ── Présentation : fond clair, photo du bureau encadrée, une photo par niveau ── */
+/* ── Présentation : bureau au crépuscule, une photo par niveau ── */
 .formation-large { width: 100%; max-width: 66rem; margin-inline: auto; padding-inline: 1.5rem; }
 .cosmic-page--formation::before, .cosmic-page--formation::after { content: none; }
 
@@ -67,29 +67,29 @@ details[open] > summary .details-mark__closed { display: none; }
   position: relative;
   margin-top: -124px;
   padding-top: 148px;
-  color: #1a1535;
+  color: #fffaf0;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(170deg, #fffdf7 0%, #edf3fb 100%);
+  background: #17120c;
 }
-.formation-hero__photo { display: block; margin: 2.25rem 1.5rem 0; }
-.formation-hero__photo img { display: block; width: 100%; height: 17rem; border: 2px solid #d9ab4f; border-radius: 1.5rem; object-fit: cover; object-position: 50% 62%; box-shadow: 0 18px 36px rgba(26, 21, 53, 0.16); }
-.formation-hero__surtitre { margin-bottom: 0.9rem; font-family: Georgia, serif; font-size: 0.95rem; color: #8f5c09; }
-.cosmic-page .formation-hero h1 { margin-bottom: 1.1rem; font-family: Georgia, serif; font-size: clamp(2.35rem, 5.4vw, 4rem); font-weight: 500; line-height: 1.06; color: #1a1535; text-wrap: balance; }
-.formation-hero__chapeau { max-width: 36rem; font-family: Georgia, serif; font-size: clamp(1.08rem, 1.5vw, 1.25rem); line-height: 1.6; color: #4a4668; }
+.formation-hero__photo { display: block; position: relative; z-index: -1; margin: -0.5rem 0 -2.5rem; }
+.formation-hero__photo img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 74%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 74%, transparent 100%); }
+.formation-hero__surtitre { margin-bottom: 0.9rem; font-family: Georgia, serif; font-size: 0.95rem; color: #f3d592; }
+.cosmic-page .formation-hero h1 { margin-bottom: 1.1rem; font-family: Georgia, serif; font-size: clamp(2.35rem, 5.4vw, 4rem); font-weight: 500; line-height: 1.06; color: #fffdf6; text-shadow: 0 2px 18px rgba(23, 18, 12, 0.8); text-wrap: balance; }
+.formation-hero__chapeau { max-width: 36rem; font-family: Georgia, serif; font-size: clamp(1.08rem, 1.5vw, 1.25rem); line-height: 1.6; color: #f4efe2; }
 .formation-hero__boutons { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
 .formation-bouton {
   min-height: 3.25rem; padding: 0.75rem 1.6rem; border: 1.5px solid #e9c675; border-radius: 999px;
   background: linear-gradient(180deg, #f8e1a4, #dcae4f); font-family: Georgia, serif; font-size: 1rem; font-weight: 700; color: #171b3a;
 }
-.formation-bouton--contour { background: rgba(255, 255, 255, 0.85); border-color: #1a1535; color: #1a1535; }
+.formation-bouton--contour { background: rgba(23, 18, 12, 0.55); color: #fff6dd; }
 .formation-bouton--clair { display: block; margin: 2.25rem auto 0; background: #101938; border-color: #101938; color: #f6dc9d; }
-.formation-bouton:focus-visible { outline: 3px solid #1a1535; outline-offset: 3px; }
+.formation-bouton:focus-visible { outline: 3px solid #fff6dd; outline-offset: 3px; }
 
 .formation-chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 1.25rem; padding-block: 1.75rem 2.25rem; }
-.formation-chiffres > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 1px solid rgba(183, 122, 18, 0.45); padding-top: 0.7rem; }
-.formation-chiffres dd { font-family: Georgia, serif; font-size: clamp(2.5rem, 5vw, 3.6rem); line-height: 1; color: #8f5c09; font-variant-numeric: lining-nums; }
-.formation-chiffres dt { margin-top: 0.4rem; font-family: Georgia, serif; font-size: 0.95rem; line-height: 1.35; color: #4a4668; }
+.formation-chiffres > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 1px solid rgba(233, 198, 117, 0.5); padding-top: 0.7rem; }
+.formation-chiffres dd { font-family: Georgia, serif; font-size: clamp(2.5rem, 5vw, 3.6rem); line-height: 1; color: #f8dd9a; font-variant-numeric: lining-nums; }
+.formation-chiffres dt { margin-top: 0.4rem; font-family: Georgia, serif; font-size: 0.95rem; line-height: 1.35; color: #f4efe2; }
 
 .formation-portes, .formation-valeurs { padding-block: clamp(3rem, 6vw, 5.5rem); }
 .formation-portes { background: linear-gradient(180deg, #fffdf7, #f8efda); }
@@ -133,13 +133,14 @@ details[open] > summary .details-mark__closed { display: none; }
 }
 @media (min-width: 761px) { .formation-hero { margin-top: -150px; padding-top: 185px; } }
 @media (min-width: 60rem) {
-  .formation-hero__grille { display: grid; min-height: 31rem; align-content: center; }
-  .formation-hero__texte { max-width: 33rem; }
-  .formation-hero__photo { position: absolute; top: 11.5rem; right: max(1.5rem, calc(50% - 31.5rem)); width: 25rem; margin: 0; }
-  .formation-hero__photo img { height: 31rem; border-radius: 999px 999px 1.5rem 1.5rem; }
+  .formation-hero__texte { max-width: 38rem; }
+  .formation-hero__photo { position: absolute; top: 2.75rem; right: max(0px, calc(50% - 60rem)); width: min(80%, 72rem); margin: 0; }
+  .formation-hero__photo::before { position: absolute; inset: 0 auto 0 0; z-index: 1; width: 62%; background: linear-gradient(90deg, #17120c 0%, rgba(23, 18, 12, 0.72) 48%, rgba(23, 18, 12, 0) 100%); content: ''; }
+  .formation-hero__photo img { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 70%, transparent 100%); }
+  .formation-hero__photo::after { position: absolute; inset: 0 0 0 auto; width: 18%; background: linear-gradient(270deg, #17120c 0%, rgba(23, 18, 12, 0) 100%); content: ''; }
 }
-@media (min-width: 1360px) { .formation-hero { margin-top: -104px; padding-top: 132px; } .formation-hero__photo { top: 8.25rem; } }
-.cosmic-page .formation-hero h2 { padding-top: 2rem; font-family: Georgia, serif; font-size: clamp(1.35rem, 2.2vw, 1.7rem); font-weight: 500; color: #1a1535; }
-.formation-hero__resume { margin-top: 0.4rem; font-family: Georgia, serif; font-size: 1.02rem; line-height: 1.55; color: #4a4668; }
+@media (min-width: 1360px) { .formation-hero { margin-top: -104px; padding-top: 132px; } }
+.cosmic-page .formation-hero h2 { padding-top: 2rem; font-family: Georgia, serif; font-size: clamp(1.35rem, 2.2vw, 1.7rem); font-weight: 500; color: #fffdf6; text-shadow: none; }
+.formation-hero__resume { margin-top: 0.4rem; font-family: Georgia, serif; font-size: 1.02rem; line-height: 1.55; color: #f4efe2; }
 .formation-pour-qui > p { margin-top: 0.6rem; font-family: Georgia, serif; font-size: 1.08rem; text-align: center; color: #4a4668; }
 .formation-main > #programme { margin-top: 2.5rem; }

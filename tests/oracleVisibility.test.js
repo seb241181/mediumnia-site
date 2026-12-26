@@ -59,8 +59,11 @@ test('coming back from PayPal is not a new visit', () => {
 })
 
 test('every purchase step is accepted by the counter, and carries no personal data', async () => {
-  const saved = process.env.VERCEL_ENV
-  delete process.env.VERCEL_ENV
+  // Les tests tournent aussi pendant la construction en Production, avec la vraie
+  // base configurée : sans ces variables, rien ne peut y être compté.
+  const hidden = ['VERCEL_ENV', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']
+  const saved = hidden.map((name) => [name, process.env[name]])
+  for (const name of hidden) delete process.env[name]
   try {
     for (const [event, source] of EVENTS) {
       const res = { setHeader() {}, status(code) { this.code = code; return this }, json() { return this }, end() { return this } }
@@ -68,7 +71,7 @@ test('every purchase step is accepted by the counter, and carries no personal da
       assert.equal(res.code, 204, event)
     }
   } finally {
-    if (saved !== undefined) process.env.VERCEL_ENV = saved
+    for (const [name, value] of saved) if (value !== undefined) process.env[name] = value
   }
   const purchase = read('src/components/OraclePurchase.jsx')
   assert.match(purchase, /const track=event=>trackMediumiaMetric\(event,'oracle'\)/)

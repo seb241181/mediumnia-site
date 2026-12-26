@@ -125,19 +125,19 @@ let oracleEmailSequence = await readFile(oracleEmailSequencePath, 'utf8')
 oracleEmailSequence = replaceRequired(
   oracleEmailSequence,
   `const SOURCE = 'oracle_free_result'\nconst PROOF_TTL_MS = 2 * 60 * 60 * 1000`,
-  `const SOURCE = 'oracle_free_result'\nconst SEQUENCE_FROM = (process.env.RESEND_SEQUENCE_FROM_EMAIL || 'Sébastien — MediumIA <sebastien@mail.mediumia.fr>').trim()\nconst PROOF_TTL_MS = 2 * 60 * 60 * 1000`,
+  `const SOURCE = 'oracle_free_result'\nconst SEQUENCE_FROM = (process.env.RESEND_SEQUENCE_FROM_EMAIL || 'Sébastien · MediumIA <sebastien@mail.mediumia.fr>').trim()\nconst PROOF_TTL_MS = 2 * 60 * 60 * 1000`,
   'Oracle sequence sender',
 )
 oracleEmailSequence = replaceRequired(
   oracleEmailSequence,
-  `  const exercise1Html = \`\n      <p style="line-height:1.75;margin:0 0 18px;">On commence par le premier geste de toute pratique consciente : poser une direction claire.</p>\n      <h2 style="font-size:19px;margin:24px 0 10px;">Votre exercice — L’Intention quotidienne</h2>`,
-  `  const exercise1Html = \`\n      <h2 style="font-size:19px;margin:24px 0 10px;">Votre exercice — L’Intention quotidienne</h2>`,
+  `  const exercise1Html = \`\n      <p style="line-height:1.75;margin:0 0 18px;">On commence par le premier geste de toute pratique consciente : poser une direction claire.</p>\n      <h2 style="font-size:19px;margin:24px 0 10px;">Votre exercice : L’Intention quotidienne</h2>`,
+  `  const exercise1Html = \`\n      <h2 style="font-size:19px;margin:24px 0 10px;">Votre exercice : L’Intention quotidienne</h2>`,
   'exercise 1 duplicate HTML intro',
 )
 oracleEmailSequence = replaceRequired(
   oracleEmailSequence,
-  `  const exercise1Text = \`On commence par le premier geste de toute pratique consciente : poser une direction claire.\\n\\nVOTRE EXERCICE — L’INTENTION QUOTIDIENNE`,
-  `  const exercise1Text = \`VOTRE EXERCICE — L’INTENTION QUOTIDIENNE`,
+  `  const exercise1Text = \`On commence par le premier geste de toute pratique consciente : poser une direction claire.\\n\\nVOTRE EXERCICE : L’INTENTION QUOTIDIENNE`,
+  `  const exercise1Text = \`VOTRE EXERCICE : L’INTENTION QUOTIDIENNE`,
   'exercise 1 duplicate text intro',
 )
 oracleEmailSequence = replaceRequired(
@@ -152,7 +152,7 @@ let formationEmailLead = await readFile(formationEmailLeadPath, 'utf8')
 formationEmailLead = replaceRequired(
   formationEmailLead,
   `export const FORMATION_EMAIL_CONSENT_VERSION = 'formation-3-exercises-v1-2026-09-07'\n\nconst EMAIL_RE`,
-  `export const FORMATION_EMAIL_CONSENT_VERSION = 'formation-3-exercises-v1-2026-09-07'\n\nconst SEQUENCE_FROM = (process.env.RESEND_SEQUENCE_FROM_EMAIL || 'Sébastien — MediumIA <sebastien@mail.mediumia.fr>').trim()\nconst EMAIL_RE`,
+  `export const FORMATION_EMAIL_CONSENT_VERSION = 'formation-3-exercises-v1-2026-09-07'\n\nconst SEQUENCE_FROM = (process.env.RESEND_SEQUENCE_FROM_EMAIL || 'Sébastien · MediumIA <sebastien@mail.mediumia.fr>').trim()\nconst EMAIL_RE`,
   'Formation sequence sender',
 )
 formationEmailLead = replaceRequired(

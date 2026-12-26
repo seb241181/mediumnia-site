@@ -225,7 +225,7 @@
       current = accountAccess
         ? await api('accountStatus', { bookingId: accountBookingId }, accountAccess.accessToken)
         : await api('status', { token })
-      $('service').textContent = current.serviceTitle || 'Rendez-vous MediumIA'
+      $('service').textContent = (current.serviceTitle || 'Rendez-vous MediumIA').replace(/\s+[\u2013\u2014]\s+/g, ' · ')
       $('appointment').textContent = fmt(current.startsAt)
       $('price').textContent = money(current.priceCents)
       $('paid').textContent = money(current.paidCents)

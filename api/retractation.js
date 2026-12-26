@@ -89,7 +89,7 @@ export default async function handler(req, res) {
   </table>
   <p style="font-style:italic;margin:20px 0;">${e(DECLARATION)}</p>
   <p>Cet email constitue l'accusé de réception de votre déclaration de rétractation.</p>
-  <p style="margin-top:24px;font-size:13px;color:#4A3F6B;">MediumIA — Sébastien Seguin<br/>contact@mediumia.fr — 06 29 97 38 78</p>
+  <p style="margin-top:24px;font-size:13px;color:#4A3F6B;">MediumIA · Sébastien Seguin<br/>contact@mediumia.fr, 06 29 97 38 78</p>
 </div>`
 
     const textContent = `Accusé de réception de votre demande de rétractation
@@ -109,8 +109,8 @@ ${DECLARATION}
 
 Cet email constitue l'accusé de réception de votre déclaration de rétractation.
 
-MediumIA — Sébastien Seguin
-contact@mediumia.fr — 06 29 97 38 78`
+MediumIA · Sébastien Seguin
+contact@mediumia.fr, 06 29 97 38 78`
 
     const ownerHtml = `
 <div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#1A1535;">
@@ -131,7 +131,7 @@ contact@mediumia.fr — 06 29 97 38 78`
     const [ack, copy] = await Promise.all([
       sendEmail({
         to: email,
-        subject: 'Accusé de réception — demande de rétractation',
+        subject: 'Accusé de réception : demande de rétractation',
         html: htmlContent,
         text: textContent,
         idempotencyKey: idempotencyAck,

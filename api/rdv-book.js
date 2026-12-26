@@ -1,3 +1,4 @@
+import { titreSansTiret } from '../lib/sansTiretsLongs.js'
 import { RDV_TERMS_URL } from '../lib/rdvCancellationTerms.js'
 /* global process */
 /**
@@ -114,7 +115,7 @@ function buildClientEmailHtml(firstName, svcTitle) {
   <p style="font-size:20px;font-weight:700;margin:0 0 32px;letter-spacing:0.12em;color:#C9A84C;">✦ MEDIUMIA</p>
   <p style="font-size:15px;line-height:1.75;margin:0 0 16px;">Bonjour ${firstName},</p>
   <p style="font-size:15px;line-height:1.75;margin:0 0 16px;">
-    Votre demande pour <strong>« ${svcTitle} »</strong> a bien été reçue.
+    Votre demande pour <strong>« ${titreSansTiret(svcTitle)} »</strong> a bien été reçue.
   </p>
   <p style="font-size:15px;line-height:1.75;margin:0 0 16px;">
     Sébastien va prendre connaissance de votre demande et vous recontactera afin de convenir avec vous de la date et de l'heure de l'intervention.
@@ -133,7 +134,7 @@ function buildClientEmailHtml(firstName, svcTitle) {
 function buildClientEmailText(firstName, svcTitle) {
   return `Bonjour ${firstName},
 
-Votre demande pour « ${svcTitle} » a bien été reçue.
+Votre demande pour « ${titreSansTiret(svcTitle)} » a bien été reçue.
 
 Sébastien va prendre connaissance de votre demande et vous recontactera afin de convenir avec vous de la date et de l'heure de l'intervention.
 
@@ -238,10 +239,10 @@ function buildInstantConfirmationHtml({ firstName, svcTitle, startsAt, timezone,
   <h1 style="font-size:22px;margin:0 0 20px;">Votre rendez-vous est confirmé</h1>
   <p style="font-size:15px;line-height:1.7;">Bonjour ${escapeHtml(firstName)},</p>
   <div style="background:#F0EDE8;border-radius:12px;padding:20px 24px;margin:22px 0;">
-    <p style="margin:0;font-size:15px;font-weight:bold;">${escapeHtml(svcTitle)}</p>
+    <p style="margin:0;font-size:15px;font-weight:bold;">${escapeHtml(titreSansTiret(svcTitle))}</p>
     <p style="margin:8px 0 0;font-size:14px;color:#4A3F6B;"><strong>Date :</strong> ${escapeHtml(dateText)}</p>
     <p style="margin:4px 0 0;font-size:14px;color:#4A3F6B;"><strong>Heure :</strong> ${escapeHtml(timeText)}</p>
-    ${visio ? `<p style="margin:4px 0 0;font-size:14px;color:#4A3F6B;"><strong>Modalité :</strong> ${escapeHtml(visio)}</p>` : ''}
+    ${visio ? `<p style="margin:4px 0 0;font-size:14px;color:#4A3F6B;"><strong>Modalité :</strong> ${escapeHtml(titreSansTiret(visio))}</p>` : ''}
   </div>
   ${visio ? `<p style="font-size:14px;line-height:1.7;color:#4A3F6B;">${escapeHtml(contactNote || VISIO_PENDING_NOTE)}</p>` : ''}
   ${payment ? `<p style="font-size:14px;line-height:1.7;color:#4A3F6B;">${escapeHtml(payment)}</p>` : ''}
@@ -263,8 +264,8 @@ function buildInstantConfirmationText({ firstName, svcTitle, startsAt, timezone,
   const showCabinet = isCabinetAppointment({ practitionerSlug, modality })
   return [
     `Bonjour ${firstName},`, '', 'Votre rendez-vous est confirmé.', '',
-    `Prestation : ${svcTitle}`, `Date : ${dateText}`, `Heure : ${timeText}`,
-    ...(visio ? [`Modalité : ${visio}`, contactNote || VISIO_PENDING_NOTE] : []),
+    `Prestation : ${titreSansTiret(svcTitle)}`, `Date : ${dateText}`, `Heure : ${timeText}`,
+    ...(visio ? [`Modalité : ${titreSansTiret(visio)}`, contactNote || VISIO_PENDING_NOTE] : []),
     ...(payment ? ['', payment] : []), '',
     ...(showCabinet ? [cabinetAddressEmailText(), ''] : []),
     ...account.text,
@@ -282,7 +283,7 @@ function buildCancellationConfirmationHtml({ firstName, svcTitle, startsAt, time
   <p style="font-size:20px;font-weight:700;margin:0 0 28px;letter-spacing:0.12em;color:#C9A84C;">✦ MEDIUMIA</p>
   <h1 style="font-size:22px;margin:0 0 20px;">Votre rendez-vous est annulé</h1>
   <p style="font-size:15px;line-height:1.7;">Bonjour ${escapeHtml(firstName)},</p>
-  <p style="font-size:15px;line-height:1.7;">Le rendez-vous « ${escapeHtml(svcTitle)} » prévu le ${escapeHtml(dateText)} à ${escapeHtml(timeText)} a bien été annulé. Le créneau est désormais libéré.</p>
+  <p style="font-size:15px;line-height:1.7;">Le rendez-vous « ${escapeHtml(titreSansTiret(svcTitle))} » prévu le ${escapeHtml(dateText)} à ${escapeHtml(timeText)} a bien été annulé. Le créneau est désormais libéré.</p>
   <p style="font-size:14px;line-height:1.7;">Si vous aviez déjà réglé ce rendez-vous, le remboursement éventuel sera traité séparément, selon les conditions acceptées et vos droits légaux. L'annulation ne déclenche pas de remboursement instantané.</p>
   <p style="font-size:13px;"><a href="${RDV_TERMS_URL}">Consulter les conditions des consultations</a></p>
   <p style="font-size:15px;line-height:1.7;margin-top:28px;">Sébastien<br>MediumIA</p>
@@ -291,7 +292,7 @@ function buildCancellationConfirmationHtml({ firstName, svcTitle, startsAt, time
 
 function buildCancellationConfirmationText({ firstName, svcTitle, startsAt, timezone }) {
   const { dateText, timeText } = formatBookingDate(startsAt, timezone)
-  return `Bonjour ${firstName},\n\nLe rendez-vous « ${svcTitle} » prévu le ${dateText} à ${timeText} a bien été annulé. Le créneau est désormais libéré.\n\nSi vous aviez déjà réglé ce rendez-vous, le remboursement éventuel sera traité séparément selon les conditions acceptées et vos droits légaux.\nConditions : ${RDV_TERMS_URL}\n\nSébastien\nMediumIA`
+  return `Bonjour ${firstName},\n\nLe rendez-vous « ${titreSansTiret(svcTitle)} » prévu le ${dateText} à ${timeText} a bien été annulé. Le créneau est désormais libéré.\n\nSi vous aviez déjà réglé ce rendez-vous, le remboursement éventuel sera traité séparément selon les conditions acceptées et vos droits légaux.\nConditions : ${RDV_TERMS_URL}\n\nSébastien\nMediumIA`
 }
 
 async function loadCancellationBooking(supabase, token) {
@@ -353,7 +354,7 @@ async function handleCancellation(req, res, supabase) {
     const cancelUrl = bookingCancellationUrl(token)
     const email = await sendEmail({
       to: booking.customer_email,
-      subject: 'MediumIA — Votre rendez-vous est confirmé',
+      subject: 'MediumIA : votre rendez-vous est confirmé',
       html: buildInstantConfirmationHtml({
         firstName: booking.customer_first_name,
         svcTitle: booking.service_title,
@@ -436,7 +437,7 @@ async function handleCancellation(req, res, supabase) {
 
   const email = await sendEmail({
     to: booking.customer_email,
-    subject: 'MediumIA — Votre rendez-vous est annulé',
+    subject: 'MediumIA : votre rendez-vous est annulé',
     html: buildCancellationConfirmationHtml({ firstName: booking.customer_first_name, svcTitle: booking.service_title, startsAt: booking.starts_at, timezone: booking.timezone }),
     text: buildCancellationConfirmationText({ firstName: booking.customer_first_name, svcTitle: booking.service_title, startsAt: booking.starts_at, timezone: booking.timezone }),
     idempotencyKey: `booking-cancellation-client/${booking.id}`,
@@ -525,7 +526,7 @@ async function handleBookingRequest(req, res, supabase, practitioner, service, c
     const emailTasks = [
       sendEmail({
         to:             customer.email.trim().toLowerCase(),
-        subject:        'MediumIA — Votre demande a bien été reçue',
+        subject:        'MediumIA : votre demande a bien été reçue',
         html:           buildClientEmailHtml(firstName, svcTitle),
         text:           buildClientEmailText(customer.firstName.trim(), service.title),
         idempotencyKey: `booking-request-client/${requestId}`,
@@ -943,7 +944,7 @@ export default async function handler(req, res) {
     const cancelUrl = bookingCancellationUrl(cancellation.token)
     const confirmationEmail = await sendEmail({
       to: customer.email.trim().toLowerCase(),
-      subject: 'MediumIA — Votre rendez-vous est confirmé',
+      subject: 'MediumIA : votre rendez-vous est confirmé',
       html: buildInstantConfirmationHtml({
         firstName: customer.firstName.trim(),
         svcTitle: service.title,

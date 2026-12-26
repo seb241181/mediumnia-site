@@ -1,3 +1,4 @@
+import { titreSansTiret } from '../lib/sansTiretsLongs.js'
 import { getIncompleteReservations, setIncompleteFollowup } from '../lib/rdvIncompleteReservations.js'
 import { getBookingBalances, getDayPayments } from '../lib/rdvDayPayments.js'
 import { getManualPaymentBookings } from '../lib/rdvManualPaymentsAdmin.js'
@@ -437,7 +438,7 @@ function buildConfirmationHtml({ firstName, svcTitle, dateStr, timeStr, location
 <h1 style="margin:0 0 8px;font-size:20px;color:#1A1535;font-family:Georgia,serif;">Votre rendez-vous est confirmé</h1>
 <p style="margin:0 0 24px;font-size:14px;color:#4A3F6B;">Bonjour ${escapeHtml(firstName)},</p>
 <div style="background:#F0EDE8;border-radius:12px;padding:20px 24px;margin-bottom:24px;">
-<p style="margin:0;font-size:14px;color:#1A1535;font-weight:bold;">${escapeHtml(svcTitle)}</p>
+<p style="margin:0;font-size:14px;color:#1A1535;font-weight:bold;">${escapeHtml(titreSansTiret(svcTitle))}</p>
 <p style="margin:8px 0 0;font-size:13px;color:#4A3F6B;"><strong>Date :</strong> ${escapeHtml(dateStr)}</p>
 <p style="margin:4px 0 0;font-size:13px;color:#4A3F6B;"><strong>Heure :</strong> ${escapeHtml(timeStr)}</p>
 ${locLine}${priceLine}
@@ -465,7 +466,7 @@ function buildConfirmationText({ firstName, svcTitle, dateStr, timeStr, location
     '',
     'Votre rendez-vous est confirmé.',
     '',
-    `Prestation : ${svcTitle}`,
+    `Prestation : ${titreSansTiret(svcTitle)}`,
     `Date : ${dateStr}`,
     `Heure : ${timeStr}`,
   ]
@@ -484,7 +485,7 @@ async function sendConfirmationEmailClient({ customerEmail, firstName, svcTitle,
   const capDate = dateStr.charAt(0).toUpperCase() + dateStr.slice(1)
   return sendEmail({
     to:             customerEmail,
-    subject:        'MediumIA — Votre rendez-vous est confirmé',
+    subject:        'MediumIA : votre rendez-vous est confirmé',
     html:           buildConfirmationHtml({ firstName, svcTitle, dateStr: capDate, timeStr, location, finalPrice, cancelUrl }),
     text:           buildConfirmationText({ firstName, svcTitle, dateStr: capDate, timeStr, location, finalPrice, cancelUrl }),
     idempotencyKey: idempotencyKey || `booking-confirmation-client/${bookingId}`,

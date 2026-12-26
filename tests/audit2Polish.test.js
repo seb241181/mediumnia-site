@@ -78,8 +78,8 @@ test('three-exercise emails use the human Sébastien sender without changing oth
 
   assert.match(transactionalEmail, /from: fromOverride/)
   assert.match(transactionalEmail, /fromOverride \|\| process\.env\.RESEND_FROM_EMAIL/)
-  assert.match(oracleSequence, /Sébastien — MediumIA <sebastien@mail\.mediumia\.fr>/)
-  assert.match(formationLead, /Sébastien — MediumIA <sebastien@mail\.mediumia\.fr>/)
+  assert.match(oracleSequence, /Sébastien · MediumIA <sebastien@mail\.mediumia\.fr>/)
+  assert.match(formationLead, /Sébastien · MediumIA <sebastien@mail\.mediumia\.fr>/)
   assert.match(oracleSequence, /sendEmail\(\{\n\s*from: SEQUENCE_FROM,/)
   assert.match(formationLead, /sendEmail\(\{\n\s*from: SEQUENCE_FROM,/)
 })

@@ -24,6 +24,7 @@ import PublicPageNav from './PublicPageNav'
 import PayPalGuestNotice from './PayPalGuestNotice.jsx'
 import { ReviewCard, useApprovedReviews } from './ReviewsPage'
 import { userErrorMessage } from '../lib/userErrorMessage.js'
+import { DECLINED_NOTICE, isDeclined, reopenPayPal } from '../lib/paypalDeclined.js'
 
 const THEMES = [
   { value: 'amour', label: 'Amour' },
@@ -620,7 +621,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
             trackMediumiaMetric('chronosphere_order_created', 'chronosphere')
             return data.id
           },
-          onApprove: async (data) => {
+          onApprove: async (data, actions) => {
             setPaymentMessage('Paiement en cours de validation...')
             try {
               const res = await fetch('/api/rdv-config?chronospherePayPalAction=capture', {
@@ -629,6 +630,12 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 body: JSON.stringify({ orderId: data.orderID }),
               })
               const captureResult = await res.json().catch(() => ({}))
+              if (isDeclined(captureResult.error)) {
+                trackMediumiaMetric('chronosphere_payment_declined', 'chronosphere')
+                setPaymentMessage(DECLINED_NOTICE)
+                if (!reopenPayPal(captureResult, actions)) clearPendingPayment()
+                return
+              }
               if (!res.ok) throw new Error(captureResult.error || 'capture_failed')
               const token = drawTokenRef.current
               const product = paymentProductRef.current
@@ -731,7 +738,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
       if (!res.ok) {
         if (silent) { setPaymentMessage(''); return }
         const code = data.error || 'capture_failed'
-        const neverPaid = ['paypal_capture_failed', 'paypal_payment_invalid', 'paypal_consent_mismatch', 'paypal_amount_mismatch', 'draw_not_found', 'pack_not_found']
+        const neverPaid = ['paypal_instrument_declined', 'paypal_capture_failed', 'paypal_payment_invalid', 'paypal_consent_mismatch', 'paypal_amount_mismatch', 'draw_not_found', 'pack_not_found']
         if (neverPaid.includes(code)) {
           clearPendingPayment()
           drawTokenRef.current = null

@@ -3,6 +3,8 @@ import LegalFooter from './LegalFooter'
 import PayPalGuestNotice from './PayPalGuestNotice.jsx'
 import SiteNav from './SiteNav'
 import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
+import { missingQuestionFields } from '../lib/questionForm.js'
+import { DECLINED_NOTICE, isDeclined, reopenPayPal } from '../lib/paypalDeclined.js'
 
 const PACK_META = {
   q1: { count: 1, title: 'Une question', blurb: 'Une question précise, un seul sujet.' },
@@ -27,6 +29,16 @@ function loadPayPalSdk(clientId) {
   })
 }
 
+// Un paiement au résultat inconnu est retenu, même si la page est rechargée :
+// tant qu'il n'est pas éclairci, on n'invite plus à recommencer.
+const UNCERTAIN_KEY = 'mediumia_question_payment_uncertain'
+function readUncertain() {
+  try { return sessionStorage.getItem(UNCERTAIN_KEY) === '1' } catch { return false }
+}
+function storeUncertain(value) {
+  try { if (value) sessionStorage.setItem(UNCERTAIN_KEY, '1'); else sessionStorage.removeItem(UNCERTAIN_KEY) } catch { /* stockage refusé */ }
+}
+
 const euro = (cents) => `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
 
 function QuestionCheckout({ config }) {
@@ -42,16 +54,18 @@ function QuestionCheckout({ config }) {
   const [success, setSuccess] = useState(null)
   const containerRef = useRef(null)
   const payloadRef = useRef(null)
+  // L'encaissement ne part qu'après l'accord du client dans PayPal : avant, rien n'est débité.
+  const approvedRef = useRef(false)
+  const uncertainRef = useRef(null)
+  if (uncertainRef.current === null) uncertainRef.current = readUncertain()
 
   const packs = Object.fromEntries((config.packs || []).map((p) => [p.id, p]))
   const count = PACK_META[pack].count
   const price = packs[pack]?.amountCents ?? (pack === 'q2' ? 2990 : 1990)
 
   const activeQuestions = questions.slice(0, count)
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-  const questionsOk = activeQuestions.every((q) => q.trim().length >= 10)
-  const contextsOk = contexts.slice(0, count).every((context) => context.trim().length >= 20)
-  const formValid = firstName.trim().length >= 1 && emailOk && questionsOk && contextsOk && waived && rulesOk
+  const missing = missingQuestionFields({ firstName, email, questions, contexts, count, rulesOk, waived })
+  const formValid = missing.length === 0
 
   payloadRef.current = {
     pack,
@@ -77,6 +91,7 @@ function QuestionCheckout({ config }) {
         if (cancelled || !window.paypal?.Buttons) return
         return window.paypal.Buttons({
           createOrder: async () => {
+            approvedRef.current = false
             setStatus('Création sécurisée de la commande…')
             trackMediumiaMetric('question_payment_started', `question:${payloadRef.current.pack}`)
             const res = await fetch('/api/rdv-config?questionAction=create', {
@@ -92,7 +107,8 @@ function QuestionCheckout({ config }) {
             }
             return data.id
           },
-          onApprove: async (data) => {
+          onApprove: async (data, actions) => {
+            approvedRef.current = true
             setStatus('Approbation reçue. Vérification sécurisée du paiement…')
             const body = JSON.stringify({ orderId: data.orderID })
             const request = async (action) => {
@@ -124,8 +140,23 @@ function QuestionCheckout({ config }) {
                 if (result.ok || result.retryable !== true) break
               }
             }
-            if (!result.ok) throw new Error(result.error || 'question_record_failed')
+            if (isDeclined(result.error)) {
+              trackMediumiaMetric('question_payment_declined', 'question')
+              setStatus(DECLINED_NOTICE)
+              reopenPayPal(result, actions)
+              return
+            }
+            if (result.error === 'paypal_order_not_approved') {
+              setStatus('Le paiement n’a pas été validé dans PayPal. Rien n’a été débité : vous pouvez réessayer.')
+              return
+            }
+            if (!result.ok) {
+              uncertainRef.current = true
+              storeUncertain(true)
+              throw new Error(result.error || 'question_record_failed')
+            }
             trackMediumiaMetric('question_purchase_completed', `question:${payloadRef.current.pack}`)
+            storeUncertain(false)
             setSuccess({ dueAt: result.due_at })
             node.innerHTML = ''
           },
@@ -134,7 +165,9 @@ function QuestionCheckout({ config }) {
             ? 'Le quota de demandes disponible pour le moment est atteint.'
             : error?.message === 'email_questions_suspended'
               ? 'Les commandes de Guidances par e-mail sont momentanément suspendues pour maintenance. Vos demandes déjà enregistrées restent prises en charge.'
-              : 'Nous ne pouvons pas confirmer l’état de votre paiement. Ne recommencez pas le paiement pour le moment. Contactez-moi afin que je vérifie votre transaction.'),
+              : approvedRef.current || uncertainRef.current
+                ? 'Nous ne pouvons pas confirmer l’état de votre paiement. Ne recommencez pas le paiement pour le moment. Contactez-moi afin que je vérifie votre transaction.'
+                : 'PayPal n’a pas pu ouvrir ou terminer le paiement. Rien n’a été débité : réessayez, ou choisissez un autre moyen de paiement.'),
         }).render(node)
       })
       .catch((error) => setStatus(error?.message === 'capacity'
@@ -254,7 +287,7 @@ function QuestionCheckout({ config }) {
           <div ref={containerRef} className="min-h-[52px]" />
         ) : (
           <p className="rounded-xl border border-gold/20 bg-cream/50 px-4 py-3 text-center font-georgia text-sm text-mist">
-            Renseignez votre prénom, votre e-mail, {count > 1 ? 'vos deux questions et leurs contextes' : 'votre question et son contexte'} (20 caractères minimum par contexte), puis cochez les deux cases pour accéder au paiement ({euro(price)}).
+            Pour accéder au paiement ({euro(price)}), il manque : {missing.join(', ')}.
           </p>
         )}
         {status && <p role="status" className="text-center font-georgia text-sm text-deep">{status}</p>}

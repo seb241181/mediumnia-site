@@ -149,7 +149,7 @@ function createMemoryDb(initialRow = guidanceRow()) {
   }
 }
 
-function installPayPalFetch({ verification = 'SUCCESS', orderResponses = [orderFixture], captureError = null, captureStatus = 201 } = {}) {
+function installPayPalFetch({ verification = 'SUCCESS', orderResponses = [orderFixture], captureError = null, captureStatus = 201, captureIssues = null } = {}) {
   const original = globalThis.fetch
   const calls = []
   let orderIndex = 0
@@ -170,6 +170,10 @@ function installPayPalFetch({ verification = 'SUCCESS', orderResponses = [orderF
     }
     if (href.endsWith(`/v2/checkout/orders/${ORDER_ID}/capture`)) {
       if (captureError) throw captureError
+      if (captureIssues?.length) {
+        const issue = captureIssues.shift()
+        if (issue) return { ok: false, status: 422, json: async () => ({ name: 'UNPROCESSABLE_ENTITY', details: [{ issue }] }) }
+      }
       return {
         ok: captureStatus >= 200 && captureStatus < 300,
         status: captureStatus,
@@ -428,7 +432,7 @@ test('capture : timeout réseau du POST déclenche un GET sûr sans second POST'
     const orderCalls = paypal.calls.filter((call) => call.href.includes(`/v2/checkout/orders/${ORDER_ID}`))
     assert.deepEqual(orderCalls.map((call) => call.method), ['GET', 'POST', 'GET'])
     assert.equal(orderCalls.filter((call) => call.method === 'POST').length, 1)
-    assert.equal(orderCalls[1].headers['PayPal-Request-Id'], `mediumia-email-question-capture-${ORDER_ID}`)
+    assert.match(orderCalls[1].headers['PayPal-Request-Id'], new RegExp(`^mediumia-email-question-capture-${ORDER_ID}-[a-z0-9]+$`))
   } finally {
     paypal.restore()
   }
@@ -629,6 +633,43 @@ test('webhook : plusieurs captures ne valident aucune guidance', withPayPalEnv(a
     assert.equal(db.state.row.status, 'payment_pending')
     assert.equal(db.state.events.get(webhookFixture.id).status, 'failed')
   } finally { paypal.restore() }
+}))
+
+test('capture : carte refusée, réservation rendue, puis seconde carte encaissée une seule fois', withPayPalEnv(async () => {
+  const paypal = installPayPalFetch({ orderResponses: [approvedOrder()], captureIssues: ['INSTRUMENT_DECLINED'] })
+  const db = createMemoryDb()
+  let notifications = 0
+  const options = { ...noDelay, sendPurchase: async () => { notifications++; return 'collected' } }
+  try {
+    const refused = response()
+    await captureQuestionOrder(captureRequest(), refused, db, 'sandbox', options)
+    assert.equal(refused.code, 402)
+    assert.deepEqual(refused.body, { error: 'paypal_instrument_declined', restartable: true })
+    assert.equal(db.state.row.capture_started_at, null)
+    assert.equal(db.state.row.status, 'payment_pending')
+    assert.equal(notifications, 0)
+    await new Promise((resolve) => globalThis.setTimeout(resolve, 5))
+    const paid = response()
+    await captureQuestionOrder(captureRequest(), paid, db, 'sandbox', options)
+    assert.equal(paid.code, 200)
+    assert.equal(notifications, 1)
+    const keys = paypal.calls.filter((c) => c.href.endsWith('/capture')).map((c) => c.headers['PayPal-Request-Id'])
+    assert.equal(new Set(keys).size, 2)
+  } finally { paypal.restore() }
+}))
+
+test('capture : refus annoncé mais commande illisible ou autre motif, la réservation reste prise', withPayPalEnv(async () => {
+  for (const [orders, issue] of [[[approvedOrder(), { httpStatus: 503 }], 'INSTRUMENT_DECLINED'], [[approvedOrder()], 'DUPLICATE_INVOICE_ID']]) {
+    const paypal = installPayPalFetch({ orderResponses: orders, captureIssues: [issue] })
+    const db = createMemoryDb()
+    try {
+      const out = response()
+      await captureQuestionOrder(captureRequest(), out, db, 'sandbox', noDelay)
+      assert.equal(out.code, 503)
+      assert.equal(out.body.retryable, true)
+      assert.ok(db.state.row.capture_started_at)
+    } finally { paypal.restore() }
+  }
 }))
 
 test('interface : conserve la consigne de ne pas recommencer le paiement incertain', () => {

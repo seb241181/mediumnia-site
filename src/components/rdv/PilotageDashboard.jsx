@@ -65,6 +65,9 @@ const LABELS = {
   gift_paypal_opened: 'Cartes cadeaux · passages chez PayPal',
   gift_paypal_cancelled: 'Cartes cadeaux · abandons dans PayPal',
   gift_order_error: 'Cartes cadeaux · paiements bloqués par une erreur',
+  gift_payment_declined: 'Cartes cadeaux · cartes bancaires refusées',
+  question_payment_declined: 'Guidances e-mail · cartes bancaires refusées',
+  chronosphere_payment_declined: 'ChronoSphère · cartes bancaires refusées',
   rdv_booking_completed: 'Rendez-vous réservés',
   rdv_request_sent: 'Demandes RDV envoyées',
   rdv_next_slot_chosen: 'RDV · prochains créneaux choisis en un geste',
@@ -188,6 +191,7 @@ function GiftSalesFunnel({ totals }) {
   const stops = [
     ['abandon dans PayPal', 'abandons dans PayPal', n('gift_paypal_cancelled')],
     ['paiement bloqué par une erreur', 'paiements bloqués par une erreur', n('gift_order_error')],
+    ['carte bancaire refusée', 'cartes bancaires refusées', n('gift_payment_declined')],
   ].filter(([, , count]) => count > 0).map(([one, many, count]) => `${count.toLocaleString('fr-FR')} ${count > 1 ? many : one}`)
   return (
     <section className="rounded-2xl border border-gold/20 bg-white/65 p-6">

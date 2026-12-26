@@ -6,6 +6,7 @@ import GiftCardVisual from './GiftCardVisual'
 import { userErrorMessage } from '../lib/userErrorMessage.js'
 import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 import { giftLabel, initialGiftKind, missingGiftFields } from '../lib/giftPurchase.js'
+import { DECLINED_NOTICE, isDeclined, reopenPayPal } from '../lib/paypalDeclined.js'
 
 const API = '/api/rdv-config?giftCardAction='
 const PAY_LATER_MIN_CENTS = 3000
@@ -108,10 +109,16 @@ function Purchase() {
           track('gift_paypal_opened')
           return data.id
         },
-        onApprove: async (data) => {
-          const res = await fetch(`${API}capture`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: data.orderID }) })
-          const result = await res.json().catch(() => ({}))
+        onApprove: async (data, actions) => {
+          const res = await fetch(`${API}capture`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: data.orderID }) }).catch(() => null)
+          const result = (await res?.json().catch(() => null)) || {}
           if (result.status === 'COMPLETED') { setDone(result); return }
+          if (isDeclined(result.error)) {
+            track('gift_payment_declined')
+            setNotice(DECLINED_NOTICE)
+            reopenPayPal(result, actions)
+            return
+          }
           track('gift_order_error')
           setNotice('Le paiement n’a pas pu être confirmé. Ne repayez pas : écrivez-nous à contact@mediumia.fr.')
         },

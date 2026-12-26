@@ -124,6 +124,9 @@
   #root:has(.muse-home) > .global-account-launcher,
   #root:has(.muse-home) > .guardian-fab { position: absolute; top: calc(5rem + env(safe-area-inset-top)); bottom: auto; z-index: 40; }
   #root:has(.muse-home) > .guardian-fab { width: 56px; height: 56px; }
+  /* Tout en haut, le Gardien laisse « Prendre rendez-vous » libre ; dès qu'on
+     descend, il suit, juste au-dessus des deux boutons du bas. */
+  #root:has(.muse-home) > .guardian-fab[data-scrolled] { position: fixed; top: auto; bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
 /* Ordinateur et tablette : « Mon espace » sous le menu, à droite, pour ne plus
    couvrir « Prendre rendez-vous » en bas de l'écran d'accueil. */

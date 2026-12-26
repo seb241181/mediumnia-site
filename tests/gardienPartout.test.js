@@ -23,3 +23,12 @@ test('pages servies hors de <App /> : Mon espace, Infos, Lumïa et préférences
   // Pendant la conversation avec Lumïa, il ne couvre pas le champ de saisie.
   assert.match(read('src/styles/site-nav.css'), /body:has\(\.lumia-chat-view\) \.guardian-fab \{ display: none; \}/)
 })
+
+test('accueil sur téléphone : « Prendre rendez-vous » reste libre, puis le Gardien suit le défilement', () => {
+  const css = read('src/styles/muse-home-v2.css')
+  assert.match(css, /> \.guardian-fab \{ position: absolute; top: calc\(5rem/)
+  assert.match(css, /> \.guardian-fab\[data-scrolled\] \{ position: fixed; top: auto; bottom: calc\(5rem \+ env\(safe-area-inset-bottom\)\); \}/)
+  const guardian = read('src/components/SiteGuardian.jsx')
+  assert.match(guardian, /window\.scrollY > 40/)
+  assert.match(guardian, /data-scrolled=\{scrolled \? '' : undefined\}/)
+})

@@ -7,6 +7,7 @@ const AVATAR = '/images/guardian/guardian-mediumia.png'
 
 export default function SiteGuardian() {
   const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const [messages, setMessages] = useState([
     { role: 'assistant', content: WELCOME },
   ])
@@ -17,6 +18,14 @@ export default function SiteGuardian() {
   const inputRef = useRef(null)
 
   const userMsgCount = messages.filter(m => m.role === 'user').length
+
+  // Accueil sur téléphone : la bulle quitte le haut de page et suit le défilement.
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 40)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
 
   useEffect(() => {
     if (open && endRef.current) endRef.current.scrollIntoView({ behavior: 'smooth' })
@@ -138,6 +147,7 @@ export default function SiteGuardian() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
+          data-scrolled={scrolled ? '' : undefined}
           className="guardian-fab fixed bottom-5 right-5 z-[60] w-[84px] h-[84px] md:w-[100px] md:h-[100px] rounded-full flex items-center justify-center transition-all overflow-hidden"
           style={{
             border: '1.5px solid rgba(201,168,76,0.58)',

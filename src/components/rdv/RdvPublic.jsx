@@ -1031,7 +1031,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
     const paid = Number(raw.reservation_payment_cents) > 0
     if (paid) trackFunnel('rdv_funnel_service')
     isSlotFree({ practitionerSlug: slug, serviceSlug: raw.slug, date: wanted.date, time: wanted.time }).then(free => {
-      setResumed(free ? 'free' : 'taken')
+      if (free !== null) setResumed(free ? 'free' : 'taken')
       if (!free) return
       if (paid) trackFunnel('rdv_funnel_slot')
       setDate(new Date(`${wanted.date}T12:00:00`))

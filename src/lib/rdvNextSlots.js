@@ -41,13 +41,15 @@ export function parseResume(hash) {
   return { service, date, time }
 }
 
+// null : l'agenda n'a pas répondu, on n'affirme rien.
 export async function isSlotFree({ practitionerSlug, serviceSlug, date, time, fetchImpl = fetch }) {
   try {
     const params = new URLSearchParams({ practitioner: practitionerSlug, service_slug: serviceSlug, date })
     const response = await fetchImpl(`/api/rdv-availability?${params}`)
     const body = response.ok ? await response.json() : null
-    return body?.mode === 'live' && Array.isArray(body.slots) && body.slots.some((slot) => slot.time === time && slot.available === true)
-  } catch { return false }
+    if (body?.mode !== 'live' || !Array.isArray(body.slots)) return null
+    return body.slots.some((slot) => slot.time === time && slot.available === true)
+  } catch { return null }
 }
 
 export const hourLabel = (time) => time.replace(/^0/, '').replace(':', ' h ')

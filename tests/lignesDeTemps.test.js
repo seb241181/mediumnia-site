@@ -98,3 +98,40 @@ test('sur téléphone, le curseur du temps suit le ciel et les champs date reste
   assert.ok(ciel > 0 && ciel < temps && temps < carteAstre)
   assert.match(read('src/index.css'), /-webkit-touch-callout: none\) \{\s*input:is\(\[type='date'\], \[type='time'\][^}]*appearance: none;[^}]*max-width: 100%/)
 })
+
+test('le jeu est replié et la lecture s’ouvre sur son début, sans défilement doux', async () => {
+  const jeu = read('src/components/ChronosphereJeu.jsx')
+  assert.match(jeu, /<details className="jeu-lignes/)
+  assert.doesNotMatch(jeu, /<details[^>]* open/)
+  assert.match(jeu, /Découvrir les 58 cartes de mon Oracle/)
+  const page = read('src/components/ChronospherePage.jsx')
+  assert.doesNotMatch(page, /resultsRef\.current\?\.scrollIntoView/)
+  assert.match(page, /return ouvrirAuDebut\(/)
+
+  const { ouvrirAuDebut } = await import('../src/lib/ouvrirAuDebut.js')
+  const avant = globalThis.window
+  const ecoutes = new Map()
+  const attente = []
+  const appels = []
+  let haut = 900
+  globalThis.window = {
+    getComputedStyle: () => ({ scrollMarginTop: '96px' }),
+    setTimeout: (fn) => attente.push(fn) - 1,
+    clearTimeout: (id) => { attente[id] = null },
+    addEventListener: (nom, fn) => ecoutes.set(nom, fn),
+    removeEventListener: (nom) => ecoutes.delete(nom),
+  }
+  try {
+    const bloc = { getBoundingClientRect: () => ({ top: haut }), scrollIntoView: (options) => { appels.push(options); haut = 96 } }
+    ouvrirAuDebut(() => bloc)
+    assert.deepEqual(appels, [{ behavior: 'instant', block: 'start' }])
+    attente[0]()
+    assert.equal(appels.length, 1, 'déjà en place : rien ne bouge')
+    haut = -300
+    attente[1]()
+    assert.equal(appels.length, 2, 'la page a bougé : recalage')
+    ecoutes.get('touchstart')()
+    assert.ok(attente.every((fn) => fn === null), 'la personne a repris la main')
+    assert.equal(ecoutes.size, 0)
+  } finally { globalThis.window = avant }
+})

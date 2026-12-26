@@ -114,6 +114,7 @@ function makePayPal() {
     m = u.pathname.match(/^\/v2\/checkout\/orders\/([^/]+)(\/capture)?$/)
     if (m) {
       const order = state.orders[m[1]]
+      if (m[2] && state.declineCard) return json({ name: 'UNPROCESSABLE_ENTITY', details: [{ issue: 'INSTRUMENT_DECLINED' }] }, 422)
       if (m[2]) order.status = 'COMPLETED'
       return json({ id: order.id, status: order.status, purchase_units: [{ payments: { captures: order.status === 'COMPLETED' ? [{ id: `CAP-${order.id}`, status: 'COMPLETED', amount: { value: order.amount, currency_code: 'EUR' }, create_time: new Date().toISOString() }] : [] } }] })
     }
@@ -222,6 +223,20 @@ test('"unlock everything" with a running subscription: the subscription stops fi
   const captureIdx = pp.state.calls.findIndex(([, path]) => path.endsWith('/capture'))
   assert.ok(cancelIdx > -1 && cancelIdx < captureIdx, 'cancelled before the capture')
   assert.equal(db.entitlements[0].max_module, 25)
+})
+
+test('« Tout débloquer », carte refusée : refus clair, mensualités dites arrêtées, puis la même commande passe', async () => {
+  const { db, pp } = setup({ monthlyPaid: 2 })
+  const sub = await call(db, 'subscribe', { consent: true })
+  pp.state.subs[sub.body.id].status = 'ACTIVE'
+  const order = await call(db, 'unlock-create', { consent: true })
+  pp.state.declineCard = true
+  const refused = await call(db, 'unlock-capture', { orderId: order.body.id })
+  assert.deepEqual([refused.statusCode, refused.body], [402, { error: 'paypal_instrument_declined', restartable: true, subscriptionStopped: true }])
+  assert.equal(paidTotal(db), 12500)
+  pp.state.declineCard = false
+  const paid = await call(db, 'unlock-capture', { orderId: order.body.id })
+  assert.deepEqual([paid.statusCode, paid.body.paidCents, paid.body.complete], [200, 59700, true])
 })
 
 test('if an instalment lands before the capture, nothing is charged and the new rest is shown', async () => {

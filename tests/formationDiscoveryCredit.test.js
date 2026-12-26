@@ -135,6 +135,7 @@ function makePayPal({ captures = {}, payer = 'claire@example.com', down = false 
       if (!o) return json({}, 404)
       if (m[2]) {
         if (s.failCapture) return json({ name: 'INSTRUMENT_DECLINED' }, 422)
+        if (s.declineCard) return json({ name: 'UNPROCESSABLE_ENTITY', details: [{ issue: 'INSTRUMENT_DECLINED' }] }, 422)
         o.status = 'COMPLETED'
         o.purchase_units[0].payments = { captures: [{ id: `CAP-${m[1]}`, status: 'COMPLETED', amount: o.purchase_units[0].amount, create_time: '2026-09-25T12:00:00Z' }] }
       }
@@ -356,6 +357,23 @@ test('a failed PayPal capture releases the Découverte for a new order', async (
   pp.failCapture = false
   const retry = await call('create', { body: consent, headers: as('jwt-claire') })
   assert.equal(pp.orders[retry.body.id].purchase_units[0].amount.value, '568.00')
+})
+
+test('carte refusée : refus clair, Découverte rendue, puis la même commande passe avec une autre carte', async () => {
+  live()
+  const db = makeDb({ discoveries: [{ user_id: CLAIRE, paypal_capture_id: 'DISC1' }] }); __paypalFormationTest.useSupabase(db)
+  const pp = makePayPal({ captures: paidDiscovery('DISC1') })
+  const created = await call('create', { body: consent, headers: as('jwt-claire') })
+  pp.declineCard = true
+  const refused = await call('capture', { body: { orderId: created.body.id, product: 'full' } })
+  assert.deepEqual([refused.statusCode, refused.body], [402, { error: 'paypal_instrument_declined', restartable: true }])
+  assert.equal(db.t.mediumia_paypal_order_intents[0].upgrade_credit_claimed_at, null)
+  assert.equal(db.t.mediumia_paypal_order_intents[0].status, 'created')
+  pp.declineCard = false
+  const paid = await call('capture', { body: { orderId: created.body.id, product: 'full' } })
+  assert.equal(paid.statusCode, 200, JSON.stringify(paid.body))
+  assert.equal(paid.body.access.status, 'provisioned')
+  assert.equal(pp.orders[created.body.id].purchase_units[0].payments.captures[0].amount.value, '568.00')
 })
 
 test('a refused Découverte capture stays unpaid and keeps only a technical cause, without personal data', async () => {

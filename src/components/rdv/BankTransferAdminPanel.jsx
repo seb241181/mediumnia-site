@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import BankRequestSecretariatTools from './BankRequestSecretariatTools.jsx'
+import PaymentTransfersPanel from './PaymentTransfersPanel.jsx'
 
 const money=n=>(Number(n)/100).toFixed(2).replace('.',',')+' €'
 const when=d=>new Intl.DateTimeFormat('fr-FR',{
@@ -51,7 +52,8 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
   }
   const pending=rows.filter(r=>r.status==='pending'||r.status==='expired').sort((a,b)=>Number(a.status==='expired')-Number(b.status==='expired')||Date.parse(a.starts_at)-Date.parse(b.starts_at))
   const googleAlerts=rows.filter(r=>r.google_alert&&!pending.includes(r))
-  return (
+  return (<>
+    <PaymentTransfersPanel session={session} onChanged={()=>{void load();onChanged?.()}}/>
     <section className="rounded-2xl border border-gold/25 bg-white/60 p-4 sm:p-6">
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
         <div>
@@ -144,5 +146,5 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
         </article>)}
       </div>
     </section>
-  )
+  </>)
 }

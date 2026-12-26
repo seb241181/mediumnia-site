@@ -3,6 +3,7 @@ import { getIncompleteReservations, setIncompleteFollowup } from '../lib/rdvInco
 import { getBookingBalances, getDayPayments } from '../lib/rdvDayPayments.js'
 import { getManualPaymentBookings } from '../lib/rdvManualPaymentsAdmin.js'
 import { handleBankBookingAdmin } from '../lib/rdvBankBooking.js'
+import { handlePaymentTransferAdmin } from '../lib/paymentTransfer.js'
 import { listChequeDeposits, trackChequeEntry, updateChequeDeposit } from '../lib/rdvChequeDeposits.js'
 import { attachGoogleEvent, listAttachableGoogleEvents } from '../lib/rdvGoogleEventAttach.js'
 import { createManualBooking } from '../lib/rdvManualBooking.js'
@@ -1035,6 +1036,10 @@ export default async function handler(req, res) {
       }
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await getIncompleteReservations({ supabase, userId, practitionerId: String(req.query.practitioner_id || '') })
+      return res.status(result.status).json(result.body)
+    }
+    case 'payment-transfers': {
+      const result = await handlePaymentTransferAdmin({ supabase, userId, method: req.method, input: req.body || {} })
       return res.status(result.status).json(result.body)
     }
     case 'bank-bookings': {

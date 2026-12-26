@@ -196,8 +196,9 @@ export default function EmailQuestionsPanel({ session, onChanged }) {
                       onClick={() => {
                         const reason = window.prompt('Motif interne du refus / remboursement :', 'Demande hors cadre')
                         if (reason == null) return
-                        if (!window.confirm('Confirmer le remboursement intégral de cette demande ?')) return
-                        mutate(row.id, 'refund', { reason })
+                        const byTransfer = String(row.paypal_capture_id || '').startsWith('VIREMENT-')
+                        if (!window.confirm(byTransfer ? 'Cette demande a été réglée par virement. Avez-vous déjà fait le virement de remboursement depuis votre banque ?' : 'Confirmer le remboursement intégral de cette demande ?')) return
+                        mutate(row.id, 'refund', { reason, ...(byTransfer ? { transferDone: true } : {}) })
                       }}
                       className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 font-georgia text-xs text-red-700 disabled:opacity-40"
                     >

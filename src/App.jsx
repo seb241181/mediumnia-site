@@ -234,7 +234,8 @@ export default function App() {
   }
 
   // Sur la réservation, les bulles flottantes masquaient titres et récapitulatif.
-  const showGuardian = view !== 'rdv-dashboard' && view !== 'rdv-public' && view !== 'chronosphere'
+  // Le Gardien est sur toutes les pages du site ; seul l'espace de travail du praticien n'en a pas.
+  const showGuardian = view !== 'rdv-dashboard' && view !== 'rdv-lumia'
 
   const guardian = showGuardian ? <SiteGuardian /> : null
 

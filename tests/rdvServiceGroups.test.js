@@ -58,7 +58,7 @@ test('the deposit is announced once only when every online service shares it', (
   assert.equal(commonDepositCents([...LIVE, svc('z', 'Autre', ['video'], { reservation_payment_cents: 3000 })]), null)
 })
 
-test('booking page uses grouped cards, real Google reviews and no floating bubbles', async () => {
+test('booking page uses grouped cards, real Google reviews and no floating account bubble', async () => {
   const [page, app, account] = await Promise.all([
     readFile(new URL('../src/components/rdv/RdvPublic.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/App.jsx', import.meta.url), 'utf8'),
@@ -69,6 +69,7 @@ test('booking page uses grouped cards, real Google reviews and no floating bubbl
   assert.match(page, /useGoogleReviews\(\)/)
   assert.match(page, /Comment ça se passe/)
   assert.match(page, /jusqu’à 48 h avant/)
-  assert.match(app, /view !== 'rdv-public'/)
+  // 26/12/2026 : le Gardien est présent sur toutes les pages, réservation comprise.
+  assert.doesNotMatch(app, /showGuardian = [^\n]*rdv-public/)
   assert.match(account, /pathname\.startsWith\('\/rdv\/'\)/)
 })

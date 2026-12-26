@@ -13,7 +13,7 @@ const formation = await readFile(formationPath, 'utf8')
 if (!formation.includes('export { FormationExerciseLead }')) await writeFile(formationPath, formation + '\nexport { FormationExerciseLead }\n')
 await insert('src/App.jsx', "import { QuizInvite } from './components/HomeGrowthPath'", "\nconst StartPracticePage = lazy(() => import('./components/StartPracticePage'))")
 await insert('src/App.jsx', 'function pathToView(p) {', "\n  if (p === '/commencer' || p === '/commencer/') return 'commencer'")
-await insert('src/App.jsx', '  const guardian = showGuardian ? <SiteGuardian /> : null', "\n  if (view === 'commencer') return <DeferredRoute><StartPracticePage onBack={backHome} onNavigate={legalNav} /></DeferredRoute>")
+await insert('src/App.jsx', '  const guardian = showGuardian ? <SiteGuardian /> : null', "\n  if (view === 'commencer') return <DeferredRoute><StartPracticePage onBack={backHome} onNavigate={legalNav} />{guardian}</DeferredRoute>")
 await insert('src/App.jsx', 'const ROUTE_META = {', "\n  commencer: { title: '3 exercices gratuits pour explorer votre sensibilité | MediumIA', description: 'Découvrez la méthode de Sébastien Seguin avec trois exercices gratuits par e-mail : intention, perception et discernement.', path: '/commencer' },")
 await insert('src/components/FormationPage.jsx', 'export default function FormationPage({ onBack, onNavigate }) {', `
   useEffect(() => {

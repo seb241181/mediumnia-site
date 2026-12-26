@@ -34,6 +34,8 @@ body:has([data-site-nav-account]) .global-account-launcher { display: none; }
 /* Téléphone : le Gardien ouvert occupe le bas de l'écran, la bulle couvrirait
    le champ où l'on écrit sa question. */
 @media (max-width: 639px) { body:has(.guardian-panel) .global-account-launcher { display: none; } }
+/* Conversation avec Lumïa : plein écran, avec son propre champ de saisie. */
+body:has(.lumia-chat-view) .guardian-fab { display: none; }
 
 /* Téléphone : quatre boutons dans la barre. On resserre, et le nom du site
    laisse la place sous 520px (le symbole reste). */

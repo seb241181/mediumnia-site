@@ -17,6 +17,7 @@ export function readChronosphereDraft() {
       theme: text('theme'),
       customTheme: text('customTheme').slice(0, 120),
       numbers: Array.isArray(draft.numbers) && draft.numbers.length === 3 ? draft.numbers.map((n) => String(n ?? '')) : null,
+      fromHome: draft.fromHome === true,
     }
   } catch { return {} }
 }
@@ -27,4 +28,16 @@ export function writeChronosphereDraft(draft) {
 
 export function clearChronosphereDraft() {
   try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* stockage indisponible */ }
+}
+
+// Étoiles choisies sur l'accueil : on ne reprend que des nombres valides et différents.
+export function homeNumbers() {
+  const kept = (readChronosphereDraft().numbers || ['', '', '']).map((value) => (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 58 ? String(Number(value)) : ''))
+  return kept.map((value, index) => (kept.indexOf(value) === index ? value : ''))
+}
+
+// Le reste du brouillon est conservé. fromHome sert à annoncer les cartes déjà
+// posées, une seule fois, à l'ouverture de la page.
+export function keepHomeNumbers(numbers) {
+  writeChronosphereDraft({ ...readChronosphereDraft(), numbers, fromHome: numbers.every(Boolean) })
 }

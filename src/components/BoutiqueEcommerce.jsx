@@ -4,6 +4,7 @@ import ProductDetail from './ProductDetail'
 import BoutiqueProductArt from './BoutiqueProductArt'
 import '../styles/boutique.css'
 import { money, useParcoursOffer } from '../lib/parcoursOffer.js'
+import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 
 // Or foncé pour les petits textes sur fond clair : l'or de marque #C9A84C
 // n'atteint que 2,3:1 de contraste, celui-ci 4,97:1 (WCAG AA).
@@ -32,6 +33,7 @@ function ProductCard({ product, onOpen, onOpenOracle, onOpenFormation }) {
   // Un vrai lien partout (clavier, nouvel onglet) ; l'Oracle et la Formation
   // s'ouvrent sans recharger la page quand l'application le permet.
   const openInApp = (event) => {
+    if (isOracle) trackMediumiaMetric('oracle_box_shop_click', 'home')
     const inApp = (isOracle && onOpenOracle) || (isFormation && onOpenFormation)
     if (!inApp || event.metaKey || event.ctrlKey || event.shiftKey) return
     event.preventDefault()

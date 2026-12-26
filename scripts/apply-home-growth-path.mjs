@@ -82,7 +82,7 @@ app = replaceRequired(
   `        <ReviewsHighlight />
 
         {/* ── Quiz des canaux : porte d'entrée gratuite ── */}
-        <QuizInvite onOpenQuiz={onOpenQuiz} onOpenOracle={onOpenOracle} />
+        <QuizInvite onOpenQuiz={onOpenQuiz} />
 `,
   'home growth sections',
 )

@@ -21,6 +21,16 @@ function previewAnalytics(days) {
   const totals = {
     home_view: round(428),
     home_door_click: round(173),
+    oracle_box_home_click: round(21),
+    oracle_box_shop_click: round(9),
+    oracle_box_draw_click: round(12),
+    oracle_page_view: round(88),
+    oracle_order_started: round(17),
+    oracle_paypal_opened: round(11),
+    oracle_paypal_cancelled: round(3),
+    oracle_payment_refused: round(1),
+    oracle_order_error: round(1),
+    oracle_box_sold: round(6),
     ecosystem_door_click: round(61),
     chronosphere_example_view: round(96),
     chronosphere_example_cta: round(41),
@@ -123,6 +133,7 @@ async function handleAnalytics(req, res, supabase, userId) {
     const key = date.toISOString().slice(0, 10)
     daily.push({ date: key, total: dailyMap.get(key) || 0 })
   }
+  totals.oracle_box_sold = await countOracleBoxesSold(supabase, start.toISOString())
 
   return res.status(200).json({ preview: false, days, totals, home_doors, rdv_sources, daily })
 }
@@ -142,6 +153,9 @@ admin = replaceRequired(
   `    case 'bookings':     return handleBookings(req, res, supabase, userId)\n    case 'analytics':    return handleAnalytics(req, res, supabase, userId)`,
   'analytics route',
 )
+
+const salesImport = "import { countOracleBoxesSold } from '../lib/oracleSalesCount.js'\n"
+if (!admin.includes(salesImport)) admin = salesImport + admin
 
 await writeFile(adminPath, admin)
 

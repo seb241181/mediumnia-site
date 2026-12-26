@@ -90,7 +90,10 @@
 .muse-home .muse-lumia h2 { letter-spacing: .02em; }
 .muse-lumia__voice { margin: 0 0 .6rem; color: #81540c; font: italic 1.3rem/1.4 Georgia, serif; }
 .muse-lumia__text p { max-width: 52ch; color: var(--muse-muted); line-height: 1.7; }
-.muse-lumia__owners { margin: 1.1rem 0 1.6rem; padding-left: 1rem; border-left: 2px solid #c9a44c; font-size: .95rem; }
+.muse-lumia__price { margin: 1rem 0 1.4rem; }
+.muse-lumia__price strong { display: block; color: #8a5608; font-size: 1.9rem; font-weight: 500; line-height: 1.2; }
+.muse-lumia__owners { margin: 1.4rem 0 0; font-size: .95rem; }
+.muse-lumia__owners a { display: inline-block; padding: .6rem 0; color: #8a5608; text-decoration: underline; text-underline-offset: 4px; }
 
 @media (max-width: 760px) {
   .muse-home .muse-wrap { width: min(100% - 2rem, 540px); }
@@ -111,7 +114,6 @@
   .muse-lumia__cards img { width: 108px; }
   .muse-lumia__text { text-align: center; }
   .muse-lumia__text p { margin-inline: auto; }
-  .muse-lumia__owners { padding-left: 0; padding-top: .9rem; border-left: 0; border-top: 1px solid rgba(201,164,76,.6); }
   .muse-lumia .muse-button { width: 100%; }
   .muse-formats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .muse-home #avis { padding-inline: 1rem; }

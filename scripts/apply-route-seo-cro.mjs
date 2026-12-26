@@ -29,8 +29,8 @@ const routeSeoHelpers = `const ROUTE_META = {
     description: 'Découvrez l’accompagnement MediumIA : 25 modules, 84 exercices guidés, assistant personnel et 12 mois d’accès pour structurer votre pratique médiumnique.',
   },
   oracle: {
-    title: 'Oracle Au-de-l’Âme : Tirage offert | MediumIA',
-    description: 'Découvrez l’Oracle Au-de-l’Âme et réalisez un tirage test offert avec interprétation personnalisée par Lumïa.',
+    title: 'Oracle Au-de-l’Âme : coffret de 45 cartes et tirage offert | MediumIA',
+    description: 'Le coffret de 45 cartes créé par Sébastien Seguin, avec l’accès à Lumïa compris : 34,69 € livraison comprise. Premier tirage offert.',
   },
   chronosphere: {
     title: 'ChronoSphère 999 : Cycles, lignes de temps & thème astral | MediumIA',

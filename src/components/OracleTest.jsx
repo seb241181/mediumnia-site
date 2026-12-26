@@ -4,6 +4,7 @@ import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 import { canvasToOracleFile, drawOracleStoryImage, oracleStoryText } from '../lib/oracleShareImage.js'
 import { storyAttributionUrl } from '../lib/mediumiaAttribution.js'
 import { userErrorMessage } from '../lib/userErrorMessage.js'
+import OracleBoxOffer from './OracleBoxOffer.jsx'
 
 export default function OracleTest() {
   const [email, setEmail]     = useState('')
@@ -154,6 +155,7 @@ export default function OracleTest() {
             ))}
           </div>
           <p className="font-georgia text-base md:text-lg text-deep italic leading-relaxed whitespace-pre-line">{result.interpretation}</p>
+          <OracleBoxOffer />
           <div className="mt-8 rounded-2xl border border-gold/25 bg-deep/[0.04] p-5 text-center">
             <p className="font-georgia text-sm text-deep">Partagez votre tirage en story</p>
             <p className="mt-1 font-georgia text-xs text-mist">Une image 1080 × 1920 est créée avec vos trois vraies cartes.</p>

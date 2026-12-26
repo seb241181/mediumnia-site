@@ -87,8 +87,8 @@ test('the home page keeps Formation, ChronoSphère and quiz without duplicate ed
   assert.match(freeExperiences, /Quel est votre canal de perception/)
   assert.match(freeExperiences, /Tirage test offert/)
   assert.match(freeExperiences, /Exercice d’intuition du jour/)
-  assert.match(freeExperiences, /onOpenOracle/)
-  assert.match(patch, /<QuizInvite onOpenQuiz=\{onOpenQuiz\} onOpenOracle=\{onOpenOracle\} \/>/)
+  assert.match(freeExperiences, /href="\/oracle#tirage-gratuit"/)
+  assert.match(patch, /<QuizInvite onOpenQuiz=\{onOpenQuiz\} \/>/)
   assert.match(read('src/components/CosmicLibraryHero.jsx'), /href="\/quiz-sensibilite"/)
 })
 

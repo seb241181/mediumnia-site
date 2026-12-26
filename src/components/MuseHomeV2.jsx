@@ -1,4 +1,6 @@
 import '../styles/muse-home-v2.css'
+import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
+import { ORACLE_TOTAL_LABEL } from '../lib/oracleOffer.js'
 
 function openWith(callback, ...args) {
   return (event) => {
@@ -42,7 +44,11 @@ export function MuseConsultationFormats() {
   )
 }
 
-export function MuseLumia() {
+export function MuseLumia({ onOpenOracle }) {
+  const openOracle = (event) => {
+    trackMediumiaMetric('oracle_box_home_click', 'home')
+    openWith(onOpenOracle)(event)
+  }
   return (
     <section id="lumia" className="muse-section muse-lumia" aria-labelledby="muse-lumia-title">
       <div className="muse-wrap muse-lumia__grid">
@@ -52,13 +58,13 @@ export function MuseLumia() {
           <img src="/images/oracle/thumbs/33.webp" alt="" loading="lazy" decoding="async" />
         </div>
         <div className="muse-lumia__text">
-          <p className="muse-kicker">Réservée aux propriétaires de l’Oracle Au-de-l’Âme</p>
-          <h2 id="muse-lumia-title">Lumïa · La Renaissance</h2>
-          <p className="muse-lumia__voice">Votre oracle retrouve sa voix.</p>
-          <p>Prolongez vos tirages, explorez vos symboles et retrouvez votre espace de guidance.</p>
-          <p className="muse-lumia__owners">Lumïa accompagne le jeu de cartes : son accès est réservé à celles et ceux qui l’ont acheté, sans supplément, avec l’adresse e-mail de leur achat.</p>
-          <a className="muse-button muse-button--gold" href="/lumia">J’ai l’Oracle : retrouver Lumïa</a>
-          <p className="mt-4 text-sm"><a className="underline" href="/oracle">Pas encore le jeu ? Découvrir l’Oracle</a></p>
+          <p className="muse-kicker">Ma création originale</p>
+          <h2 id="muse-lumia-title">Oracle Au-de-l’Âme</h2>
+          <p className="muse-lumia__voice">Il ne prédit pas. Il révèle.</p>
+          <p>45 cartes pour ouvrir votre intuition. L’accès à Lumïa, qui accompagne vos tirages, est compris.</p>
+          <p className="muse-lumia__price"><strong>{ORACLE_TOTAL_LABEL}</strong> livraison comprise, en France métropolitaine</p>
+          <a className="muse-button muse-button--gold" href="/oracle" onClick={openOracle}>Découvrir le coffret</a>
+          <p className="muse-lumia__owners">Vous avez déjà le jeu ? <a href="/lumia">Retrouver Lumïa · La Renaissance</a></p>
         </div>
       </div>
     </section>

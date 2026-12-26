@@ -48,6 +48,15 @@ const LABELS = {
   rdv_funnel_paypal_cancel: 'RDV · annulations dans PayPal',
   rdv_funnel_paypal_error: 'RDV · erreurs PayPal',
   rdv_funnel_confirmed: 'RDV payants · réservations confirmées',
+  oracle_box_home_click: 'Coffret Oracle · clics depuis l’accueil',
+  oracle_box_shop_click: 'Coffret Oracle · clics depuis la boutique',
+  oracle_box_draw_click: 'Coffret Oracle · clics après un tirage offert',
+  oracle_page_view: 'Coffret Oracle · visites de la page',
+  oracle_order_started: 'Coffret Oracle · formulaires commencés',
+  oracle_paypal_opened: 'Coffret Oracle · passages chez PayPal',
+  oracle_paypal_cancelled: 'Coffret Oracle · abandons dans PayPal',
+  oracle_payment_refused: 'Coffret Oracle · paiements refusés',
+  oracle_order_error: 'Coffret Oracle · commandes bloquées par une erreur',
   rdv_booking_completed: 'Rendez-vous réservés',
   rdv_request_sent: 'Demandes RDV envoyées',
   rdv_next_slot_chosen: 'RDV · prochains créneaux choisis en un geste',
@@ -64,6 +73,16 @@ function makePreviewData(days) {
   const totals = {
     home_view: round(428),
     home_door_click: round(173),
+    oracle_box_home_click: round(21),
+    oracle_box_shop_click: round(9),
+    oracle_box_draw_click: round(12),
+    oracle_page_view: round(88),
+    oracle_order_started: round(17),
+    oracle_paypal_opened: round(11),
+    oracle_paypal_cancelled: round(3),
+    oracle_payment_refused: round(1),
+    oracle_order_error: round(1),
+    oracle_box_sold: round(6),
     ecosystem_door_click: round(61),
     chronosphere_example_view: round(96),
     chronosphere_example_cta: round(41),
@@ -141,6 +160,40 @@ function FunnelRow({ label, value, reference, detail }) {
         <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${width}%` }} />
       </div>
     </div>
+  )
+}
+
+// Le parcours d'achat du coffret. Les ventes viennent des commandes réellement
+// payées, jamais du navigateur : un client qui ne revient pas de PayPal compte aussi.
+function OracleSalesFunnel({ totals }) {
+  const n = (event) => Number(totals[event] || 0)
+  const views = n('oracle_page_view')
+  const started = n('oracle_order_started')
+  const opened = n('oracle_paypal_opened')
+  const stops = [
+    ['abandon dans PayPal', 'abandons dans PayPal', n('oracle_paypal_cancelled')],
+    ['paiement refusé', 'paiements refusés', n('oracle_payment_refused')],
+    ['commande bloquée par une erreur', 'commandes bloquées par une erreur', n('oracle_order_error')],
+  ].filter(([, , count]) => count > 0).map(([one, many, count]) => `${count.toLocaleString('fr-FR')} ${count > 1 ? many : one}`)
+  return (
+    <section className="rounded-2xl border border-gold/20 bg-white/65 p-6">
+      <div className="mb-6">
+        <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">COFFRET ORACLE</p>
+        <h3 className="mt-1 font-georgia text-xl font-medium text-deep">De la visite à la vente</h3>
+        <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">
+          Clics vers le coffret : {n('oracle_box_home_click')} depuis l’accueil, {n('oracle_box_shop_click')} depuis la boutique, {n('oracle_box_draw_click')} après un tirage offert.
+        </p>
+      </div>
+      <div className="space-y-5">
+        <FunnelRow label="Page Oracle vue" value={views} reference={views} />
+        <FunnelRow label="Formulaire commencé" value={started} reference={views} detail={pct(started, views)} />
+        <FunnelRow label="Passage chez PayPal" value={opened} reference={views} detail={pct(opened, started)} />
+        {totals.oracle_box_sold === null
+          ? <p className="font-georgia text-sm text-mist">Ventes : lecture impossible pour le moment.</p>
+          : <FunnelRow label="Coffret vendu" value={n('oracle_box_sold')} reference={views} detail={pct(n('oracle_box_sold'), opened)} />}
+      </div>
+      {stops.length > 0 && <p className="mt-5 border-t border-gold/20 pt-4 font-georgia text-xs text-mist">À surveiller : {stops.join(' · ')}.</p>}
+    </section>
   )
 }
 

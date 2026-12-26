@@ -1,3 +1,4 @@
+import OracleArrival from './OracleArrival.jsx'
 import OraclePurchase from './OraclePurchase.jsx'
 import LegalFooter from './LegalFooter'
 import OracleTest from './OracleTest'
@@ -23,12 +24,14 @@ export default function OraclePage({ onBack, onNavigate }) {
   return (
     <div className="cosmic-page cosmic-page--oracle bg-cream min-h-screen text-deep">
 
+      <OracleArrival />
+
       {/* ── Nav ── */}
       <PublicPageNav current="decouvrir" onHome={onBack}>
         <span className="font-georgia text-deep tracking-[0.15em] text-sm font-semibold">Oracle Au-de-l’Âme</span>
         <a href="#oracle-commande"
           className="font-georgia text-xs md:text-sm tracking-wide px-4 py-2.5 md:px-5 rounded-lg bg-gold text-deep font-bold">
-          Disponibilité de l’Oracle
+          Commander l’Oracle
         </a>
       </PublicPageNav>
 

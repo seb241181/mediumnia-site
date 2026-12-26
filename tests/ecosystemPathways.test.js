@@ -65,7 +65,7 @@ test('Chronosphere only proposes next doors inside a completed result', async ()
 
 test('Oracle keeps its purchase journey first and offers the ecosystem afterwards', async () => {
   const { oracle } = await readSources()
-  const finalPurchase = oracle.lastIndexOf('Disponibilité de l’Oracle')
+  const finalPurchase = oracle.lastIndexOf('Commander l’Oracle')
   const pathways = oracle.indexOf('context="oracle"')
   assert.ok(finalPurchase >= 0)
   assert.ok(pathways > finalPurchase)

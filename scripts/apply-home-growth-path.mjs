@@ -133,7 +133,7 @@ let analytics = await readFile(analyticsPath, 'utf8')
 analytics = insertAfter(
   analytics,
   "  'formation_email_optin_completed',",
-  "\n  'quiz_view',\n  'quiz_started',\n  'quiz_completed',\n  'quiz_shared',\n  'quiz_email_optin_completed',",
+  "\n  'quiz_view',\n  'quiz_started',\n  'quiz_completed',\n  'quiz_shared',\n  'quiz_email_optin_view',\n  'quiz_email_optin_completed',",
   'quiz events',
 )
 
@@ -157,14 +157,14 @@ let dashboard = await readFile(dashboardPath, 'utf8')
 dashboard = insertAfter(
   dashboard,
   "  oracle_email_unsubscribed: 'Désinscriptions séquence 3 exercices',",
-  "\n  quiz_view: 'Vues quiz des canaux',\n  quiz_started: 'Quiz commencés',\n  quiz_completed: 'Quiz terminés',\n  quiz_shared: 'Résultats de quiz partagés',\n  quiz_email_optin_completed: 'Séquences 3 exercices demandées (quiz)',",
+  "\n  quiz_view: 'Vues quiz des canaux',\n  quiz_started: 'Quiz commencés',\n  quiz_completed: 'Quiz terminés',\n  quiz_shared: 'Résultats de quiz partagés',\n  quiz_email_optin_view: 'Invitations aux 3 exercices vues (quiz)',\n  quiz_email_optin_completed: 'Séquences 3 exercices demandées (quiz)',",
   'pilotage quiz labels',
 )
 
 dashboard = insertAfter(
   dashboard,
   '    oracle_email_unsubscribed: round(2),',
-  '\n    quiz_view: round(64),\n    quiz_started: round(51),\n    quiz_completed: round(43),\n    quiz_shared: round(9),\n    quiz_email_optin_completed: round(14),',
+  '\n    quiz_view: round(64),\n    quiz_started: round(51),\n    quiz_completed: round(43),\n    quiz_shared: round(9),\n    quiz_email_optin_view: round(33),\n    quiz_email_optin_completed: round(14),',
   'pilotage quiz preview totals',
 )
 
@@ -184,11 +184,14 @@ dashboard = insertAfter(
   const quizStarted = Number(totals.quiz_started || 0)
   const quizCompleted = Number(totals.quiz_completed || 0)
   const quizShared = Number(totals.quiz_shared || 0)
+  const quizOptinView = Number(totals.quiz_email_optin_view || 0)
   const quizOptin = Number(totals.quiz_email_optin_completed || 0)
   const socialShares = oracleShared + quizShared
   const storyAttribution = data?.story_attribution || {}
   const oracleStory = storyAttribution['story-oracle'] || { visits: 0, events: {} }
   const quizStory = storyAttribution['story-quiz'] || { visits: 0, events: {} }
+  const emailReturn = storyAttribution['story-email'] || { visits: 0, events: {} }
+  const emailPurchases = ['formation', 'chronosphere', 'question'].reduce((sum, key) => sum + Number(emailReturn.events?.[key + '_purchase_completed'] || 0), 0)
   const storyVisits = Number(oracleStory.visits || 0) + Number(quizStory.visits || 0)
   const storyFreeResults = Number(oracleStory.events?.oracle_free_draw_completed || 0) + Number(quizStory.events?.quiz_completed || 0)
   const storyPaymentStarts = Number(oracleStory.events?.question_payment_started || 0) + Number(oracleStory.events?.chronosphere_payment_opened || 0) + Number(oracleStory.events?.formation_payment_started || 0) + Number(quizStory.events?.question_payment_started || 0) + Number(quizStory.events?.chronosphere_payment_opened || 0) + Number(quizStory.events?.formation_payment_started || 0)
@@ -240,8 +243,10 @@ dashboard = replaceRequired(
           <FunnelRow label="Quiz commencé" value={quizStarted} reference={quizViews} detail={pct(quizStarted, quizViews)} />
           <FunnelRow label="Résultat obtenu" value={quizCompleted} reference={quizViews} detail={pct(quizCompleted, quizStarted)} />
           <FunnelRow label="Résultat partagé" value={quizShared} reference={quizViews} detail={pct(quizShared, quizCompleted)} />
-          <FunnelRow label="Séquence 3 exercices demandée" value={quizOptin} reference={quizViews} detail={pct(quizOptin, quizCompleted)} />
+          <FunnelRow label="Invitation aux exercices vue" value={quizOptinView} reference={quizViews} detail={pct(quizOptinView, quizCompleted)} />
+          <FunnelRow label="Séquence 3 exercices demandée" value={quizOptin} reference={quizViews} detail={quizOptinView ? pct(quizOptin, quizOptinView) : undefined} />
         </div>
+        <p className="mt-5 border-t border-gold/20 pt-4 font-georgia text-sm text-deep">Retours depuis le dernier e-mail : <strong>{Number(emailReturn.visits || 0).toLocaleString('fr-FR')}</strong> visites, <strong>{emailPurchases.toLocaleString('fr-FR')}</strong> achats.</p>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[1.2fr_.8fr]">`,
@@ -263,7 +268,7 @@ admin = replaceRequired(
 admin = replaceRequired(
   admin,
   '    conference_interest_click: round(11),\n  }\n  const home_doors = {',
-  '    conference_interest_click: round(11),\n    quiz_view: round(64),\n    quiz_started: round(51),\n    quiz_completed: round(43),\n    quiz_shared: round(9),\n    quiz_email_optin_completed: round(14),\n  }\n  const home_doors = {',
+  '    conference_interest_click: round(11),\n    quiz_view: round(64),\n    quiz_started: round(51),\n    quiz_completed: round(43),\n    quiz_shared: round(9),\n    quiz_email_optin_view: round(33),\n    quiz_email_optin_completed: round(14),\n  }\n  const home_doors = {',
   'pilotage server preview totals',
 )
 
@@ -278,7 +283,7 @@ admin = replaceRequired(
 admin = insertAfter(
   admin,
   "  const oracle_next_steps = {\n    chronosphere: round(12),\n    reseau: round(7),\n    formation: round(9),\n  }",
-  "\n  const story_attribution = {\n    'story-oracle': { visits: round(18), events: { oracle_free_draw_completed: round(11), chronosphere_payment_opened: round(3), chronosphere_purchase_completed: round(1), question_purchase_completed: round(1) } },\n    'story-quiz': { visits: round(13), events: { quiz_completed: round(8), formation_payment_started: round(2), formation_purchase_completed: round(1) } },\n  }",
+  "\n  const story_attribution = {\n    'story-oracle': { visits: round(18), events: { oracle_free_draw_completed: round(11), chronosphere_payment_opened: round(3), chronosphere_purchase_completed: round(1), question_purchase_completed: round(1) } },\n    'story-quiz': { visits: round(13), events: { quiz_completed: round(8), formation_payment_started: round(2), formation_purchase_completed: round(1) } },\n    'story-email': { visits: round(6), events: { formation_purchase_completed: round(1) } },\n  }",
   'pilotage preview story attribution',
 )
 
@@ -292,7 +297,7 @@ admin = replaceRequired(
 admin = insertAfter(
   admin,
   '  const oracle_next_steps = { chronosphere: 0, reseau: 0, formation: 0 }',
-  "\n  const story_attribution = {\n    'story-oracle': { visits: 0, events: {} },\n    'story-quiz': { visits: 0, events: {} },\n  }",
+  "\n  const story_attribution = {\n    'story-oracle': { visits: 0, events: {} },\n    'story-quiz': { visits: 0, events: {} },\n    'story-email': { visits: 0, events: {} },\n  }",
   'pilotage live story attribution',
 )
 
@@ -324,16 +329,27 @@ let lead = await readFile(leadPath, 'utf8')
 
 lead = insertAfter(
   lead,
+  "import { buildOracleEmailSequence } from './oracleEmailSequence.js'",
+  "\nimport { buildQuizLastStep, QUIZ_EMAIL_CONSENT_VERSION_V2, QUIZ_EMAIL_SEQUENCE_VERSION_V2 } from './quizLastEmail.js'",
+  'lead quiz last email import',
+)
+
+lead = insertAfter(
+  lead,
   "export const FORMATION_EMAIL_CONSENT_VERSION = 'formation-3-exercises-v1-2026-09-07'",
   `
 export const QUIZ_EMAIL_SOURCE = 'quiz_page'
 export const QUIZ_EMAIL_CONSENT_VERSION = 'quiz-3-exercises-v1-2026-10-06'
 
 // Seule l'origine « quiz » change la source ; toute autre valeur reste Formation.
-export function formationLeadConsent(origin) {
-  return origin === 'quiz'
-    ? { source: QUIZ_EMAIL_SOURCE, consentVersion: QUIZ_EMAIL_CONSENT_VERSION, context: 'depuis le quiz MediumIA' }
-    : { source: FORMATION_EMAIL_SOURCE, consentVersion: FORMATION_EMAIL_CONSENT_VERSION, context: 'depuis la page Formation MediumIA' }
+// Le nouveau dernier e-mail part seulement si la page a affiché le consentement v2 :
+// une page restée ouverte avec l'ancien texte garde l'ancienne séquence.
+export function formationLeadConsent(origin, shownConsent) {
+  if (origin !== 'quiz') return { source: FORMATION_EMAIL_SOURCE, consentVersion: FORMATION_EMAIL_CONSENT_VERSION, sequenceVersion: FORMATION_EMAIL_SEQUENCE_VERSION, context: 'depuis la page Formation MediumIA' }
+  const quiz = { source: QUIZ_EMAIL_SOURCE, context: 'depuis le quiz MediumIA' }
+  return shownConsent === QUIZ_EMAIL_CONSENT_VERSION_V2
+    ? { ...quiz, consentVersion: QUIZ_EMAIL_CONSENT_VERSION_V2, sequenceVersion: QUIZ_EMAIL_SEQUENCE_VERSION_V2, lastStep: buildQuizLastStep() }
+    : { ...quiz, consentVersion: QUIZ_EMAIL_CONSENT_VERSION, sequenceVersion: FORMATION_EMAIL_SEQUENCE_VERSION }
 }`,
   'lead quiz consent',
 )
@@ -358,9 +374,9 @@ export function buildFormationEmailSequence({ unsubscribeToken, nowMs = Date.now
     .replaceAll('après votre tirage Oracle', context)
 }
 
-export function buildFormationEmailSequence({ unsubscribeToken, nowMs = Date.now(), origin }) {
-  const { context } = formationLeadConsent(origin)
-  return buildOracleEmailSequence({ unsubscribeToken, nowMs }).map((item) => ({
+export function buildFormationEmailSequence({ unsubscribeToken, nowMs = Date.now(), origin, shownConsent }) {
+  const { context, lastStep } = formationLeadConsent(origin, shownConsent)
+  return buildOracleEmailSequence({ unsubscribeToken, nowMs, lastStep }).map((item) => ({
     ...item,
     html: formationContextCopy(item.html, context),
     text: formationContextCopy(item.text, context),
@@ -376,27 +392,29 @@ lead = replaceRequired(
     email_hash: emailHash,
     status: 'pending',
     source: FORMATION_EMAIL_SOURCE,
-    consent_version: FORMATION_EMAIL_CONSENT_VERSION,`,
+    consent_version: FORMATION_EMAIL_CONSENT_VERSION,
+    sequence_version: FORMATION_EMAIL_SEQUENCE_VERSION,`,
   `async function reserveSubscription(supabase, emailHash, tokenHash, now = new Date(), consent = formationLeadConsent()) {
   const payload = {
     email_hash: emailHash,
     status: 'pending',
     source: consent.source,
-    consent_version: consent.consentVersion,`,
+    consent_version: consent.consentVersion,
+    sequence_version: consent.sequenceVersion,`,
   'lead reservation consent',
 )
 
 lead = replaceRequired(
   lead,
   '    const reservation = await reserveSubscription(supabase, emailHash, tokenHash)',
-  '    const reservation = await reserveSubscription(supabase, emailHash, tokenHash, new Date(), formationLeadConsent(req.body?.origin))',
+  '    const reservation = await reserveSubscription(supabase, emailHash, tokenHash, new Date(), formationLeadConsent(req.body?.origin, req.body?.consentVersion))',
   'lead reservation call',
 )
 
 lead = replaceRequired(
   lead,
   '      const sequence = buildFormationEmailSequence({ unsubscribeToken })',
-  '      const sequence = buildFormationEmailSequence({ unsubscribeToken, origin: req.body?.origin })',
+  '      const sequence = buildFormationEmailSequence({ unsubscribeToken, origin: req.body?.origin, shownConsent: req.body?.consentVersion })',
   'lead sequence origin',
 )
 
@@ -409,6 +427,13 @@ legal = replaceRequired(
   'Après votre tirage Oracle gratuit ou directement depuis la page Formation, vous pouvez demander',
   'Après votre tirage Oracle gratuit, à la fin du quiz des canaux de perception ou directement depuis la page Formation, vous pouvez demander',
   'privacy quiz entry point',
+)
+
+legal = replaceRequired(
+  legal,
+  'Sur la page Oracle, cette demande reste distincte du tirage gratuit et ne conditionne jamais l’accès au résultat.\n        </p>',
+  'Sur la page Oracle, cette demande reste distincte du tirage gratuit et ne conditionne jamais l’accès au résultat.\n          Après le quiz, le dernier e-mail présente aussi ChronoSphère et l’Oracle, comme l’annonce la case à cocher.\n        </p>',
+  'privacy quiz last email',
 )
 
 await writeFile(legalPath, legal)

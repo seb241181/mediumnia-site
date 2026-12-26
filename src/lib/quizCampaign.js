@@ -1,7 +1,7 @@
 // Attribution explicite, limitée au quiz et à la session de navigation.
 export const QUIZ_CAMPAIGNS = ['instagram', 'facebook', 'tiktok', 'google']
 const KEY = 'mediumia_quiz_campaign'
-export const QUIZ_EVENTS = ['quiz_view', 'quiz_started', 'quiz_completed', 'quiz_shared', 'quiz_email_optin_completed']
+export const QUIZ_EVENTS = ['quiz_view', 'quiz_started', 'quiz_completed', 'quiz_shared', 'quiz_email_optin_view', 'quiz_email_optin_completed']
 export function readQuizCampaign(url, storage) {
   try {
     const source = new URL(url).searchParams.get('src')

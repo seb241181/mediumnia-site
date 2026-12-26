@@ -35,8 +35,8 @@ function ChronosphereFeature({ onOpen }) {
       className="bloc-clair relative overflow-hidden rounded-3xl border border-gold/40 p-6 shadow-[0_18px_45px_rgba(26,21,53,.18)] md:p-10"
     >
       <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-gold/10 blur-3xl" aria-hidden="true" />
-      <div className="relative grid gap-9 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-14">
-        <div>
+      <div className="relative grid gap-9 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-14">
+        <div className="lg:pt-24">
           <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">ChronoSphère 999</p>
           <h3 className="mt-3 font-georgia text-3xl font-medium leading-tight text-cream md:text-4xl">Où en êtes-vous dans votre cycle&nbsp;?</h3>
           <p className="mt-4 max-w-xl font-georgia text-base leading-relaxed text-cream/80"><strong>Pas un tirage aléatoire du logiciel :</strong> vous choisissez trois étoiles, donc trois cartes de mon Oracle des Lignes de Temps, composé de 58 cartes. ChronoSphère les relie à votre ciel de naissance.</p>
@@ -46,10 +46,10 @@ function ChronosphereFeature({ onOpen }) {
             </a>
             <a href="/chronosphere/exemple" className="inline-flex min-h-[44px] items-center font-georgia text-base text-cream underline decoration-gold/60 underline-offset-4">Voir un exemple de lecture</a>
           </div>
-          <p className="mt-4 font-georgia text-sm leading-relaxed text-cream/75">Choisir vos étoiles n’engage à rien. La lecture : 5 € TTC. Pack conseillé : 9,90 € TTC pour 3 tirages.</p>
+          <p className="mt-4 font-georgia text-sm leading-relaxed text-cream/75">Choisir vos étoiles n’engage à rien. La lecture : <span className="whitespace-nowrap">5 € TTC.</span> Pack conseillé : 9,90 € TTC pour 3 tirages.</p>
         </div>
 
-        <div className="chrono-accueil">
+        <div>
           <ChronosphereSphere numbers={numbers} onChange={choose} />
           {numbers.some(Boolean) && <CartesPosees numbers={numbers} />}
           {complete && (

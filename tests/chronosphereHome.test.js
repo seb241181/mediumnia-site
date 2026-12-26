@@ -54,7 +54,7 @@ test('the page announces the cards once, never during a payment or a reading', (
 test('cards stay face down on the home page and the price is said before entering', () => {
   assert.match(home, /<CartesPosees numbers=\{numbers\} \/>/)
   assert.doesNotMatch(home, /TirageCartes|CarteLigne numero/)
-  assert.match(home, /n’engage à rien\. La lecture : 5 € TTC/)
+  assert.match(home, /n’engage à rien\. La lecture : <span[^>]*>5 € TTC/)
   assert.match(read('src/components/CosmicLibraryHero.jsx'), /href="#decouvrir"/)
 })
 

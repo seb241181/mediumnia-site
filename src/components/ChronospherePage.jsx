@@ -275,7 +275,7 @@ function ChronosphereReviews() {
 
 function OracleInvite({ onOpenOracle }) {
   return (
-    <section className="mt-14 overflow-hidden rounded-3xl border border-gold/35 bg-white/75 shadow-[0_14px_36px_rgba(32,24,16,.06)]" aria-labelledby="oracle-invite-title">
+    <section className="mt-14 overflow-hidden rounded-3xl border border-gold/35 bg-white/75 shadow-[0_14px_36px_rgba(26,21,53,.06)]" aria-labelledby="oracle-invite-title">
       <div className="p-6 md:p-8">
         <div className="mx-auto max-w-xl text-center">
           <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Oracle Au-de-l’Âme · offert</p>
@@ -889,7 +889,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
 
           <ChronosphereJeu />
 
-          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold/35 bg-white/85 p-5 shadow-[0_10px_30px_rgba(32,24,16,.05)] md:p-7">
+          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold/35 bg-white/85 p-5 shadow-[0_10px_30px_rgba(26,21,53,.05)] md:p-7">
             <p className="font-georgia text-[11px] uppercase tracking-[0.15em] text-gold">Ce que vous recevez</p>
             <h2 className="mt-2 font-georgia text-xl font-medium leading-snug text-deep md:text-2xl">
               Une lecture complète, avec des pistes concrètes
@@ -1174,7 +1174,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     onClick={() => setSelectedProduct('single')}
                     disabled={!paypalConfig || loading}
                     className={`rounded-2xl border-2 p-5 text-left transition-colors disabled:opacity-50 ${
-                      selectedProduct === 'single' ? 'border-deep bg-deep text-cream' : 'border-gold/30 bg-white/75 text-deep hover:border-gold/70'
+                      selectedProduct === 'single' ? 'border-deep ring-2 ring-deep/15 bloc-clair' : 'border-gold/30 bg-white/75 text-deep hover:border-gold/70'
                     }`}
                   >
                     <span className="block font-georgia text-lg font-medium">Tirage unique</span>
@@ -1189,7 +1189,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                     onClick={() => setSelectedProduct('pack3')}
                     disabled={!paypalConfig || loading}
                     className={`relative rounded-2xl border-2 p-5 text-left transition-colors disabled:opacity-50 ${
-                      selectedProduct === 'pack3' ? 'border-deep bg-deep text-cream' : 'border-gold/30 bg-white/75 text-deep hover:border-gold/70'
+                      selectedProduct === 'pack3' ? 'border-deep ring-2 ring-deep/15 bloc-clair' : 'border-gold/30 bg-white/75 text-deep hover:border-gold/70'
                     }`}
                   >
                     <span className="absolute right-3 top-3 rounded-full bg-gold px-2.5 py-1 font-georgia text-[9px] uppercase tracking-[0.1em] text-deep">Le plus avantageux</span>
@@ -1609,7 +1609,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               )}
 
               {/* Act */}
-              <article className="rounded-2xl bg-deep p-6 text-cream">
+              <article className="rounded-2xl bloc-clair p-6">
                 <p className="mb-2 font-georgia text-xs uppercase tracking-[0.16em] text-gold">
                   Acte de réalignement
                 </p>

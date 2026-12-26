@@ -132,8 +132,8 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
   return (
     <section className="mt-8 rounded-2xl border border-gold/30 bg-white/80 p-4" aria-labelledby="balance-watch-title">
       <h3 id="balance-watch-title" className="font-georgia text-lg text-deep">Soldes visio à surveiller</h3>
-      <p className="mt-1 text-xs text-[#534331]">Visios des 10 prochains jours avec un solde dû, ou anciennes annulations à régulariser. Les rendez-vous restent maintenus ; seuls les rappels de règlement sont automatiques.</p>
-      <p className="mt-2 text-xs text-[#534331]">Aucune annulation automatique. Si nécessaire, annulez manuellement depuis l’agenda après vérification du règlement.</p>
+      <p className="mt-1 text-xs text-[#4A3F6B]">Visios des 10 prochains jours avec un solde dû, ou anciennes annulations à régulariser. Les rendez-vous restent maintenus ; seuls les rappels de règlement sont automatiques.</p>
+      <p className="mt-2 text-xs text-[#4A3F6B]">Aucune annulation automatique. Si nécessaire, annulez manuellement depuis l’agenda après vérification du règlement.</p>
       {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-2 text-sm text-rose-900">{error}</p>}
       {notice && <p role="status" className="mt-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">{notice}</p>}
       {link && <div role="status" className="mt-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">
@@ -154,7 +154,7 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
           </li>)}
         </ul>
       </div>}
-      {items.length === 0 ? <p className="mt-3 text-sm text-[#534331]">Aucune visio à surveiller.</p> : <ul className="mt-3 space-y-3">
+      {items.length === 0 ? <p className="mt-3 text-sm text-[#4A3F6B]">Aucune visio à surveiller.</p> : <ul className="mt-3 space-y-3">
         {items.map(item => {
           const cancelled = item.status === 'cancelled'
           const [label, tone] = cancelled ? ['Annulé pour solde le ' + dayTime(item.auto_cancelled_at), 'bad'] : confirmedState(item)
@@ -164,7 +164,7 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
               <p><strong>{item.customer_name}</strong> · {item.service_title} · {dayTime(item.starts_at)}</p>
               <Badge tone={tone}>{label}</Badge>
             </div>
-            <p className="mt-1 text-xs text-[#534331]">
+            <p className="mt-1 text-xs text-[#4A3F6B]">
               Réglé {money(item.paid_cents)} · solde dû <strong>{money(item.due_cents)}</strong>
               {' · '}rappel client {item.balance_reminder_sent_at ? 'envoyé' : 'non envoyé'}
               {item.balance_link_valid ? ` · lien valable jusqu’au ${dayTime(item.balance_link_expires_at)}` : ''}
@@ -185,8 +185,8 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
                {data.restore_enabled && item.restored_at && item.due_cents > 0 && !restorePending && <button type="button" disabled={!!busy} className="min-h-11 rounded-full border border-gold/40 px-4 text-xs font-semibold disabled:opacity-50" onClick={async () => { const body = await post({ op: 'rotate', booking_id: item.booking_id, send_email: false }, 'rotate'); if (body) setLink(body) }}>Nouveau lien de solde</button>}
             </div>}
             {cancelled && <div className="mt-2">
-              {item.restore_blocker ? <p className="text-xs text-[#534331]">Rétablissement impossible : {RESTORE_BLOCKERS[item.restore_blocker] || item.restore_blocker}.</p>
-                : !data.restore_enabled ? <p className="text-xs text-[#534331]">Rétablissement possible, fonction pas encore activée.</p>
+              {item.restore_blocker ? <p className="text-xs text-[#4A3F6B]">Rétablissement impossible : {RESTORE_BLOCKERS[item.restore_blocker] || item.restore_blocker}.</p>
+                : !data.restore_enabled ? <p className="text-xs text-[#4A3F6B]">Rétablissement possible, fonction pas encore activée.</p>
                   : restoreFor !== item.booking_id ? <button type="button" className="min-h-11 rounded-full bg-deep px-4 text-xs font-semibold text-gold" onClick={() => { setRestoreFor(item.booking_id); setForm({ hours: 1, confirm: false, email: false, key: newKey() }) }}>Rétablir et générer le lien du solde ({money(item.due_cents)})</button>
                     : <form className="mt-2 space-y-2 rounded-lg bg-white p-3" onSubmit={async (event) => { event.preventDefault(); const body = await post({ op: 'restore', booking_id: item.booking_id, idempotency_key: form.key, hours_before: form.hours, confirm_no_external_payment: form.confirm, send_email: form.email }, 'restore'); if (body?.payment_url) setLink(body); if (body?.payment_url || body?.pending) setRestoreFor(null) }}>
                       <label className="block text-xs font-semibold">Lien valable jusqu’à
@@ -194,7 +194,7 @@ export default function RdvBalanceWatch({ practitionerId, session }) {
                       </label>
                       <label className="flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5 h-4 w-4" checked={form.confirm} onChange={e => setForm(f => ({ ...f, confirm: e.target.checked }))} /><span>Je confirme qu’aucun paiement du solde n’a été reçu hors MediumIA (facture PayPal, virement, espèces).</span></label>
                       <label className="flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5 h-4 w-4" checked={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.checked }))} /><span>Envoyer le lien au client par e-mail (sinon, je le transmets moi-même).</span></label>
-                      <p className="text-xs text-[#534331]">Le créneau est revérifié dans MediumIA et Google Agenda. Les arrhes restent sur ce rendez-vous ; seul le solde exact est demandé.</p>
+                      <p className="text-xs text-[#4A3F6B]">Le créneau est revérifié dans MediumIA et Google Agenda. Les arrhes restent sur ce rendez-vous ; seul le solde exact est demandé.</p>
                       <div className="flex gap-2"><button type="submit" disabled={!form.confirm || !!busy || !form.key} className="min-h-11 rounded-full bg-deep px-4 text-xs font-semibold text-gold disabled:opacity-50">Rétablir le rendez-vous</button><button type="button" className="min-h-11 px-3 text-xs underline" onClick={() => setRestoreFor(null)}>Annuler</button></div>
                     </form>}
             </div>}

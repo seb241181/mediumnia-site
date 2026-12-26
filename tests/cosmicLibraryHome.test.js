@@ -107,7 +107,7 @@ test('logo treatment has no rectangular panel and the navigation uses the cosmic
   assert.match(designSystem, /--cosmic-shadow-float:/)
 })
 
-test('homepage distinguishes paid offers in dark brown from free experiences', async () => {
+test('homepage distinguishes paid offers on light blue blocks from free experiences', async () => {
   const [discover, consultations, boutique, growth] = await Promise.all([
     readFile(new URL('../src/components/DiscoverSection.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/ConsultationSection.jsx', import.meta.url), 'utf8'),
@@ -118,18 +118,18 @@ test('homepage distinguishes paid offers in dark brown from free experiences', a
   const chronosphere = discover.slice(discover.indexOf('function ChronosphereFeature('))
   const freeSection = discover.slice(discover.indexOf('export default function DiscoverSection('))
   assert.match(chronosphere, /Où en êtes-vous dans votre cycle/)
-  assert.match(chronosphere, /on-dark relative overflow-hidden/)
-  assert.match(chronosphere, /linear-gradient\(135deg, #201810 0%, #463524 100%\)/)
+  assert.match(chronosphere, /bloc-clair relative overflow-hidden/)
+  assert.doesNotMatch(chronosphere, /on-dark|#1A1535/)
   assert.doesNotMatch(freeSection, /DiscoverCard|Tirage test offert|Défi Intuition/)
   assert.match(growth, /Tirage test offert/)
   assert.match(growth, /Exercice d’intuition du jour/)
   assert.match(growth, /href="\/oracle"/)
   assert.match(growth, /href="\/defi-intuition"/)
-  assert.match(consultations, /on-dark grid overflow-hidden/)
+  assert.match(consultations, /bloc-clair grid overflow-hidden/)
   assert.match(consultations, /bg-gold px-6 py-3/)
   assert.match(boutique, /isForSale = product\.availability === 'available'/)
-  assert.match(boutique, /isForSale \? 'on-dark' : 'bg-white'/)
-  assert.match(boutique, /on-dark mb-6 grid overflow-hidden/)
+  assert.match(boutique, /isForSale \? 'bloc-clair' : 'bg-white'/)
+  assert.match(boutique, /bloc-clair mb-6 grid overflow-hidden/)
   assert.match(growth, /const paid = step\.label === 'Commencer' \|\| step\.label === 'Se former'/)
   assert.doesNotMatch(growth, /export function ArcheSection|<section id="arche"/)
 })

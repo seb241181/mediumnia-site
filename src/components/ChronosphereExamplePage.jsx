@@ -51,7 +51,7 @@ const NAISSANCE_FICTIVE = { birthDate: '1984-05-12', birthTime: '07:20' }
 
 function Section({ eyebrow, title, children, dark = false }) {
   return (
-    <article className={`rounded-3xl border p-6 md:p-8 ${dark ? 'border-deep bg-deep text-cream' : 'border-gold/25 bg-white/75 text-deep'}`}>
+    <article className={`rounded-3xl border p-6 md:p-8 ${dark ? 'border-gold/30 bloc-clair' : 'border-gold/25 bg-white/75 text-deep'}`}>
       <p className={`font-georgia text-[10px] uppercase tracking-[0.18em] ${dark ? 'text-gold' : 'text-gold'}`}>{eyebrow}</p>
       <h2 className={`mt-2 font-georgia text-2xl font-medium leading-tight md:text-3xl ${dark ? 'text-cream' : 'text-deep'}`}>{title}</h2>
       <div className={`mt-4 font-georgia text-[15px] leading-[1.85] md:text-base ${dark ? 'text-cream/80' : 'text-deep/80'}`}>

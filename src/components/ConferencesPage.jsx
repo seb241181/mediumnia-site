@@ -25,9 +25,9 @@ function BetweenConferences({ onBack, onNavigate }) {
       <PublicPageNav current="conferences" onHome={onBack} />
       <main>
         <section
-          className="relative isolate overflow-hidden px-6 py-20 text-cream md:py-28"
+          className="voile-clair relative isolate overflow-hidden px-6 py-20 md:py-28"
           style={{
-            backgroundImage: "linear-gradient(90deg, rgba(21,16,11,.92), rgba(31,24,16,.76) 50%, rgba(21,16,11,.9)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+            backgroundImage: "linear-gradient(90deg, rgba(255,253,247,.94), rgba(243,247,253,.8) 50%, rgba(255,253,247,.92)), url('/images/home/mediumia-cosmic-library-hero.webp')",
             backgroundSize: 'cover',
             backgroundPosition: 'center 42%',
           }}
@@ -37,7 +37,7 @@ function BetweenConferences({ onBack, onNavigate }) {
             <h1 className="mx-auto mt-5 font-georgia text-4xl font-medium leading-[1.1] md:text-6xl">La prochaine date est à venir</h1>
             <p className="mx-auto mt-6 max-w-2xl font-georgia text-base leading-relaxed text-cream/80 md:text-lg">La première conférence MediumIA a eu lieu le 22 octobre 2026. Merci à vous qui étiez là.</p>
             <p className="mx-auto mt-3 max-w-2xl font-georgia text-base leading-relaxed text-cream/80 md:text-lg">La prochaine rencontre sera annoncée sur cette page et dans les Infos MediumIA.</p>
-            <a href="/infos" className="mt-8 inline-flex rounded-full border border-[#d9ac56]/60 bg-[#211a11]/75 px-8 py-4 font-georgia text-sm font-bold text-cream">Lire les Infos MediumIA</a>
+            <a href="/infos" className="mt-8 inline-flex rounded-full border border-[#d9ac56]/60 bg-[#101938] px-8 py-4 font-georgia text-sm font-bold text-cream">Lire les Infos MediumIA</a>
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-6 py-16 md:py-20">
@@ -62,7 +62,7 @@ function Step({ number, title, children }) {
 }
 
 function FeatureCard({ eyebrow, title, children }) {
-  return <article className="rounded-3xl border border-gold/20 bg-white/70 p-6 shadow-[0_10px_28px_rgba(32,24,16,.04)] md:p-7"><p className="font-georgia text-[10px] uppercase tracking-[0.18em] text-gold">{eyebrow}</p><h3 className="mt-3 font-georgia text-xl font-medium leading-tight text-deep">{title}</h3><p className="mt-3 font-georgia text-sm leading-relaxed text-mist">{children}</p></article>
+  return <article className="rounded-3xl border border-gold/20 bg-white/70 p-6 shadow-[0_10px_28px_rgba(26,21,53,.04)] md:p-7"><p className="font-georgia text-[10px] uppercase tracking-[0.18em] text-gold">{eyebrow}</p><h3 className="mt-3 font-georgia text-xl font-medium leading-tight text-deep">{title}</h3><p className="mt-3 font-georgia text-sm leading-relaxed text-mist">{children}</p></article>
 }
 
 function durationLabel(event) {
@@ -134,9 +134,9 @@ export default function ConferencesPage({ onBack, onNavigate }) {
 
       <main>
         <section
-          className="relative isolate overflow-hidden px-6 py-24 text-cream md:py-32"
+          className="voile-clair relative isolate overflow-hidden px-6 py-24 md:py-32"
           style={{
-            backgroundImage: "linear-gradient(90deg, rgba(21,16,11,.92), rgba(31,24,16,.76) 50%, rgba(21,16,11,.9)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+            backgroundImage: "linear-gradient(90deg, rgba(255,253,247,.94), rgba(243,247,253,.8) 50%, rgba(255,253,247,.92)), url('/images/home/mediumia-cosmic-library-hero.webp')",
             backgroundSize: 'cover',
             backgroundPosition: 'center 42%',
           }}
@@ -156,7 +156,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
               <a
                 href="#experience"
                 onClick={() => trackMediumiaMetric('conference_interest_click', 'conferences:experience')}
-                className="rounded-full border border-[#d9ac56]/60 bg-[#211a11]/75 px-8 py-4 font-georgia text-sm font-bold text-cream shadow-[0_12px_30px_rgba(0,0,0,.22)] backdrop-blur-md"
+                className="rounded-full border border-[#d9ac56]/60 bg-[#101938] px-8 py-4 font-georgia text-sm font-bold text-cream shadow-[0_12px_30px_rgba(0,0,0,.22)] backdrop-blur-md"
               >
                 Voir l’expérience
               </a>
@@ -165,7 +165,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
         </section>
 
         <section id="inscription" className="mx-auto max-w-6xl px-6 py-16 md:py-20">
-          <div className="overflow-hidden rounded-[2rem] border border-gold/35 bg-[#fffefa]/90 shadow-[0_24px_70px_rgba(33,26,17,.13)] backdrop-blur-xl">
+          <div className="overflow-hidden rounded-[2rem] border border-gold/35 bg-[#fffefa]/90 shadow-[0_24px_70px_rgba(16,25,56,.13)] backdrop-blur-xl">
             <div className="grid md:grid-cols-[1.45fr_.75fr]">
               <div className="p-7 md:p-10">
                 <span className="inline-flex rounded-full border border-gold/30 bg-gold/10 px-3 py-1 font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">Première conférence publique MediumIA</span>
@@ -183,7 +183,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
               <div
                 className="relative flex flex-col justify-center overflow-hidden p-7 text-cream md:p-8"
                 style={{
-                  backgroundImage: "linear-gradient(145deg, rgba(33,26,17,.94), rgba(56,43,29,.88)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+                  backgroundImage: "linear-gradient(145deg, rgba(16,25,56,.94), rgba(28,43,85,.88)), url('/images/home/mediumia-cosmic-library-hero.webp')",
                   backgroundSize: 'cover',
                   backgroundPosition: '70% center',
                 }}
@@ -230,9 +230,9 @@ export default function ConferencesPage({ onBack, onNavigate }) {
 
         <section className="mx-auto max-w-6xl px-6 py-16 md:py-20">
           <div
-            className="relative overflow-hidden rounded-[2rem] border border-gold/40 px-7 py-10 text-cream shadow-[0_24px_70px_rgba(33,26,17,.16)] md:px-10 md:py-12"
+            className="relative overflow-hidden rounded-[2rem] border border-gold/40 px-7 py-10 text-cream shadow-[0_24px_70px_rgba(16,25,56,.16)] md:px-10 md:py-12"
             style={{
-              backgroundImage: "linear-gradient(115deg, rgba(20,15,10,.94), rgba(52,40,27,.84)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+              backgroundImage: "linear-gradient(115deg, rgba(8,14,38,.94), rgba(27,40,79,.84)), url('/images/home/mediumia-cosmic-library-hero.webp')",
               backgroundSize: 'cover',
               backgroundPosition: 'center 46%',
             }}
@@ -270,9 +270,9 @@ export default function ConferencesPage({ onBack, onNavigate }) {
         </section>
 
         <section
-          className="relative isolate overflow-hidden px-6 py-20 text-cream md:py-28"
+          className="voile-clair relative isolate overflow-hidden px-6 py-20 md:py-28"
           style={{
-            backgroundImage: "linear-gradient(100deg, rgba(20,15,10,.95), rgba(39,30,20,.8)), url('/images/home/mediumia-cosmic-library-hero.webp')",
+            backgroundImage: "linear-gradient(100deg, rgba(255,253,247,.94), rgba(243,247,253,.8) 50%, rgba(255,253,247,.92)), url('/images/home/mediumia-cosmic-library-hero.webp')",
             backgroundSize: 'cover',
             backgroundPosition: 'center 60%',
           }}
@@ -287,7 +287,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
               <p className="mt-4 font-georgia leading-relaxed text-cream/70">Pendant la conférence, un espace MediumIA recueillera les questions du public. Le système pourra regrouper les sujets proches afin de faire émerger les thèmes les plus demandés.</p>
             </div>
 
-            <div className="relative overflow-hidden rounded-[2rem] border border-gold/35 bg-[#211a11]/55 p-6 shadow-[0_24px_70px_rgba(0,0,0,.24)] backdrop-blur-xl md:p-8">
+            <div className="relative overflow-hidden rounded-[2rem] border border-gold/35 bg-white/80 p-6 shadow-[0_24px_70px_rgba(0,0,0,.24)] backdrop-blur-xl md:p-8">
               <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gold/15 blur-3xl" />
               <div className="relative">
                 <p className="font-georgia text-xs uppercase tracking-[0.18em] text-gold">Cockpit conférence</p>
@@ -316,7 +316,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
 
         {Date.now() <= PASS_REQUEST_DEADLINE && (
         <section className="mx-auto max-w-6xl px-6 py-16 md:py-20">
-          <div className="rounded-[2rem] border border-gold/30 bg-[#fffefa]/90 px-7 py-10 text-center shadow-[0_20px_60px_rgba(33,26,17,.1)] backdrop-blur-xl"><p className="font-georgia text-[10px] uppercase tracking-[0.2em] text-gold">APRÈS LA CONFÉRENCE DU 22 OCTOBRE</p><h2 className="mt-3 font-georgia text-3xl font-medium">Vous étiez inscrit(e) ? Demandez votre Pass participant.</h2><p className="mx-auto mt-4 max-w-2xl font-georgia text-sm leading-relaxed text-mist">Jusqu’au 21 novembre 2026, les personnes inscrites à la conférence peuvent demander leur Pass personnel : la formation MediumIA complète à <strong className="text-deep">499 €</strong> au lieu de 597 €, soit 98 € d’économie. Chaque Pass est lié à l’e-mail d’inscription, utilisable une seule fois et valable 30 jours ; ce tarif n’est pas cumulable avec la Découverte à 29 € ni avec le parcours au mois. Paiement en plusieurs fois possible avec PayPal, sous réserve d’éligibilité et selon les conditions proposées lors du règlement.</p><a href="/pass/mediumia/premiere-conference-mediumia" className="mt-6 inline-flex rounded-xl bg-deep px-6 py-3 font-georgia text-sm font-bold text-gold">Demander mon Pass participant →</a></div>
+          <div className="rounded-[2rem] border border-gold/30 bg-[#fffefa]/90 px-7 py-10 text-center shadow-[0_20px_60px_rgba(16,25,56,.1)] backdrop-blur-xl"><p className="font-georgia text-[10px] uppercase tracking-[0.2em] text-gold">APRÈS LA CONFÉRENCE DU 22 OCTOBRE</p><h2 className="mt-3 font-georgia text-3xl font-medium">Vous étiez inscrit(e) ? Demandez votre Pass participant.</h2><p className="mx-auto mt-4 max-w-2xl font-georgia text-sm leading-relaxed text-mist">Jusqu’au 21 novembre 2026, les personnes inscrites à la conférence peuvent demander leur Pass personnel : la formation MediumIA complète à <strong className="text-deep">499 €</strong> au lieu de 597 €, soit 98 € d’économie. Chaque Pass est lié à l’e-mail d’inscription, utilisable une seule fois et valable 30 jours ; ce tarif n’est pas cumulable avec la Découverte à 29 € ni avec le parcours au mois. Paiement en plusieurs fois possible avec PayPal, sous réserve d’éligibilité et selon les conditions proposées lors du règlement.</p><a href="/pass/mediumia/premiere-conference-mediumia" className="mt-6 inline-flex rounded-xl bg-deep px-6 py-3 font-georgia text-sm font-bold text-gold">Demander mon Pass participant →</a></div>
         </section>
         )}
       </main>

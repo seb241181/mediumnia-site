@@ -272,7 +272,7 @@ export function SignIn({ sendEmailCode, verifyEmailCode, signIn, requestPassword
         <div className="mt-5 flex gap-2" role="tablist" aria-label="Moyen de connexion">
           {[['password', 'Mot de passe'], ['code', 'Code par e-mail']].map(([id, text]) => (
             <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { if (id === 'code') setCodePurpose(lumia?'create':'signin'); switchMode(id) }}
-              className={`flex-1 rounded-xl px-3 py-2.5 font-georgia text-sm font-bold transition-colors ${mode === id ? (lumia?'bg-[#56422C] text-white':'bg-deep text-gold') : 'border border-gold/35 bg-white/60 text-deep hover:bg-gold/10'}`}>
+              className={`flex-1 rounded-xl px-3 py-2.5 font-georgia text-sm font-bold transition-colors ${mode === id ? (lumia?'bg-[#17438B] text-white':'bg-deep text-gold') : 'border border-gold/35 bg-white/60 text-deep hover:bg-gold/10'}`}>
               {text}
             </button>
           ))}

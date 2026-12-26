@@ -197,7 +197,7 @@ export default function QuizSensibilitePage({onBack,onNavigate,onOpenFormation})
  {!complete&&<p className="mt-2 text-xs text-mist">Répondez à chaque affirmation et au premier signal pour poursuivre. « Je ne sais pas » est une réponse valable.</p>}
  </section>}
  {r&&<section className="mt-6">
- <div className="rounded-3xl bg-deep p-6 text-cream md:p-8"><p className="text-xs uppercase tracking-[0.2em] text-gold">Votre paysage perceptif</p><h2 tabIndex={-1} ref={heading} className="mt-3 text-3xl font-medium focus:outline-none">{TITLES[r.kind]}</h2>
+ <div className="rounded-3xl bloc-clair p-6 md:p-8"><p className="text-xs uppercase tracking-[0.2em] text-gold">Votre paysage perceptif</p><h2 tabIndex={-1} ref={heading} className="mt-3 text-3xl font-medium focus:outline-none">{TITLES[r.kind]}</h2>
  {r.tendencies.length>0&&<p className="mt-2 text-lg text-gold">{r.tendencies.map(c=>LABELS[c]).join(' · ')}</p>}
  <p className="mt-4 leading-relaxed">{DESCRIPTIONS[r.kind]}</p><p className="mt-3 text-sm text-cream/80">Ces noms sont des repères de la tradition médiumnique, pas des diagnostics. Les seuils de classement sont provisoires.</p></div>
  <h3 className="mt-7 text-xl font-medium">Fréquence de vos expériences</h3>

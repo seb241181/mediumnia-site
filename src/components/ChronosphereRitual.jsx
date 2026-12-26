@@ -34,7 +34,7 @@ export default function ChronosphereRitual({ numbers, birthDate, birthTime }) {
   const progress = Math.round(96 * (1 - Math.exp(-seconds / 22)))
 
   return (
-    <section ref={panelRef} className="mt-6 rounded-3xl border-2 border-gold/45 bg-white/85 p-6 text-center shadow-[0_18px_50px_rgba(32,24,16,.10)] md:p-10">
+    <section ref={panelRef} className="mt-6 rounded-3xl border-2 border-gold/45 bg-white/85 p-6 text-center shadow-[0_18px_50px_rgba(26,21,53,.10)] md:p-10">
       <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">Votre ChronoSphère s’ouvre</p>
       {montrerCiel ? (
         <div aria-hidden="true" className="min-h-[23.5rem]">

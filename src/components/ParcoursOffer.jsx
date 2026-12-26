@@ -12,7 +12,7 @@ export default function ParcoursOffer() {
 
   return (
     <div className="max-w-2xl mx-auto mt-10">
-      <div className="rounded-2xl border-2 border-gold/35 bg-white/75 p-7 md:p-8 text-left shadow-[0_16px_46px_rgba(32,24,16,0.07)]">
+      <div className="rounded-2xl border-2 border-gold/35 bg-white/75 p-7 md:p-8 text-left shadow-[0_16px_46px_rgba(26,21,53,0.07)]">
         <div className="text-center mb-6">
           <p className="font-georgia text-[11px] text-gold tracking-[0.2em] uppercase mb-2">Le plus souple</p>
           <h3 className="font-georgia text-deep"><span className="text-4xl md:text-5xl font-medium">{money(offer.stepCents)}</span> <span className="text-xl text-mist">/ mois</span></h3>

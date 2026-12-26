@@ -16,7 +16,7 @@ function openWith(onOpen, metric) {
 export function QuizInvite({ onOpenQuiz, onOpenOracle }) {
   return (
     <section id="quiz" className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-16" aria-labelledby="quiz-invite-title">
-      <article className="rounded-3xl border-2 border-gold/60 bg-white p-7 shadow-[0_16px_44px_rgba(32,24,16,.08)] md:p-10 lg:p-12">
+      <article className="rounded-3xl border-2 border-gold/60 bg-white p-7 shadow-[0_16px_44px_rgba(26,21,53,.08)] md:p-10 lg:p-12">
         <div className="grid gap-9 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
           <div className="flex flex-col items-start justify-center">
             <p className="font-georgia text-5xl font-medium leading-none md:text-6xl" style={{ color: '#8a5608' }}>Gratuit</p>
@@ -119,8 +119,7 @@ export function PathLadder({ onOpenQuiz, onOpenFormation, onOpenReseauForm }) {
           return (
           <li
             key={step.label}
-            className={`flex flex-col rounded-3xl border border-gold/30 p-6 shadow-[0_10px_28px_rgba(32,24,16,.09)] ${paid ? 'on-dark' : 'bg-white/80'}`}
-            style={paid ? { background: 'linear-gradient(145deg,#201810,#463524)' } : undefined}
+            className={`flex flex-col rounded-3xl border border-gold/30 p-6 shadow-[0_10px_28px_rgba(26,21,53,.09)] ${paid ? 'bloc-clair' : 'bg-white/80'}`}
           >
             <div className="flex items-baseline justify-between gap-2">
               <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">{index + 1} · {step.label}</p>

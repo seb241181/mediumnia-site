@@ -48,16 +48,15 @@ function FeaturedAccompagnement({ onOpen }) {
   ]
   return (
     <article
-      className="on-dark cosmic-card-lift rounded-3xl border border-gold/25 p-8 md:p-12 shadow-lg flex flex-col md:flex-row md:items-center gap-8 md:gap-12"
-      style={{ background: 'linear-gradient(135deg, #201810 0%, #2A2016 100%)' }}
+      className="bloc-clair cosmic-card-lift rounded-3xl border border-gold/25 p-8 md:p-12 shadow-lg flex flex-col md:flex-row md:items-center gap-8 md:gap-12"
     >
       <div className="flex-1 min-w-0">
         <p className="font-georgia text-gold tracking-[0.28em] text-[11px] uppercase mb-2">Apprendre à son rythme</p>
-        <p className="font-georgia text-gold/85 tracking-[0.14em] text-sm mb-6">Accompagnement à la médiumnité consciente</p>
+        <p className="font-georgia text-gold tracking-[0.14em] text-sm mb-6">Accompagnement à la médiumnité consciente</p>
         <h2 className="font-georgia text-cream text-3xl md:text-5xl font-medium leading-tight mb-5">
           Formation MediumIA
         </h2>
-        <p className="font-georgia text-cream/80 text-base md:text-lg leading-relaxed mb-8 max-w-xl">
+        <p className="font-georgia text-cream/65 text-base md:text-lg leading-relaxed mb-8 max-w-xl">
           J’ai construit cette formation à partir de ma pratique et de mon expérience.
           En 25 modules et 4 niveaux, je vous transmets mon approche pour découvrir, expérimenter et développer votre discernement.
         </p>
@@ -79,12 +78,11 @@ function FeaturedAccompagnement({ onOpen }) {
           {features.map(f => (
             <div
               key={f.label}
-              className="rounded-2xl border border-gold/20 p-4"
-              style={{ background: 'rgba(255,255,255,0.07)' }}
+              className="rounded-2xl border border-gold/20 bg-white/80 p-4"
             >
               <span className="text-gold text-xl block mb-2">{f.icon}</span>
               <p className="font-georgia text-xs text-cream font-medium leading-snug mb-1">{f.label}</p>
-              <p className="font-georgia text-xs leading-snug text-cream/75">{f.sub}</p>
+              <p className="font-georgia text-xs leading-snug text-deep/75">{f.sub}</p>
             </div>
           ))}
         </div>

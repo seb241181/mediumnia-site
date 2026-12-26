@@ -63,7 +63,7 @@ export default function OraclePage({ onBack, onNavigate }) {
           <ul className="mx-auto flex max-w-5xl snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4 md:grid md:grid-cols-6 md:overflow-visible" tabIndex={0} aria-label="Six cartes de l’Oracle">
             {CARDS.map((card) => (
               <li key={card.id} className="w-40 shrink-0 snap-center md:w-auto">
-                <img src={`/images/oracle/thumbs/${card.id}.webp`} alt={card.name} width="240" height="386" loading="lazy" decoding="async" className="w-full rounded-xl bg-white shadow-[0_10px_26px_rgba(32,24,16,.14)]" />
+                <img src={`/images/oracle/thumbs/${card.id}.webp`} alt={card.name} width="240" height="386" loading="lazy" decoding="async" className="w-full rounded-xl bg-white shadow-[0_10px_26px_rgba(26,21,53,.14)]" />
               </li>
             ))}
           </ul>

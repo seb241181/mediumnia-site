@@ -210,7 +210,7 @@ dashboard = replaceRequired(
       <section className="grid gap-5 lg:grid-cols-[1.2fr_.8fr]">`,
   `      </section>
 
-      <section className="rounded-2xl border border-gold/25 bg-deep p-6 text-cream">
+      <section className="rounded-2xl border border-gold/25 bloc-clair p-6">
         <div className="mb-5">
           <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">PARTAGES SOCIAUX</p>
           <h3 className="mt-1 font-georgia text-xl font-medium">Est-ce que MediumIA circule ?</h3>

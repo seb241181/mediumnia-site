@@ -12,8 +12,7 @@ function openWith(onOpen) {
 function ChronosphereFeature({ onOpen }) {
   return (
     <article
-      className="on-dark relative overflow-hidden rounded-3xl border border-gold/40 p-7 shadow-[0_18px_45px_rgba(32,24,16,.18)] md:p-10"
-      style={{ background: 'linear-gradient(135deg, #201810 0%, #463524 100%)' }}
+      className="bloc-clair relative overflow-hidden rounded-3xl border border-gold/40 p-7 shadow-[0_18px_45px_rgba(26,21,53,.18)] md:p-10"
     >
       <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-gold/10 blur-3xl" aria-hidden="true" />
       <div className="relative">

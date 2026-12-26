@@ -365,7 +365,7 @@ export default function FormationPage({ onBack, onNavigate }) {
                 ))}
               </ul>
             </div>
-            <aside className="rounded-2xl border-2 border-gold/55 bg-white/90 p-6 md:p-8 shadow-[0_18px_50px_rgba(32,24,16,0.08)]" aria-label="Tarifs de la Formation MediumIA">
+            <aside className="rounded-2xl border-2 border-gold/55 bg-white/90 p-6 md:p-8 shadow-[0_18px_50px_rgba(26,21,53,0.08)]" aria-label="Tarifs de la Formation MediumIA">
               {offer ? (
                 <>
                   <p className="font-georgia text-xs uppercase tracking-[0.18em] text-gold mb-3">Commencer sans s’engager</p>
@@ -401,7 +401,7 @@ export default function FormationPage({ onBack, onNavigate }) {
 
             <ParcoursOffer />
 
-            <div className="max-w-2xl mx-auto mt-5 rounded-2xl border-2 border-gold/45 bg-white/85 p-6 md:p-8 text-left shadow-[0_16px_46px_rgba(32,24,16,0.07)]">
+            <div className="max-w-2xl mx-auto mt-5 rounded-2xl border-2 border-gold/45 bg-white/85 p-6 md:p-8 text-left shadow-[0_16px_46px_rgba(26,21,53,0.07)]">
               <div className="text-center mb-6">
                 <p className="font-georgia text-[11px] text-gold tracking-[0.2em] uppercase mb-2">Première étape</p>
                 <h3 className="font-georgia text-2xl md:text-3xl font-medium text-deep">Découverte · ma méthode</h3>
@@ -465,7 +465,7 @@ export default function FormationPage({ onBack, onNavigate }) {
               <p className="font-georgia text-mist text-base leading-relaxed">En plus des modules, je vous retrouve en visio pour pratiquer, poser vos questions et avancer en petit groupe. Les cinq rencontres de ce premier cycle sont prévues sans supplément pour les élèves de la formation complète (597 €), réglée en une fois ou au terme du parcours progressif. La Découverte à 29 € seule n'y donne pas accès.</p>
             </div>
 
-            <div className="rounded-2xl border-2 border-gold/40 bg-white/85 shadow-[0_16px_46px_rgba(32,24,16,0.07)] overflow-hidden">
+            <div className="rounded-2xl border-2 border-gold/40 bg-white/85 shadow-[0_16px_46px_rgba(26,21,53,0.07)] overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold/20 bg-gold/10 px-5 py-4 md:px-7">
                 <p className="font-georgia text-sm font-bold text-deep">Le samedi, de 10 h à 12 h (heure de Paris)</p>
                 <span className="rounded-full border border-deep/20 bg-white/80 px-3 py-1 font-georgia text-[11px] uppercase tracking-[0.14em] text-deep">Réservations ouvertes</span>
@@ -507,7 +507,7 @@ export default function FormationPage({ onBack, onNavigate }) {
 
         {/* ── Programme : contenu et 4 niveaux, détails repliés ── */}
         <details id="programme" className="group mx-auto max-w-5xl scroll-mt-40 px-6 py-2">
-          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(32,24,16,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
             <div className="flex-1 text-left">
               <p className="font-georgia text-lg md:text-xl font-bold text-deep">Programme · 25 modules en 4 niveaux</p>
               <p className="font-georgia text-xs md:text-sm text-mist mt-1">Ouvrir pour voir le contenu, les 84 exercices et le détail des niveaux.</p>
@@ -549,7 +549,7 @@ export default function FormationPage({ onBack, onNavigate }) {
         <FormationReviewsBlock />
 
         <details id="formation-apercu-reel" className="group mx-auto max-w-5xl scroll-mt-40 px-6 py-2">
-          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(32,24,16,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
             <div className="flex-1 text-left">
               <p className="font-georgia text-lg md:text-xl font-bold text-deep">Aperçu réel · Module 1</p>
               <p className="font-georgia text-xs md:text-sm text-mist mt-1">Ouvrir pour lire un extrait de ma pédagogie.</p>
@@ -564,7 +564,7 @@ export default function FormationPage({ onBack, onNavigate }) {
               <p className="font-georgia text-mist text-base leading-relaxed">Avant d'investir dans le parcours complet, découvrez un vrai extrait de ma pédagogie.</p>
             </div>
 
-            <article className="rounded-3xl border-2 border-gold/30 bg-white/70 p-7 md:p-10 shadow-[0_12px_34px_rgba(32,24,16,.06)]">
+            <article className="rounded-3xl border-2 border-gold/30 bg-white/70 p-7 md:p-10 shadow-[0_12px_34px_rgba(26,21,53,.06)]">
               <div className="flex flex-wrap items-center gap-3 mb-7">
                 <span className="rounded-full bg-gold/10 px-3 py-1 font-georgia text-[10px] uppercase tracking-[0.18em] text-gold">Niveau 1 · Les Fondations</span>
                 <span className="font-georgia text-xs text-mist">Extrait du contenu réellement remis aux élèves</span>
@@ -605,7 +605,7 @@ export default function FormationPage({ onBack, onNavigate }) {
         </details>
 
         <details id="essayer" className="group mx-auto max-w-5xl scroll-mt-40 px-6 py-2">
-          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(32,24,16,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
             <div className="flex-1 text-left">
               <p className="font-georgia text-lg md:text-xl font-bold text-deep">Assistant MediumIA · facultatif</p>
               <p className="font-georgia text-xs md:text-sm text-mist mt-1">Ouvrir uniquement si vous souhaitez essayer l’outil complémentaire ou recevoir les exercices offerts.</p>
@@ -637,7 +637,7 @@ export default function FormationPage({ onBack, onNavigate }) {
 
         {/* ── Le formateur et l'approche : l'essentiel visible, le reste replié ── */}
         <details id="formateur" className="group mx-auto max-w-5xl scroll-mt-40 px-6 py-2">
-          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(32,24,16,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
             <div className="flex-1 text-left">
               <p className="font-georgia text-lg md:text-xl font-bold text-deep">Mon approche MediumIA</p>
               <p className="font-georgia text-xs md:text-sm text-mist mt-1">Ouvrir pour découvrir mon parcours et ce qui rend ma méthode différente.</p>
@@ -686,7 +686,7 @@ export default function FormationPage({ onBack, onNavigate }) {
         </details>
 
         <details id="faq" className="group mx-auto max-w-5xl scroll-mt-40 px-6 py-2">
-          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(32,24,16,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl border-2 border-gold/25 bg-white/70 px-5 py-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] hover:border-gold/45 [&::-webkit-details-marker]:hidden">
             <div className="flex-1 text-left">
               <p className="font-georgia text-lg md:text-xl font-bold text-deep">Questions fréquentes</p>
               <p className="font-georgia text-xs md:text-sm text-mist mt-1">Ouvrir les réponses sur l’accès, la durée, le paiement et le fonctionnement.</p>

@@ -236,7 +236,7 @@ function CardView({ token }) {
   const card = state.card
   return (
     <div>
-      <div className="mx-auto max-w-xl overflow-hidden rounded-3xl bg-deep text-cream shadow-2xl print:shadow-none" style={{ backgroundImage: "linear-gradient(160deg, rgba(24,19,13,.86), rgba(24,19,13,.97)), url('/images/home/mediumia-cosmic-library-hero.webp')", backgroundSize: 'cover', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+      <div className="mx-auto max-w-xl overflow-hidden rounded-3xl bg-deep text-cream shadow-2xl print:shadow-none" style={{ backgroundImage: "linear-gradient(160deg, rgba(20,16,41,.86), rgba(20,16,41,.97)), url('/images/home/mediumia-cosmic-library-hero.webp')", backgroundSize: 'cover', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
         <div className="p-8 md:p-10">
           <img src="/images/brand/MEDIUMIA_logo_officiel_or_champagne_2026-09-12.png" alt="MediumIA" className="h-16 w-auto" />
           <p className="mt-6 font-georgia text-[11px] uppercase tracking-[0.28em] text-gold">Carte cadeau</p>

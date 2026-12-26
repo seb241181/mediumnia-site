@@ -5,9 +5,9 @@ export default {
     extend: {
       colors: {
         cream: '#FAFAF7',
-        deep:  '#201810',
+        deep:  '#1A1535',
         gold:  '#C9A84C',
-        mist:  '#534331',
+        mist:  '#4A3F6B',
       },
       fontFamily: {
         georgia: ['Georgia', 'Times New Roman', 'serif'],

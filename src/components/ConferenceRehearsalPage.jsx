@@ -313,19 +313,19 @@ export default function ConferenceRehearsalPage() {
   }
 
   if (authLoading) {
-    return <div className="min-h-screen bg-[#130f0a] text-cream grid place-items-center font-georgia">Ouverture de la salle de répétition…</div>
+    return <div className="min-h-screen bg-[#0f0d21] text-cream grid place-items-center font-georgia">Ouverture de la salle de répétition…</div>
   }
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-[#130f0a] px-6 text-cream grid place-items-center">
+      <div className="min-h-screen bg-[#0f0d21] px-6 text-cream grid place-items-center">
         <form onSubmit={handleLogin} className="w-full max-w-md rounded-3xl border border-purple-300/25 bg-white/5 p-8">
           <p className="font-georgia text-xs uppercase tracking-[.22em] text-purple-200">🎭 RÉPÉTITION MEDIUMIA</p>
           <h1 className="mt-4 font-georgia text-3xl">Connexion Sébastien</h1>
           <p className="mt-3 font-georgia text-sm text-cream/55">Utilise ton compte MediumIA habituel.</p>
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" className="mt-6 w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 font-georgia text-sm outline-none" />
           <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" className="mt-3 w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 font-georgia text-sm outline-none" />
-          <button className="mt-4 w-full rounded-xl bg-purple-200 px-5 py-3 font-georgia text-sm font-bold text-[#130f0a]">Entrer en répétition</button>
+          <button className="mt-4 w-full rounded-xl bg-purple-200 px-5 py-3 font-georgia text-sm font-bold text-[#0f0d21]">Entrer en répétition</button>
           {authError && <p className="mt-4 font-georgia text-xs text-red-200">{authError}</p>}
         </form>
       </div>
@@ -333,12 +333,12 @@ export default function ConferenceRehearsalPage() {
   }
 
   if (accessState === 'checking' || accessState === 'idle') {
-    return <div className="min-h-screen bg-[#130f0a] text-cream grid place-items-center font-georgia">Vérification de la régie…</div>
+    return <div className="min-h-screen bg-[#0f0d21] text-cream grid place-items-center font-georgia">Vérification de la régie…</div>
   }
 
   if (accessState === 'denied') {
     return (
-      <div className="min-h-screen bg-[#130f0a] px-6 text-cream grid place-items-center">
+      <div className="min-h-screen bg-[#0f0d21] px-6 text-cream grid place-items-center">
         <div className="max-w-lg rounded-3xl border border-red-300/25 bg-red-300/5 p-8 text-center">
           <h1 className="font-georgia text-2xl">Accès régie requis</h1>
           <p className="mt-3 font-georgia text-sm text-cream/60">Ce mode est réservé à l’administrateur de la conférence.</p>
@@ -368,8 +368,8 @@ export default function ConferenceRehearsalPage() {
   const originalSignal = aiRecommendations.find((item) => item.similarCount === 1) || null
 
   return (
-    <div className="min-h-screen bg-[#130f0a] text-cream">
-      <header className="sticky top-0 z-40 border-b border-purple-300/20 bg-[#130f0a]/95 backdrop-blur">
+    <div className="min-h-screen bg-[#0f0d21] text-cream">
+      <header className="sticky top-0 z-40 border-b border-purple-300/20 bg-[#0f0d21]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div>
             <p className="font-georgia text-[10px] uppercase tracking-[.24em] text-purple-200">🎭 MEDIUMIA · MODE RÉPÉTITION</p>
@@ -391,7 +391,7 @@ export default function ConferenceRehearsalPage() {
               <p className="mt-2 font-georgia text-sm text-cream/50">L’IA est réelle. Les participants, questions et le tirage sont fictifs.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => setRunning((value) => !value)} disabled={cursor >= REHEARSAL_SCRIPT.length} className="rounded-xl bg-purple-200 px-4 py-3 font-georgia text-xs font-bold text-[#130f0a] disabled:opacity-40">{running ? '⏸ Pause' : '▶ Lancer la salle'}</button>
+              <button onClick={() => setRunning((value) => !value)} disabled={cursor >= REHEARSAL_SCRIPT.length} className="rounded-xl bg-purple-200 px-4 py-3 font-georgia text-xs font-bold text-[#0f0d21] disabled:opacity-40">{running ? '⏸ Pause' : '▶ Lancer la salle'}</button>
               <button onClick={injectOne} disabled={cursor >= REHEARSAL_SCRIPT.length} className="rounded-xl border border-purple-200/30 px-4 py-3 font-georgia text-xs text-purple-100 disabled:opacity-40">+ 1 question</button>
               <button onClick={resetRoom} className="rounded-xl border border-white/10 px-4 py-3 font-georgia text-xs text-cream/60">↺ Recommencer</button>
             </div>
@@ -399,7 +399,7 @@ export default function ConferenceRehearsalPage() {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="font-georgia text-xs text-cream/45">Vitesse :</span>
             {[1, 4, 10].map((value) => (
-              <button key={value} onClick={() => setSpeed(value)} className={`rounded-lg px-3 py-2 font-georgia text-xs ${speed === value ? 'bg-purple-200 text-[#130f0a]' : 'border border-white/10 text-cream/55'}`}>×{value}</button>
+              <button key={value} onClick={() => setSpeed(value)} className={`rounded-lg px-3 py-2 font-georgia text-xs ${speed === value ? 'bg-purple-200 text-[#0f0d21]' : 'border border-white/10 text-cream/55'}`}>×{value}</button>
             ))}
           </div>
         </section>
@@ -430,7 +430,7 @@ export default function ConferenceRehearsalPage() {
                 <p className="font-georgia text-[10px] font-bold uppercase tracking-[.24em] text-gold">🔥 QUESTION ACTIVE</p>
                 <p className="mt-2 font-georgia text-sm text-gold/80">{selectedQuestion.firstName}</p>
                 <p className="mt-4 font-georgia text-2xl leading-relaxed text-cream">{selectedQuestion.question}</p>
-                <button disabled={busyId === selectedQuestion.id} onClick={() => setQuestionStatus(selectedQuestion.id, 'answered')} className="mt-5 rounded-xl bg-emerald-200 px-5 py-3 font-georgia text-sm font-bold text-[#130f0a] disabled:opacity-50">✓ Répondue · suivante</button>
+                <button disabled={busyId === selectedQuestion.id} onClick={() => setQuestionStatus(selectedQuestion.id, 'answered')} className="mt-5 rounded-xl bg-emerald-200 px-5 py-3 font-georgia text-sm font-bold text-[#0f0d21] disabled:opacity-50">✓ Répondue · suivante</button>
               </div>
             )}
 
@@ -457,7 +457,7 @@ export default function ConferenceRehearsalPage() {
           </section>
 
           <aside className="space-y-6">
-            <section className="rounded-3xl border border-gold/35 bg-[#221a12] p-6">
+            <section className="rounded-3xl border border-gold/35 bg-[#1b1738] p-6">
               <p className="font-georgia text-[10px] uppercase tracking-[.2em] text-gold">✨ VRAI COPILOTE IA</p>
               <h2 className="mt-3 font-georgia text-2xl">Teste la régie</h2>
               <p className="mt-3 font-georgia text-sm leading-relaxed text-cream/55">Il analyse cette fausse salle exactement comme le jour J.</p>
@@ -511,7 +511,7 @@ export default function ConferenceRehearsalPage() {
                   <p className="mt-2 font-georgia text-3xl font-semibold">{winner}</p>
                 </div>
               ) : (
-                <button onClick={drawTestWinner} className="mt-5 w-full rounded-xl bg-purple-200 px-5 py-4 font-georgia text-sm font-bold text-[#130f0a]">🎁 Tirer un faux gagnant</button>
+                <button onClick={drawTestWinner} className="mt-5 w-full rounded-xl bg-purple-200 px-5 py-4 font-georgia text-sm font-bold text-[#0f0d21]">🎁 Tirer un faux gagnant</button>
               )}
               <p className="mt-3 font-georgia text-[11px] text-cream/35">Simulation locale uniquement : aucun gagnant n’est enregistré sur la vraie conférence.</p>
             </section>

@@ -89,7 +89,7 @@ export default function FicheAssistant({ practitioner }) {
 
   return (
     <section className="mx-auto max-w-5xl px-6 pb-14 md:pb-20" aria-labelledby="fiche-assistant-title">
-      <div className="rounded-3xl border border-gold/30 bg-white/75 p-5 shadow-[0_18px_45px_rgba(32,24,16,.08)] md:p-8">
+      <div className="rounded-3xl border border-gold/30 bg-white/75 p-5 shadow-[0_18px_45px_rgba(26,21,53,.08)] md:p-8">
         {info.preview && (
           <p className="mb-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-2.5 font-georgia text-xs text-deep">
             Aperçu : seuls {firstName} et MediumIA voient cet assistant tant qu’il n’est pas mis en ligne.

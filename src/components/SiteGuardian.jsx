@@ -88,11 +88,11 @@ export default function SiteGuardian() {
       <style>{`
         @keyframes guardian-breathe {
           0%, 100% {
-            box-shadow: 0 0 18px 5px rgba(201,168,76,0.28), 0 0 40px 10px rgba(78,59,40,0.15), 0 0 60px 16px rgba(40,31,21,0.12);
+            box-shadow: 0 0 18px 5px rgba(201,168,76,0.28), 0 0 40px 10px rgba(24,63,112,0.15), 0 0 60px 16px rgba(10,31,70,0.12);
             transform: scale(1);
           }
           50% {
-            box-shadow: 0 0 28px 10px rgba(201,168,76,0.4), 0 0 52px 16px rgba(78,59,40,0.2), 0 0 72px 22px rgba(40,31,21,0.15);
+            box-shadow: 0 0 28px 10px rgba(201,168,76,0.4), 0 0 52px 16px rgba(24,63,112,0.2), 0 0 72px 22px rgba(10,31,70,0.15);
             transform: scale(1.025);
           }
         }
@@ -101,12 +101,12 @@ export default function SiteGuardian() {
           to   { opacity: 1; transform: scale(1); }
         }
         @keyframes guardian-halo {
-          0%, 100% { box-shadow: 0 0 6px 2px rgba(201,168,76,0.2), 0 0 14px 5px rgba(94,72,49,0.1); }
-          50% { box-shadow: 0 0 14px 6px rgba(201,168,76,0.45), 0 0 22px 8px rgba(94,72,49,0.18); }
+          0%, 100% { box-shadow: 0 0 6px 2px rgba(201,168,76,0.2), 0 0 14px 5px rgba(90,60,140,0.1); }
+          50% { box-shadow: 0 0 14px 6px rgba(201,168,76,0.45), 0 0 22px 8px rgba(90,60,140,0.18); }
         }
         @keyframes guardian-thinking {
-          0%, 100% { filter: brightness(1); box-shadow: 0 0 6px 2px rgba(201,168,76,0.2), 0 0 14px 5px rgba(94,72,49,0.1); }
-          50% { filter: brightness(1.12); box-shadow: 0 0 14px 6px rgba(201,168,76,0.45), 0 0 22px 8px rgba(94,72,49,0.18); }
+          0%, 100% { filter: brightness(1); box-shadow: 0 0 6px 2px rgba(201,168,76,0.2), 0 0 14px 5px rgba(90,60,140,0.1); }
+          50% { filter: brightness(1.12); box-shadow: 0 0 14px 6px rgba(201,168,76,0.45), 0 0 22px 8px rgba(90,60,140,0.18); }
         }
         .guardian-fab {
           animation: guardian-appear 700ms ease-out both, guardian-breathe 4s ease-in-out 700ms infinite;
@@ -114,10 +114,10 @@ export default function SiteGuardian() {
         .guardian-fab:hover {
           animation: guardian-appear 700ms ease-out both;
           transform: scale(1.05);
-          box-shadow: 0 0 32px 12px rgba(201,168,76,0.5), 0 0 56px 18px rgba(94,72,49,0.25), 0 0 72px 24px rgba(32,24,16,0.15);
+          box-shadow: 0 0 32px 12px rgba(201,168,76,0.5), 0 0 56px 18px rgba(90,60,140,0.25), 0 0 72px 24px rgba(26,21,53,0.15);
         }
         .guardian-header-avatar {
-          box-shadow: 0 0 14px 5px rgba(201,168,76,0.3), 0 0 24px 8px rgba(94,72,49,0.12);
+          box-shadow: 0 0 14px 5px rgba(201,168,76,0.3), 0 0 24px 8px rgba(90,60,140,0.12);
         }
         .guardian-mini-halo {
           animation: guardian-thinking 4s ease-in-out infinite;
@@ -141,7 +141,7 @@ export default function SiteGuardian() {
           className="guardian-fab fixed bottom-5 right-5 z-[60] w-[84px] h-[84px] md:w-[100px] md:h-[100px] rounded-full flex items-center justify-center transition-all overflow-hidden"
           style={{
             border: '1.5px solid rgba(201,168,76,0.58)',
-            background: 'radial-gradient(circle at 50% 38%, #614b32 0%, #3b2d1e 55%, #221a12 100%)',
+            background: 'radial-gradient(circle at 50% 38%, #294f86 0%, #142e5c 55%, #091a3e 100%)',
           }}
           aria-label="Ouvrir le Gardien de MediumIA"
           title="Le Gardien de MediumIA"
@@ -159,8 +159,7 @@ export default function SiteGuardian() {
         <div className="fixed bottom-4 right-4 z-[60] w-[calc(100vw-2rem)] sm:w-96 max-h-[80vh] flex flex-col rounded-2xl shadow-2xl border border-gold/25 overflow-hidden"
           style={{ background: '#FBFAF5' }}
         >
-          <div className="on-dark px-4 py-3 flex items-center justify-between gap-3 border-b border-gold/20"
-            style={{ background: 'linear-gradient(135deg, #382b1d, #1f1810)' }}
+          <div className="bloc-clair px-4 py-3 flex items-center justify-between gap-3 border-b border-gold/20"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="guardian-header-avatar shrink-0 rounded-full overflow-hidden w-[54px] h-[54px] md:w-[60px] md:h-[60px]"

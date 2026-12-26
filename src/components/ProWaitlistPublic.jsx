@@ -204,7 +204,7 @@ export default function ProWaitlistPublic({ onBack, onNavigate }) {
                   <label className="font-georgia text-sm font-medium text-deep block mb-1.5">Besoin principal *</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {NEEDS.map(need => (
-                      <button key={need} type="button" onClick={() => setForm(f => ({ ...f, primaryNeed: need }))} className="font-georgia text-sm text-left px-4 py-3 rounded-lg border transition-all" style={form.primaryNeed === need ? { background: '#201810', color: '#C9A84C', borderColor: '#201810' } : { background: 'white', color: '#534331', borderColor: 'rgba(201,168,76,.25)' }}>
+                      <button key={need} type="button" onClick={() => setForm(f => ({ ...f, primaryNeed: need }))} className="font-georgia text-sm text-left px-4 py-3 rounded-lg border transition-all" style={form.primaryNeed === need ? { background: '#1A1535', color: '#C9A84C', borderColor: '#1A1535' } : { background: 'white', color: '#4A3F6B', borderColor: 'rgba(201,168,76,.25)' }}>
                         {need}
                       </button>
                     ))}

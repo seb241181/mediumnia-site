@@ -24,7 +24,7 @@ function Portrait({ practitioner }) {
   }
 
   return (
-    <div className="flex aspect-[4/5] h-full w-full flex-col items-center justify-center bg-gradient-to-br from-deep via-[#2b2116] to-[#1e170f] px-8 text-center">
+    <div className="flex aspect-[4/5] h-full w-full flex-col items-center justify-center bg-gradient-to-br from-deep via-[#241d42] to-[#0d1730] px-8 text-center">
       <img src="/images/brand/MEDIUMIA_symbol_header.png" alt="" aria-hidden="true" className="mb-6 w-28 opacity-80" />
       <p className="font-georgia text-xs uppercase tracking-[0.24em] text-gold">Membre Fondateur MediumIA</p>
       <p className="mt-3 font-georgia text-2xl text-cream">{practitioner.name}</p>
@@ -197,7 +197,7 @@ export default function PractitionerProfile({ practitionerId, onBack, onNavigate
 
         {practitioner.quote && (
           <section className="mx-auto max-w-4xl px-6 pb-14 md:pb-20">
-            <blockquote className="rounded-3xl border border-gold/30 bg-deep px-7 py-9 text-center font-georgia text-xl leading-relaxed text-cream md:px-12 md:py-12 md:text-2xl">
+            <blockquote className="rounded-3xl border border-gold/30 bloc-clair px-7 py-9 text-center font-georgia text-xl leading-relaxed md:px-12 md:py-12 md:text-2xl">
               “{practitioner.quote}”
             </blockquote>
           </section>
@@ -294,7 +294,7 @@ export default function PractitionerProfile({ practitionerId, onBack, onNavigate
         <FicheAssistant practitioner={practitioner} />
 
         <section className="mx-auto max-w-5xl px-6 pb-16 md:pb-20">
-          <div className="rounded-3xl border border-gold/25 bg-deep px-7 py-9 text-cream md:px-10 md:py-10">
+          <div className="rounded-3xl border border-gold/25 bloc-clair px-7 py-9 md:px-10 md:py-10">
             <p className="font-georgia text-[10px] uppercase tracking-[0.2em] text-gold">Motifs d’accompagnement</p>
             <div className="mt-5 flex flex-wrap gap-2.5">
               {practitioner.specialties.map((specialty) => (

@@ -156,7 +156,7 @@ function ServiceGroupCard({ group, depositShownOnce, onSelect }) {
   const hasDeposit = variant.bookingMode === 'instant' && variant.reservationPaymentCents > 0
 
   return (
-    <article className="rounded-2xl border border-gold/25 bg-white/75 p-5 shadow-[0_8px_24px_rgba(32,24,16,.04)] sm:p-6">
+    <article className="rounded-2xl border border-gold/25 bg-white/75 p-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-georgia text-lg font-semibold leading-snug text-deep">{group.title}</h3>
         <p className="shrink-0 font-georgia text-lg font-semibold text-deep">{variant.priceLabel}</p>

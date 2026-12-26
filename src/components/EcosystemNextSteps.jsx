@@ -111,7 +111,7 @@ export default function EcosystemNextSteps({
 
   if (context === 'home') {
     return (
-      <section className={`rounded-2xl border border-gold/20 bg-white/55 px-5 py-5 shadow-[0_8px_24px_rgba(32,24,16,.04)] md:px-7 ${className}`}>
+      <section className={`rounded-2xl border border-gold/20 bg-white/55 px-5 py-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] md:px-7 ${className}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <p className="shrink-0 font-georgia text-base font-medium text-deep md:text-lg">
             Que recherchez-vous aujourd’hui ?
@@ -155,7 +155,7 @@ export default function EcosystemNextSteps({
   }
 
   return (
-    <section className={`rounded-3xl border border-gold/25 bg-deep px-6 py-8 text-cream shadow-lg md:px-8 md:py-10 ${className}`}>
+    <section className={`rounded-3xl border border-gold/25 bloc-clair px-6 py-8 shadow-lg md:px-8 md:py-10 ${className}`}>
       <div className="max-w-2xl">
         <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Continuer votre chemin</p>
         <h2 className="mt-2 font-georgia text-2xl font-medium leading-tight md:text-3xl">Une porte peut naturellement en ouvrir une autre.</h2>

@@ -158,7 +158,7 @@ export default function ConferenceRegistrationsCard({ session, demoMode = false 
   const last = sinceLabel(stats.last_registration_at)
 
   return (
-    <section className="rounded-2xl border border-gold/35 bg-white/75 p-6 shadow-[0_10px_28px_rgba(32,24,16,.05)] md:p-7" aria-labelledby="pilotage-conference-title">
+    <section className="rounded-2xl border border-gold/35 bg-white/75 p-6 shadow-[0_10px_28px_rgba(26,21,53,.05)] md:p-7" aria-labelledby="pilotage-conference-title">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">INSCRIPTIONS CONFÉRENCE</p>

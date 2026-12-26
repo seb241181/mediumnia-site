@@ -44,7 +44,7 @@ export function Stars({ value, size = 'text-base' }) {
 export function ReviewCard({ review }) {
   const experience = monthLabel(review.experience_month)
   return (
-    <article className="rounded-2xl border border-gold/25 bg-white/75 p-5 shadow-[0_8px_24px_rgba(32,24,16,.04)]">
+    <article className="rounded-2xl border border-gold/25 bg-white/75 p-5 shadow-[0_8px_24px_rgba(26,21,53,.04)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Stars value={review.rating} />
         <span className="rounded-full border border-gold/25 px-2.5 py-0.5 font-georgia text-[10px] uppercase tracking-[0.14em] text-mist">
@@ -106,7 +106,7 @@ export function GoogleReviewCard({ review }) {
   const date = googleReviewDate(review)
   const context = googleReviewContext(review)
   return (
-    <article className="rounded-2xl border border-gold/25 bg-white/80 p-5 shadow-[0_8px_24px_rgba(32,24,16,.04)]">
+    <article className="rounded-2xl border border-gold/25 bg-white/80 p-5 shadow-[0_8px_24px_rgba(26,21,53,.04)]">
       <div className="flex items-center justify-between gap-2">
         {review.rating ? <Stars value={Math.round(review.rating)} /> : <span />}
         <span className="font-georgia text-[10px] uppercase tracking-[0.14em] text-mist">Avis Google</span>
@@ -233,7 +233,7 @@ function FormationReviewCard({ review }) {
   const [expanded, setExpanded] = useState(false)
   const { body, context, source, long, excerpt } = formationReviewContent(review.body)
   return (
-    <article className="min-w-0 rounded-2xl border border-gold/25 bg-white/75 p-5 shadow-[0_8px_24px_rgba(32,24,16,.04)]">
+    <article className="min-w-0 rounded-2xl border border-gold/25 bg-white/75 p-5 shadow-[0_8px_24px_rgba(26,21,53,.04)]">
       <Stars value={review.rating} />
       <p className="mt-2 font-georgia text-sm font-bold text-deep">{review.display_name}</p>
       {context && <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">{context}</p>}
@@ -257,7 +257,7 @@ export function FormationReviewsBlock() {
 
   return (
     <section id="temoignages-formation" aria-labelledby="temoignages-formation-title" className="mx-auto max-w-5xl scroll-mt-40 px-6 py-12 md:py-16">
-      <div className="rounded-3xl border border-gold/30 bg-white/75 px-5 py-8 shadow-[0_8px_24px_rgba(32,24,16,.04)] md:px-10 md:py-10">
+      <div className="rounded-3xl border border-gold/30 bg-white/75 px-5 py-8 shadow-[0_8px_24px_rgba(26,21,53,.04)] md:px-10 md:py-10">
         <div className="mx-auto mb-7 max-w-2xl text-center">
           <p className="mb-3 font-georgia text-xs uppercase tracking-[0.24em] text-gold">La parole aux élèves</p>
           <h2 id="temoignages-formation-title" className="font-georgia text-3xl font-medium leading-tight text-deep md:text-4xl">Ils découvrent MediumIA, à leur rythme</h2>

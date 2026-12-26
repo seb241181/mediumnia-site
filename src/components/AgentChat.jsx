@@ -225,7 +225,7 @@ export default function AgentChat({ agentId, onBack, backLabel = 'Mes agents', d
       </div>
 
       <div className="rounded-3xl overflow-hidden border border-gold/25 shadow-xl bg-white/55 min-h-[650px] flex flex-col">
-        <div className="bg-deep text-cream px-6 py-5 md:px-8 flex items-start justify-between gap-5">
+        <div className="bloc-clair px-6 py-5 md:px-8 flex items-start justify-between gap-5">
           <div>
             <p className="font-georgia text-gold text-xs tracking-[0.2em] uppercase mb-2">Agent MediumIA</p>
             <h2 className="font-georgia text-2xl md:text-3xl">{agent.name}</h2>

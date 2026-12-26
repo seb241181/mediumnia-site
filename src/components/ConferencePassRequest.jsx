@@ -67,7 +67,7 @@ export default function ConferencePassRequest({ api }) {
   return (
     <form onSubmit={submit} className="font-georgia">
       {offer && (
-        <div className="mb-6 rounded-2xl bg-deep p-5 text-cream">
+        <div className="mb-6 rounded-2xl bloc-clair p-5">
           <p className="text-[10px] uppercase tracking-[0.2em] text-gold">Offre réservée aux inscrits de la conférence</p>
           <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-2">
             <p><span className="block text-xs text-cream/60">Prix habituel</span><span className="text-xl line-through decoration-gold/60">{euros(offer.normalAmountCents)}</span></p>

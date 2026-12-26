@@ -86,7 +86,7 @@ function chronosphereCsvRows(header, data) {
       'Prestation': `ChronoSphère — ${line.label}`,
       'Source': 'ChronoSphère',
       'Type': 'Vente en ligne',
-      'Moyen de paiement': 'PayPal',
+      'Moyen de paiement': line.payment_method === 'transfer' ? 'Virement' : 'PayPal',
       'TTC': decimalCsv(line.gross_cents),
       'HT': decimalCsv(line.net_cents),
       'TVA': decimalCsv(line.vat_cents),

@@ -5,6 +5,7 @@ import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 import {
   chronosphereUrlWithoutFragment,
   parseChronosphereResumeHash,
+  parseChronosphereSingleHash,
   resolveChronosphereResumeStatus,
 } from '../../lib/chronosphereResume.js'
 import { getChronosphereReading } from '../../lib/chronosphereReading.js'
@@ -383,11 +384,23 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
   const [resumeRequest, setResumeRequest] = useState(0)
   useEffect(() => {
     const onHashChange = () => {
-      if (window.location.hash.startsWith('#resume=')) setResumeRequest((count) => count + 1)
+      if (/^#(resume|tirage)=/.test(window.location.hash)) setResumeRequest((count) => count + 1)
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
+
+  // Tirage unique réglé par virement : le lien reçu par e-mail remplace le paiement.
+  useEffect(() => {
+    if (!window.location.hash.startsWith('#tirage=')) return
+    const token = parseChronosphereSingleHash(window.location.hash)
+    window.history.replaceState(window.history.state, '', chronosphereUrlWithoutFragment(window.location))
+    if (!token) { setResumeMessage('Ce lien n\'est plus valide.'); return }
+    drawTokenRef.current = token
+    paymentProductRef.current = 'single'
+    setLegacyDrawToken(token)
+    setResumeMessage('Votre tirage est déjà réglé. Remplissez le formulaire puis lancez votre lecture.')
+  }, [resumeRequest])
 
   useEffect(() => {
     const hash = window.location.hash

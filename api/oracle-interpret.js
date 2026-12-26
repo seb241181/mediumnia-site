@@ -2,7 +2,7 @@
 import { sansTiretsLongs } from '../lib/sansTiretsLongs.js'
 import { createHash, createHmac } from 'node:crypto'
 import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
-import { getSupabaseAdmin } from '../lib/supabaseAdmin.js'
+import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js'
 import { askOpenAIText } from '../lib/openaiText.js'
 import { handleOracleTimeline } from '../lib/oracleTimeline.js'
 import oracleCards from '../src/data/oracleCards.json' with { type: 'json' }
@@ -182,6 +182,8 @@ export default async function handler(req, res) {
   if (cards.some((card) => !card)) {
     return res.status(400).json({ error: 'Invalid cardIds' })
   }
+
+  if (!isSupabaseConfigured()) return res.status(503).json({ error: 'supabase_not_configured' })
 
   const emailHash = hashEmail(normalizedEmail)
   const supabase = getSupabaseAdmin()

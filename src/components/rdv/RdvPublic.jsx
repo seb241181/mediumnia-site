@@ -4,7 +4,7 @@ import LegalFooter from '../LegalFooter'
 import RdvDepositCheckout from './RdvDepositCheckout'
 import NextSlots from './NextSlots.jsx'
 import SlotAlertForm from './SlotAlertForm.jsx'
-import { hourLabel } from '../../lib/rdvNextSlots.js'
+import { hourLabel, isSlotFree, parseResume } from '../../lib/rdvNextSlots.js'
 import { clearCheckoutId, rdvCheckoutKey, readCheckoutId, writeCheckoutId } from './rdvCheckoutStorage.js'
 import { GoogleReviewCard, Stars, useGoogleReviews } from '../ReviewsPage'
 import { commonDepositCents, descriptionParagraphs, groupServices } from '../../lib/rdvServiceGroups.js'
@@ -1016,6 +1016,30 @@ export default function RdvPublic({ onBack, onNavigate }) {
     setStep(2)
   }, [offer, configData, trackFunnel])
 
+  // Rappel « Reprendre ma réservation » : la séance est choisie, l'horaire aussi s'il est encore libre.
+  const [resumed, setResumed] = useState(null)
+  const resumeDone = useRef(false)
+  useEffect(() => {
+    if (resumeDone.current || configData?.mode !== 'live') return
+    const wanted = parseResume(window.location.hash)
+    const raw = wanted && configData.services?.find(s => s.slug === wanted.service && s.booking_mode === 'instant')
+    if (!raw) return
+    resumeDone.current = true
+    trackMediumiaMetric('rdv_resume_opened', metricSource)
+    setService(formatService(raw))
+    setStep(1)
+    const paid = Number(raw.reservation_payment_cents) > 0
+    if (paid) trackFunnel('rdv_funnel_service')
+    isSlotFree({ practitionerSlug: slug, serviceSlug: raw.slug, date: wanted.date, time: wanted.time }).then(free => {
+      if (free !== null) setResumed(free ? 'free' : 'taken')
+      if (!free) return
+      if (paid) trackFunnel('rdv_funnel_slot')
+      setDate(new Date(`${wanted.date}T12:00:00`))
+      setTime(wanted.time)
+      setStep(current => (current === 1 ? 2 : current))
+    })
+  }, [configData, slug, trackFunnel, metricSource])
+
   // ── Chargement ──────────────────────────────────────────────────────────────
 
   if (configLoading) {
@@ -1072,10 +1096,12 @@ export default function RdvPublic({ onBack, onNavigate }) {
 
   function selectDate(d)  {
     if (requiresDeposit) trackFunnel('rdv_funnel_day')
+    setResumed(null)
     setDate(d); setTime(null); setBookingError(null)
   }
   function selectTime(t) {
     if (requiresDeposit && t) trackFunnel('rdv_funnel_slot')
+    setResumed(null)
     setTime(t); setBookingError(null)
   }
   // Un des prochains créneaux libres : jour et heure choisis d'un seul geste.
@@ -1429,6 +1455,11 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   <button onClick={() => setStep(0)} className="font-georgia text-xs text-mist hover:text-deep">← Prestation</button>
                   <h2 className="font-georgia font-medium text-xl">Choisissez une date</h2>
                 </div>
+                {resumed === 'taken' && !date && (
+                  <p role="status" className="rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 mb-4 font-georgia text-sm text-deep">
+                    L’horaire que vous aviez choisi n’est plus libre. Voici les prochaines places.
+                  </p>
+                )}
                 {bookingError && (
                   <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 mb-4 font-georgia text-sm text-red-800">
                     {bookingError} Choisissez un autre horaire.
@@ -1526,6 +1557,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   <p className="mb-5 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 font-georgia text-sm text-deep">
                     <span className="inline-block font-semibold first-letter:uppercase">{fmt(date)} à {hourLabel(time)}</span>
                     <span className="block text-mist">{service.displayTitle || titreSansTiret(service.title)}</span>
+                    {resumed === 'free' && <span className="mt-1 block text-mist">Votre horaire est encore libre.</span>}
                   </p>
                 )}
                 <ContactForm

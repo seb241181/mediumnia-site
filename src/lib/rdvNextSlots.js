@@ -34,6 +34,24 @@ export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDay
   return found.slice(0, WANTED)
 }
 
+// Lien du rappel « Reprendre ma réservation » : #reprise=<prestation>,<date>,<heure>
+export function parseResume(hash) {
+  const [service, date, time] = (new URLSearchParams(String(hash || '').replace(/^#/, '')).get('reprise') || '').split(',')
+  if (!/^[a-z0-9-]{1,120}$/.test(service || '') || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(time || '')) return null
+  return { service, date, time }
+}
+
+// null : l'agenda n'a pas répondu, on n'affirme rien.
+export async function isSlotFree({ practitionerSlug, serviceSlug, date, time, fetchImpl = fetch }) {
+  try {
+    const params = new URLSearchParams({ practitioner: practitionerSlug, service_slug: serviceSlug, date })
+    const response = await fetchImpl(`/api/rdv-availability?${params}`)
+    const body = response.ok ? await response.json() : null
+    if (body?.mode !== 'live' || !Array.isArray(body.slots)) return null
+    return body.slots.some((slot) => slot.time === time && slot.available === true)
+  } catch { return null }
+}
+
 export const hourLabel = (time) => time.replace(/^0/, '').replace(':', ' h ')
 
 export function slotLabel({ date, time }) {

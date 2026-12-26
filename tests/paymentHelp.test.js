@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { buildPaymentHelpEmail, handlePaymentHelp, orderOutcome, sendPaymentHelp } from '../lib/paymentHelp.js'
+import { buildPaymentHelpEmail, buildUnfinishedEmail, handlePaymentHelp, orderOutcome, resumeLink, sendPaymentHelp } from '../lib/paymentHelp.js'
 import { notePaymentDecline } from '../lib/paymentDeclineNote.js'
 
 const bank = { holder: 'TITULAIRE TEST', iban: 'FR7612345678901234567890123', bic: 'TESTFRPP' }
@@ -107,4 +107,39 @@ test('migration : éteinte par défaut, fermée au public', () => {
   assert.equal((sql.match(/enable row level security/g) || []).length, 3)
   assert.match(sql, /revoke all on function[\s\S]+from public, anon, authenticated/)
   assert.doesNotMatch(sql, /update public\.(rdv_|bookings|gift_cards|mediumia_|lumia_)/)
+})
+
+const unfinished = (over = {}) => row({ source: 'rdv', reason: 'unfinished', label: 'Guidance de chemin de vie — Visio', service_slug: 'guidance-de-chemin-de-vie-visio', starts_at: '2027-01-19T08:30:00Z', ...over })
+
+test('réservation laissée au paiement : un rappel sans RIB, avec un lien vers le même horaire', async () => {
+  const db = fakeDb([unfinished()]); const mails = []
+  const counts = await sendPaymentHelp(db, { lookup: unpaid, bank, owner: 'owner@example.com', send: async (m) => { mails.push(m); return { status: 'sent', id: '1' } } })
+  assert.deepEqual(counts, { sent: 1 })
+  assert.equal(mails.length, 2)
+  for (const mail of mails) assert.doesNotMatch(mail.text + mail.html, /IBAN|FR76|MIA-/)
+  assert.match(mails[0].text, /#reprise=guidance-de-chemin-de-vie-visio,2027-01-19,09:30/)
+  assert.match(mails[0].text, /l’horaire n’est pas gardé/)
+  assert.doesNotMatch(mails[0].text, /claire@example/)
+  assert.match(mails[1].subject, /Rappel envoyé/)
+})
+
+test('rappel : jamais si PayPal a encaissé ou si la personne a réservé depuis', async () => {
+  const paid = async () => ({ ok: true, status: 200, data: { status: 'COMPLETED', purchase_units: [{ payments: { captures: [{ status: 'COMPLETED' }] } }] } })
+  assert.deepEqual(await sendPaymentHelp(fakeDb([unfinished()]), { lookup: paid, bank, send: async () => assert.fail('aucun envoi') }), { paid: 1 })
+  assert.deepEqual(await sendPaymentHelp(fakeDb([unfinished()], 'skipped'), { lookup: unpaid, bank, send: async () => assert.fail('aucun envoi') }), { skipped: 1 })
+})
+
+test('rappel : heure de Paris été comme hiver, aucun tiret long, saisie échappée', () => {
+  assert.match(resumeLink(unfinished({ starts_at: '2027-07-06T06:00:00Z' })), /,2027-07-06,08:00$/)
+  const mail = buildUnfinishedEmail(unfinished({ first_name: '<b>x</b>' }))
+  assert.doesNotMatch(mail.text + mail.html + mail.subject, /[—–]|undefined/)
+  assert.doesNotMatch(mail.html, /<b>x/)
+})
+
+test('migration du rappel : éteinte par défaut, fermée au public, sans toucher aux réservations', () => {
+  const sql = fs.readFileSync(new URL('../supabase/migrations/20261227140000_rdv_unfinished_reminder.sql', import.meta.url), 'utf8')
+  assert.match(sql, /add column unfinished_since timestamptz;/)
+  assert.doesNotMatch(sql, /set unfinished_since|unfinished_since timestamptz default/)
+  assert.match(sql, /revoke all on function public\.payment_help_unfinished_ok\(text\), public\.payment_help_collect_unfinished\(\) from public, anon, authenticated/)
+  assert.doesNotMatch(sql, /(update|delete from|insert into) public\.(rdv_|bookings|gift_cards|mediumia_|lumia_)/)
 })

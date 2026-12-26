@@ -41,6 +41,8 @@ const LABELS = {
   rdv_view: 'Visites prise de rendez-vous',
   rdv_booking_started: 'Prestations RDV choisies',
   rdv_funnel_service: 'RDV payants · prestations sélectionnées',
+  rdv_funnel_dates: 'RDV payants · dates libres affichées',
+  rdv_funnel_day: 'RDV payants · jour ouvert dans le calendrier',
   rdv_funnel_slot: 'RDV payants · créneaux choisis',
   rdv_funnel_contact: 'RDV payants · coordonnées validées',
   rdv_funnel_paypal_buttons: 'RDV payants · boutons PayPal affichés',

@@ -54,3 +54,13 @@ test('availability loading state is visually prominent', () => {
   assert.match(page, /text-sm font-semibold text-deep/)
   assert.match(page, /animate-spin/)
 })
+
+test('une ouverture exceptionnelle de l’agenda (un samedi) est réservable dans le calendrier', () => {
+  const page = readPage()
+  // Tout le mois est demandé au serveur, pas seulement les jours habituels.
+  assert.match(page, /if \(dt >= minDate && dt <= maxDate\) candidates\.push\(dt\)/)
+  // Le serveur a le dernier mot : un jour hors semaine n’ouvre que s’il y confirme une place.
+  assert.match(page, /return opensOnWeekday\(date\) \|\| dayAvail\[toDateStr\(date\)\] === true/)
+  // Le contrôle de secours, jour par jour, reste limité aux jours habituels.
+  assert.match(page, /!== undefined \|\| !opensOnWeekday\(dt\)\) return null/)
+})

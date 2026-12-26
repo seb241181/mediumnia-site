@@ -109,6 +109,7 @@
   .muse-home .cosmic-library__portrait img { min-height: 0; height: 135px; }
   .muse-home .cosmic-library__actions { grid-column: 1; grid-row: 4; justify-content: center; width: 100%; }
   .muse-home .muse-hero__formation-link { grid-column: 1; grid-row: 5; justify-self: center; }
+  .muse-home .muse-hero__chrono-link { grid-row: 6; }
   .muse-presence__grid, .muse-conferences__grid, .muse-lumia__grid { grid-template-columns: 1fr; }
   .muse-lumia__cards { height: 210px; }
   .muse-lumia__cards img { width: 108px; }

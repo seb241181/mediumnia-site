@@ -161,6 +161,7 @@ export default function CosmicLibraryHero({ onOpenPro, onOpenFormation, onOpenOr
             event.preventDefault()
             onOpenFormation()
           }}>Découvrir aussi ma formation →</a>
+          <a className="muse-hero__formation-link muse-hero__chrono-link" href="#decouvrir">Choisir mes trois étoiles avec ChronoSphère →</a>
 
           <a
             className="cosmic-library__quiz cosmic-reveal cosmic-reveal--actions"

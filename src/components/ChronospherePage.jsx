@@ -877,6 +877,12 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
             <p className="mt-4 font-georgia text-sm font-semibold text-deep">
               1 tirage à {singlePrice || '5,00 € TTC'} · 3 tirages à {packPrice || '9,90 € TTC'}
             </p>
+            {draft.fromHome && !reading && !result && !showPayment && !pendingPayment && !legacyPendingPayment && numbers.every(Boolean) && (
+              <div className="mx-auto mt-5 max-w-xl rounded-2xl border border-gold/50 bg-white px-5 py-4">
+                <p className="font-georgia text-base leading-relaxed text-deep">Vos trois cartes sont posées : <strong>{numbers.join(' · ')}</strong></p>
+                <a href="#chronosphere-start" className="mt-3 inline-flex min-h-[48px] items-center rounded-full bg-gold px-6 font-georgia text-sm font-bold text-deep transition-colors hover:bg-gold/90">Préparer ma lecture ↓</a>
+              </div>
+            )}
           </div>
 
           {/* L'exemple d'abord : voir une lecture avant toute explication. */}

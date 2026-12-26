@@ -14,7 +14,7 @@ const image = (astre) => `/images/lignes-de-temps/astres/${astre}.webp`
 export function PlanetesDecor({ astres, className = '' }) {
   return (
     <span className={`planetes-decor ${className}`} aria-hidden="true">
-      {astres.map((astre) => <img key={astre} src={image(astre)} alt="" width="180" height="180" className={`planetes-decor__${astre}`} />)}
+      {astres.map((astre) => <img key={astre} src={image(astre)} alt="" loading="lazy" width="180" height="180" className={`planetes-decor__${astre}`} />)}
     </span>
   )
 }

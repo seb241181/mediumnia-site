@@ -24,6 +24,7 @@ const LABELS = {
   chronosphere_example_view: 'Vues exemple Chronosphère',
   chronosphere_example_cta: 'Clics depuis l’exemple',
   chronosphere_view: 'Visites Chronosphère',
+  chronosphere_home_cards: 'Chronosphère · trois cartes posées sur l’accueil',
   chronosphere_offer_chosen: 'Chronosphère · offres choisies',
   chronosphere_form_ready: 'Chronosphère · formulaires complétés',
   chronosphere_payment_opened: 'Paiements Chronosphère ouverts',

@@ -41,7 +41,7 @@ export default function ProductDetail({ product, onClose, onPurchaseRequest }) {
               <a href={product.purchaseUrl} target="_blank" rel="noopener noreferrer">{product.purchaseLabel || 'Voir chez le vendeur'}</a>
             ) : (
               <button type="button" disabled={isComingSoon} onClick={() => onPurchaseRequest(product)}>
-                {isComingSoon ? 'Prochainement' : (product.purchaseLabel || 'Acheter — bientôt disponible')}
+                {isComingSoon ? 'Prochainement' : (product.purchaseLabel || 'Acheter : bientôt disponible')}
               </button>
             )}
           </div>

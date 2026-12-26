@@ -115,8 +115,8 @@ oracleTest = replaceRequired(
 await writeFile(oracleTestPath, oracleTest)
 
 let legalPages = await readFile(legalPagesPath, 'utf8')
-const legalAnchor = `      <Section title="Données collectées — Essai MediumIA">`
-const legalSection = `      <Section title="Séquence gratuite — 3 exercices MediumIA">\n        <p>\n          Après votre tirage Oracle gratuit, vous pouvez demander facultativement une séquence limitée à trois e-mails\n          contenant des exercices issus de la Formation MediumIA. Cette demande est distincte du tirage gratuit et ne conditionne jamais l’accès au résultat.\n        </p>\n        <p>\n          Base légale : votre consentement explicite, donné au moyen d’une case dédiée non pré-cochée.\n          La séquence comprend uniquement trois e-mails et ne constitue pas une inscription automatique à une newsletter générale.\n        </p>\n        <p>\n          L’adresse e-mail est transmise à Resend au moment de la programmation des trois envois. MediumIA ne conserve pas cette adresse en clair dans Supabase pour cette séquence :\n          la base conserve uniquement un hash de l’adresse, la date et la version du consentement, le statut de la séquence, les identifiants techniques des envois programmés\n          et le hash du jeton de désinscription.\n        </p>\n        <p>\n          Chaque e-mail contient un lien de désinscription. En cas de retrait du consentement, MediumIA enregistre immédiatement la désinscription et demande l’annulation des envois encore programmés auprès de Resend.\n        </p>\n      </Section>\n\n${legalAnchor}`
+const legalAnchor = `      <Section title="Données collectées : Essai MediumIA">`
+const legalSection = `      <Section title="Séquence gratuite : 3 exercices MediumIA">\n        <p>\n          Après votre tirage Oracle gratuit, vous pouvez demander facultativement une séquence limitée à trois e-mails\n          contenant des exercices issus de la Formation MediumIA. Cette demande est distincte du tirage gratuit et ne conditionne jamais l’accès au résultat.\n        </p>\n        <p>\n          Base légale : votre consentement explicite, donné au moyen d’une case dédiée non pré-cochée.\n          La séquence comprend uniquement trois e-mails et ne constitue pas une inscription automatique à une newsletter générale.\n        </p>\n        <p>\n          L’adresse e-mail est transmise à Resend au moment de la programmation des trois envois. MediumIA ne conserve pas cette adresse en clair dans Supabase pour cette séquence :\n          la base conserve uniquement un hash de l’adresse, la date et la version du consentement, le statut de la séquence, les identifiants techniques des envois programmés\n          et le hash du jeton de désinscription.\n        </p>\n        <p>\n          Chaque e-mail contient un lien de désinscription. En cas de retrait du consentement, MediumIA enregistre immédiatement la désinscription et demande l’annulation des envois encore programmés auprès de Resend.\n        </p>\n      </Section>\n\n${legalAnchor}`
 legalPages = replaceRequired(
   legalPages,
   legalAnchor,
@@ -125,8 +125,8 @@ legalPages = replaceRequired(
 )
 legalPages = replaceRequired(
   legalPages,
-  `<li>Resend — emails transactionnels</li>`,
-  `<li>Resend — emails transactionnels et séquences e-mail demandées par consentement</li>`,
+  `<li>Resend : emails transactionnels</li>`,
+  `<li>Resend : emails transactionnels et séquences e-mail demandées par consentement</li>`,
   'privacy policy Resend role',
 )
 await writeFile(legalPagesPath, legalPages)

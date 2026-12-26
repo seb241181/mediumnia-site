@@ -18,8 +18,8 @@ rdv = replaceOnce(
 
 rdv = replaceOnce(
   rdv,
-  `    modalityLabel:  (svc.modality || []).map(m => MODALITY_LABELS[m] || m).join(' · ') || '—',\n    bookingMode:    svc.booking_mode || 'instant',\n`,
-  `    modalityLabel:  (svc.modality || []).map(m => MODALITY_LABELS[m] || m).join(' · ') || '—',\n    bookingMode:    svc.booking_mode || 'instant',\n    reservationPaymentKind: svc.reservation_payment_kind || 'none',\n    reservationPaymentCents: Number(svc.reservation_payment_cents || 0),\n    reservationPaymentLabel: Number(svc.reservation_payment_cents || 0) > 0\n      ? \`${'${(Number(svc.reservation_payment_cents) / 100).toFixed(2).replace(\'.\', \',\')}'} €\`\n      : null,\n`,
+  `    modalityLabel:  (svc.modality || []).map(m => MODALITY_LABELS[m] || m).join(' · ') || 'À préciser',\n    bookingMode:    svc.booking_mode || 'instant',\n`,
+  `    modalityLabel:  (svc.modality || []).map(m => MODALITY_LABELS[m] || m).join(' · ') || 'À préciser',\n    bookingMode:    svc.booking_mode || 'instant',\n    reservationPaymentKind: svc.reservation_payment_kind || 'none',\n    reservationPaymentCents: Number(svc.reservation_payment_cents || 0),\n    reservationPaymentLabel: Number(svc.reservation_payment_cents || 0) > 0\n      ? \`${'${(Number(svc.reservation_payment_cents) / 100).toFixed(2).replace(\'.\', \',\')}'} €\`\n      : null,\n`,
   'service payment fields',
 )
 

@@ -10,7 +10,7 @@ export default function LegalFooter({ onNavigate }) {
     <footer className="border-t border-gold/20 px-6 py-10 text-center">
       <img src="/images/brand/MEDIUMIA_logo_transparent_2026-08-16.png" alt="MediumIA" className="w-32 md:w-40 mx-auto mb-4" />
       <div className="font-georgia text-[11px] text-mist space-y-0.5 mb-5">
-        <p>Sébastien Seguin, entrepreneur individuel — SIRET 81918584400027</p>
+        <p>Sébastien Seguin, entrepreneur individuel, SIRET 81918584400027</p>
         <p>contact@mediumia.fr</p>
       </div>
       <div className="mb-5 flex items-center justify-center gap-3" aria-label="Sébastien sur les réseaux sociaux">

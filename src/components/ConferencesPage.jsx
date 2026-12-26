@@ -149,7 +149,7 @@ export default function ConferencesPage({ onBack, onNavigate }) {
             <p className="mx-auto mt-6 max-w-2xl font-georgia text-base leading-relaxed text-cream/70 md:text-lg">Je vous propose une heure en direct pour vous présenter mon approche MediumIA, expérimenter les premières bases de la pratique et répondre à vos questions.</p>
             <p className="mt-5 font-georgia text-lg font-semibold tracking-wide text-gold md:text-2xl">{eventDate} · {duration}</p>
             <div className="mx-auto mt-7 max-w-2xl rounded-2xl border border-gold/35 bg-gold/10 px-5 py-4">
-              <p className="font-georgia text-sm font-semibold text-gold">🎁 1 formation MediumIA complète offerte en direct — valeur {prizeValue}</p>
+              <p className="font-georgia text-sm font-semibold text-gold">🎁 1 formation MediumIA complète offerte en direct, valeur {prizeValue}</p>
               <p className="mt-1 font-georgia text-xs leading-relaxed text-cream/55">Tirage au sort parmi les participants présents ayant validé leur participation pendant le direct. Sans obligation d’achat.</p>
             </div>
             <div className="mt-9 flex items-center justify-center">

@@ -40,7 +40,7 @@ function ProductCard({ product, onOpen, onOpenOracle, onOpenFormation }) {
 
   const Card = external || internalLink ? 'a' : 'article'
   const cardProps = external
-    ? { href: product.purchaseUrl, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${product.name} — ${product.purchaseLabel || 'voir chez le vendeur'}` }
+    ? { href: product.purchaseUrl, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${product.name} : ${product.purchaseLabel || 'voir chez le vendeur'}` }
     : internalLink ? { href: product.href, onClick: openInApp } : { onClick: handleClick }
 
   return (
@@ -103,7 +103,7 @@ function SpotlightCard({ product, onOpenFormation }) {
   }
   return (
     <article className="bloc-clair mb-6 grid overflow-hidden rounded-2xl border border-gold/40 shadow-[0_14px_40px_rgba(26,21,53,.16)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <a href={product.href} onClick={open} className="block bg-deep" aria-label={`${product.name} — découvrir la formation`}>
+      <a href={product.href} onClick={open} className="block bg-deep" aria-label={`${product.name} : découvrir la formation`}>
         <img src={product.coverImage} alt="Couverture de la Formation MediumIA : 25 modules, 4 niveaux, Sébastien Seguin" loading="lazy" decoding="async" className="h-full max-h-[340px] w-full object-cover md:max-h-none" />
       </a>
       <div className="flex flex-col p-7 md:p-9">
@@ -151,7 +151,7 @@ function EchoFeesBanner() {
           L'Écho des Fées
         </h3>
         <p className="font-georgia text-base md:text-lg italic leading-relaxed max-w-xl" style={{ color: '#4A3F6B' }}>
-          Des objets choisis avec soin pour accompagner les espaces et les pratiques — retenus pour leur qualité, leur histoire et leur provenance.
+          Des objets choisis avec soin pour accompagner les espaces et les pratiques, retenus pour leur qualité, leur histoire et leur provenance.
         </p>
       </div>
     </div>
@@ -189,7 +189,7 @@ export default function BoutiqueEcommerce({ id = 'boutique', compact = false, on
       return
     }
     setSelectedProduct(null)
-    setNotice(`« ${product.name} » — paiement bientôt disponible.`)
+    setNotice(`« ${product.name} » : paiement bientôt disponible.`)
     window.setTimeout(() => setNotice(''), 4000)
   }
 

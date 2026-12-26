@@ -25,7 +25,7 @@ function statusLabel(doc) {
   if (doc.status === 'processing') return 'Analyse en cours'
   if (doc.status === 'error') return 'Analyse à relancer'
   if (doc.status === 'archived') return 'Archivé'
-  return 'Stocké — analyse à relancer'
+  return 'Stocké, analyse à relancer'
 }
 
 function sizeLabel(value) {

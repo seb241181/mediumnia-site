@@ -79,7 +79,7 @@ export default function ConsultationSection({
       <header className="consultation-module__header">
         <p className="consultation-eyebrow">Consulter chez MediumIA</p>
         <h2 id={`${id}-title`}>Rencontrer, ressentir,<br /><em>être accompagné.</em></h2>
-        <p>MediumIA est aussi né de pratiques humaines réelles — une écoute attentive et un accompagnement ancré dans l’expérience.</p>
+        <p>MediumIA est aussi né de pratiques humaines réelles : une écoute attentive et un accompagnement ancré dans l’expérience.</p>
       </header>
 
       <div className={`consultation-module__practitioners${visiblePractitioners.length === 1 ? ' consultation-module__practitioners--single' : ''}`}>

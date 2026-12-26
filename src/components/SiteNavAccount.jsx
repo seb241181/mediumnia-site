@@ -45,7 +45,7 @@ export default function SiteNavAccount() {
   const label = accountButtonLabel({ user, firstName })
   return (
     <div ref={wrapRef} data-site-nav-account className="relative">
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu" aria-label={`Mon espace MediumIA — ${label}`} className={button}>
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu" aria-label={`Mon espace MediumIA : ${label}`} className={button}>
         <span aria-hidden="true" className="site-nav__account-icon text-gold">◈</span>
         <span className="site-nav__account-label max-w-[5.5rem] truncate md:max-w-[9rem]">{label}</span>
       </button>

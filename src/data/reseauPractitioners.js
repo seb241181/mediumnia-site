@@ -14,7 +14,7 @@ export const reseauPractitioners = [
     founderNumber: 1,
     membership: 'Membre de l’AFMASP',
     introduction: "Spécialisée dans l’accompagnement du deuil, Amandine reçoit les adultes et les adolescents qui traversent une difficulté, une période de questionnement ou une étape de vie.",
-    approach: "L’accompagnement peut répondre à un besoin ponctuel — être écouté, soutenu ou y voir plus clair — ou s’inscrire dans un travail thérapeutique sur plusieurs séances, selon les besoins et le cheminement de chacun.",
+    approach: "L’accompagnement peut répondre à un besoin ponctuel (être écouté, soutenu ou y voir plus clair) ou s’inscrire dans un travail thérapeutique sur plusieurs séances, selon les besoins et le cheminement de chacun.",
     spirituality: "Sensible aux questionnements spirituels et à la dimension globale de l’être, Amandine accueille chaque personne avec bienveillance, respect et sans jugement, dans le respect de son histoire, de ses valeurs et de son propre rythme.",
     specialties: [
       'Deuil',
@@ -176,7 +176,7 @@ export const reseauPractitioners = [
     membership: 'Clara Sidler · Bien-être holistique',
     introduction: "Clara Sidler propose une approche holistique qui relie médiumnité, soins énergétiques et tarot évolutif. Son parcours associe également nutrition holistique, yoga, méditation en pleine conscience et Reiki, avec une recherche d’équilibre entre le corps, la nature et la dimension spirituelle.",
     approachTitle: 'Relier corps, nature et spiritualité',
-    approach: "Son accompagnement s’inscrit dans une vision globale du mieux-être. Clara s’appuie sur différentes pratiques acquises au fil de son parcours — nutrition holistique, yoga, Pilates, méditation, Reiki, canalisation et tarot — afin de proposer des séances adaptées au besoin exprimé. Les consultations publiées sur son site sont notamment accessibles à distance, avec des interventions à domicile possibles sur demande.",
+    approach: "Son accompagnement s’inscrit dans une vision globale du mieux-être. Clara s’appuie sur différentes pratiques acquises au fil de son parcours (nutrition holistique, yoga, Pilates, méditation, Reiki, canalisation et tarot) afin de proposer des séances adaptées au besoin exprimé. Les consultations publiées sur son site sont notamment accessibles à distance, avec des interventions à domicile possibles sur demande.",
     spiritualityTitle: 'Médiumnité et transmission',
     spirituality: "Pour ses séances de médiumnité, Clara indique travailler autour du lien avec les proches décédés et les guides spirituels, en transmettant les éléments qu’elle perçoit au cours de la consultation. Elle conseille, lorsque cela est possible, d’apporter une photo ou un vêtement du défunt afin de soutenir ce travail. La médiumnité, le tarot, le Reiki et les soins énergétiques relèvent d’une démarche de bien-être et d’exploration personnelle et ne se substituent pas à un diagnostic, un traitement ou un suivi médical.",
     specialties: [
@@ -294,11 +294,11 @@ export const reseauPractitioners = [
     servicesTitle: 'Des espaces pour déposer, se recentrer et avancer',
     services: [
       { name: 'Massages & modelages bien-être', duration: '30 min · 1 h', price: '25 € · 50 €' },
-      { name: 'Le Souffle de Lumière — soin énergétique global', duration: '30 min · 1 h', price: '25 € · 50 €' },
+      { name: 'Le Souffle de Lumière : soin énergétique global', duration: '30 min · 1 h', price: '25 € · 50 €' },
       { name: 'Magnétisme', duration: '1 h', price: '50 €' },
       { name: 'Guidances intuitives par les cartes', duration: '30 min · 1 h', price: '25 € · 50 €' },
       { name: 'Temps d’écoute & accompagnement émotionnel', duration: '30 min · 1 h', price: '25 € · 50 €' },
-      { name: 'La Parenthèse des émotions — Parent & enfant', duration: '1 h', price: '50 €' },
+      { name: 'La Parenthèse des émotions : Parent & enfant', duration: '1 h', price: '50 €' },
       { name: 'Cercles & moments de reconnexion', duration: 'Selon l’événement', price: 'Tarif annoncé selon l’événement' },
     ],
     trainings: [
@@ -327,7 +327,7 @@ export const reseauPractitioners = [
     approachTitle: 'Une approche humaine, intuitive et personnalisée',
     approach: 'Chaque personne arrive avec son histoire, ses émotions, ses questionnements et ses besoins du moment. Ophélie prend d’abord le temps d’écouter, d’accueillir et de ressentir, puis mobilise les outils qui lui semblent les plus adaptés à ce qui émerge au cours de la rencontre. Elle ne travaille pas selon un protocole identique pour tous.',
     spiritualityTitle: 'La personne reste actrice de son cheminement',
-    spirituality: 'Ses ressentis et ses différents outils — médiumnité, guidance intuitive, énergétique, hypnose spirituelle et approche corporelle — viennent soutenir l’accompagnement dans le respect du rythme, du libre arbitre et des limites de chacun. L’intention n’est pas d’apporter des réponses toutes faites, mais d’aider la personne à retrouver ses propres ressources.',
+    spirituality: 'Ses ressentis et ses différents outils (médiumnité, guidance intuitive, énergétique, hypnose spirituelle et approche corporelle) viennent soutenir l’accompagnement dans le respect du rythme, du libre arbitre et des limites de chacun. L’intention n’est pas d’apporter des réponses toutes faites, mais d’aider la personne à retrouver ses propres ressources.',
     quote: 'Mon intention n’est pas d’apporter toutes les réponses, mais d’aider chacun à retrouver les siennes.',
     forWhom: 'Les accompagnements d’Ophélie s’adressent aux personnes qui ressentent le besoin de faire une pause, de déposer une charge émotionnelle, de traverser une période de changement, d’éclairer un questionnement ou simplement de retrouver davantage de connexion avec elles-mêmes. Il n’est pas nécessaire d’arriver avec une demande parfaitement définie : l’accompagnement se construit à partir de ce qui est présent au moment de la rencontre.',
     specialties: [

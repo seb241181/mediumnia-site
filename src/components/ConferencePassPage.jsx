@@ -14,7 +14,7 @@ const STUDENT_SPACE_URL = IS_PREVIEW
   : 'https://espace.mediumia.fr'
 
 function formatPrice(cents, currency = 'EUR') {
-  if (!Number.isInteger(cents)) return '—'
+  if (!Number.isInteger(cents)) return '…'
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(cents / 100)
 }
 

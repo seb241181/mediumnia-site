@@ -92,7 +92,7 @@ function Share({ day, hits }) {
       <div className="mt-2 grid grid-cols-2 gap-2">
         <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}`} onClick={() => track('defi_share_facebook')} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1b4fa0] text-white`}>Facebook</a>
         <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} onClick={() => track('defi_share_whatsapp')} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1f8f4e] text-white`}>WhatsApp</a>
-        <button type="button" onClick={copy} className={`${btn} col-span-2 border border-gold/40 bg-white text-deep`}>{copied ? 'Copié ✓ — collez-le où vous voulez' : 'Copier le texte'}</button>
+        <button type="button" onClick={copy} className={`${btn} col-span-2 border border-gold/40 bg-white text-deep`}>{copied ? 'Copié ✓ Collez-le où vous voulez' : 'Copier le texte'}</button>
       </div>
     </div>
   )

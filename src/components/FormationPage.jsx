@@ -31,7 +31,7 @@ const INCLUS = [
 const POINTS = [
   { titre: 'Pas de mystère inutile', texte: "Tout est expliqué clairement. Pas de jargon obscur, pas de rituels imposés. Vous comprenez ce que vous faites et pourquoi." },
   { titre: 'Le cœur au centre', texte: "Ce parcours place le cœur comme véritable centre de la pratique médiumnique. Le cœur est votre émetteur-récepteur. Le cerveau n'est qu'un processeur." },
-  { titre: 'La souveraineté comme protection', texte: "Votre souveraineté intérieure est votre première et meilleure protection. Vous apprenez à la poser à chaque pratique — sans peur ni rituels compliqués." },
+  { titre: 'La souveraineté comme protection', texte: "Votre souveraineté intérieure est votre première et meilleure protection. Vous apprenez à la poser à chaque pratique, sans peur ni rituels compliqués." },
   { titre: "L'autonomie comme objectif", texte: "L'objectif n'est pas de vous rendre dépendant d'un enseignant ou d'un oracle. L'objectif est que vous trouviez votre propre voix et que vous appreniez à lui faire confiance." },
   { titre: "Un assistant facultatif, formé sur la méthode", texte: "MediumIA n'est pas la formation et ne me remplace pas. C'est un outil facultatif, formé sur le contenu de mes 25 modules et la vision du parcours, disponible uniquement si vous souhaitez vous en servir." },
 ]
@@ -61,7 +61,7 @@ const RENCONTRES_INFOS = [
 const POUR_QUI = [
   "Vous ressentez quelque chose depuis longtemps, sans savoir le nommer.",
   "Vous pratiquez déjà et cherchez à structurer ce que vous vivez.",
-  "Vous voulez apprendre dans la clarté — sans mystère inutile.",
+  "Vous voulez apprendre dans la clarté, sans mystère inutile.",
   "Vous cherchez l'autonomie, pas la dépendance à un enseignant.",
 ]
 
@@ -286,7 +286,7 @@ function FormationCheckout() {
     <div className="max-w-lg mx-auto">
       {config?.env === 'sandbox' && (
         <div className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-center">
-          <p className="font-georgia text-xs font-bold tracking-wider uppercase text-deep">Preview Sandbox — aucun argent réel</p>
+          <p className="font-georgia text-xs font-bold tracking-wider uppercase text-deep">Preview Sandbox : aucun argent réel</p>
           <p className="font-georgia text-xs text-mist mt-1">Le bouton PayPal ci-dessous utilisera un montant fictif de 1,00 €.</p>
         </div>
       )}
@@ -396,7 +396,7 @@ export default function FormationPage({ onBack, onNavigate }) {
         <section id="offre" data-formation-ux="progressive-first" className="px-6 py-14 scroll-mt-40">
           <div className="max-w-4xl mx-auto text-center">
             <p className="font-georgia text-gold tracking-[0.24em] text-xs uppercase mb-4">D’abord la méthode</p>
-            <h2 className="font-georgia font-medium text-3xl md:text-4xl leading-tight mb-3">Commencez par 29 € — continuez seulement si elle vous convient</h2>
+            <h2 className="font-georgia font-medium text-3xl md:text-4xl leading-tight mb-3">Commencez par 29 €, continuez seulement si elle vous convient</h2>
             <p className="font-georgia text-mist text-base leading-relaxed max-w-2xl mx-auto mb-4">Vous découvrez d’abord un vrai morceau de ma méthode. L’assistant IA est facultatif : votre achat porte d’abord sur le contenu, les exercices et la progression.</p>
 
             <ParcoursOffer />
@@ -414,7 +414,7 @@ export default function FormationPage({ onBack, onNavigate }) {
                   <DetailsMark className="text-gold text-xl" />
                 </summary>
                 <ul className="border-t border-gold/15 px-4 py-4 font-georgia text-sm text-deep/85 space-y-2">
-                  {['Introduction complète','Module 1 — L’Intention comme Porte','Exercices du Module 1','Carnet de pratique intégré','Assistant MediumIA facultatif pendant 30 jours','PDF Découverte personnel'].map((item) => (
+                  {['Introduction complète','Module 1 : L’Intention comme Porte','Exercices du Module 1','Carnet de pratique intégré','Assistant MediumIA facultatif pendant 30 jours','PDF Découverte personnel'].map((item) => (
                     <li key={item} className="flex gap-3 items-start"><span className="text-gold shrink-0">✓</span><span>{item}</span></li>
                   ))}
                 </ul>

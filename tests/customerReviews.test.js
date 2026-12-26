@@ -133,6 +133,6 @@ test('reviews are reachable, indexed, and the moderation page is not', () => {
 
 test('privacy policy describes the review data', () => {
   const legal = fs.readFileSync(new URL('../src/components/LegalPages.jsx', import.meta.url), 'utf8')
-  assert.match(legal, /Données collectées — Avis clients/)
+  assert.match(legal, /Données collectées : Avis clients/)
   assert.match(legal, /Aucune adresse IP n’est enregistrée/)
 })

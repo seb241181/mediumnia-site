@@ -39,7 +39,7 @@ const SERVICE_SLUG_RE = /^[a-zA-Z0-9_\-]{1,100}$/
 const CONFIG_REQUIRED = (notice) => ({
   mode: 'configuration_required',
   slots: [],
-  notice: notice || 'Réservations temporairement indisponibles — configuration en cours.',
+  notice: notice || 'Réservations temporairement indisponibles : configuration en cours.',
 })
 
 // Grille, conversion Paris → UTC et règle de conflit : lib/rdvAvailability.js
@@ -176,7 +176,7 @@ async function handleRange(req, res, slug) {
       accessToken = decrypt(conn.access_token_enc)
     }
   } catch {
-    return res.status(200).json({ mode: 'error', slots: [], notice: 'Impossible de rafraîchir le token Google — reconnectez votre agenda.' })
+    return res.status(200).json({ mode: 'error', slots: [], notice: 'Impossible de rafraîchir le token Google : reconnectez votre agenda.' })
   }
 
   try {
@@ -375,7 +375,7 @@ export default async function handler(req, res) {
       accessToken = decrypt(conn.access_token_enc)
     }
   } catch {
-    return res.status(200).json({ mode: 'error', slots: [], notice: 'Impossible de rafraîchir le token Google — reconnectez votre agenda.' })
+    return res.status(200).json({ mode: 'error', slots: [], notice: 'Impossible de rafraîchir le token Google : reconnectez votre agenda.' })
   }
 
   // Fenêtre de la journée (bornes des règles) + extension par les buffers

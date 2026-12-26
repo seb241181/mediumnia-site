@@ -62,7 +62,7 @@ export default function BankTransferOption({
       </button>
       {expanded && (
       <div id="rdv-bank-transfer-details" className="mt-3 rounded-xl border border-gold/30 bg-white/80 p-4">
-      <p className="font-georgia text-xs uppercase tracking-[.16em] text-gold">Paiement par virement — mode d’emploi</p>
+      <p className="font-georgia text-xs uppercase tracking-[.16em] text-gold">Paiement par virement : mode d’emploi</p>
       <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">
         Vous pouvez effectuer un virement pour les arrhes ou pour la totalité.
         Le créneau sera <strong>réservé</strong>. Votre virement restera à vérifier par Sébastien.

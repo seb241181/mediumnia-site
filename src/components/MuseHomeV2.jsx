@@ -53,7 +53,7 @@ export function MuseLumia() {
         </div>
         <div className="muse-lumia__text">
           <p className="muse-kicker">Réservée aux propriétaires de l’Oracle Au-de-l’Âme</p>
-          <h2 id="muse-lumia-title">Lumïa — La Renaissance</h2>
+          <h2 id="muse-lumia-title">Lumïa · La Renaissance</h2>
           <p className="muse-lumia__voice">Votre oracle retrouve sa voix.</p>
           <p>Prolongez vos tirages, explorez vos symboles et retrouvez votre espace de guidance.</p>
           <p className="muse-lumia__owners">Lumïa accompagne le jeu de cartes : son accès est réservé à celles et ceux qui l’ont acheté, sans supplément, avec l’adresse e-mail de leur achat.</p>

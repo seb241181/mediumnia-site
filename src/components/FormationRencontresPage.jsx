@@ -64,7 +64,7 @@ function SessionCard({ session, busy, onBook, onCancel }) {
         <div>
           <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">{capitalize(dayLabel(session.startsAt))}</p>
           <h3 className="mt-1 font-georgia text-xl text-deep">{session.title}</h3>
-          <p className="mt-1 font-georgia text-sm text-mist">{hourLabel(session.startsAt)} – {hourLabel(session.endsAt)} (heure de Paris) · en visio</p>
+          <p className="mt-1 font-georgia text-sm text-mist">{hourLabel(session.startsAt)} à {hourLabel(session.endsAt)} (heure de Paris) · en visio</p>
         </div>
         {states[session.state]}
       </div>

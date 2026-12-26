@@ -158,5 +158,5 @@ export function percentages(scores) {
 export function quizShareText(dominant) {
   const profile = PROFILES[dominant]
   if (!profile) return `Quel est votre canal de perception ? Découvrez-le en 2 minutes.\n${QUIZ_SHARE_URL}`
-  return `✦ Mon canal de perception dominant : ${profile.name} — « ${profile.motto} ».\nEt vous, quel est le vôtre ? Quiz gratuit en 2 minutes.\n${QUIZ_SHARE_URL}`
+  return `✦ Mon canal de perception dominant : ${profile.name}, « ${profile.motto} ».\nEt vous, quel est le vôtre ? Quiz gratuit en 2 minutes.\n${QUIZ_SHARE_URL}`
 }

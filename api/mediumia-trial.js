@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto'
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js'
 import { GUARDIAN_SYSTEM } from '../lib/guardianKnowledge.js'
 import { sendEmail, escapeHtml } from '../lib/transactionalEmail.js'
+import { sansTiretsLongs } from '../lib/sansTiretsLongs.js'
 import { textFromOpenAIResponse, usableOpenAIModel } from '../lib/openaiText.js'
 
 const HOURLY_LIMIT = 10
@@ -170,7 +171,7 @@ async function handleGuardian(req, res) {
       })
     }
 
-    const reply = textFromOpenAIResponse(data)
+    const reply = sansTiretsLongs(textFromOpenAIResponse(data))
 
     return res.status(200).json({
       reply: reply || 'Un léger voile technique m\'empêche de vous répondre correctement. Pouvez-vous reformuler votre question en quelques mots ?',
@@ -435,7 +436,7 @@ export default async function handler(req, res) {
       .join('\n')
       .trim()
 
-    return res.status(200).json({ reply })
+    return res.status(200).json({ reply: sansTiretsLongs(reply) })
   } catch (err) {
     console.error('[mediumia-trial] Network error:', err?.name || 'Error')
     return res.status(500).json({ error: 'Une erreur est survenue. Réessayez dans quelques instants.' })

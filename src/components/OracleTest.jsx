@@ -94,7 +94,7 @@ export default function OracleTest() {
       const { interpretation, emailStatus } = await apiRes.json()
       setResult({ cards: drawnCards, interpretation })
       if (emailStatus === 'sent') {
-        setMessage("Tirage effectué — votre interprétation est ci-dessous et a été envoyée par e-mail.")
+        setMessage("Tirage effectué : votre interprétation est ci-dessous et a été envoyée par e-mail.")
       } else {
         setIsError(true)
         setMessage("Tirage effectué, mais l'e-mail n'a pas pu être envoyé. Votre interprétation reste disponible ci-dessous.")
@@ -127,7 +127,7 @@ export default function OracleTest() {
                 {['Ombre', 'Passage', 'Guérison'][idx]}
               </label>
               <input id={`oracle-num-${idx}`} type="number" min="0" max="44" value={numbers[idx]}
-                onChange={e => handleNumberChange(idx, e.target.value)} required placeholder="0–44"
+                onChange={e => handleNumberChange(idx, e.target.value)} required placeholder="0 à 44"
                 className="w-full font-georgia text-sm text-deep bg-white/80 border-2 border-gold/25 rounded-lg px-4 py-3 focus:outline-none focus:border-gold/60 transition-colors text-center" />
             </div>
           ))}

@@ -2,6 +2,8 @@
 // en une seule carte. Aucune donnée n'est modifiée : chaque déclinaison reste la
 // prestation d'origine (même slug, même prix, même mode de réservation).
 
+import { titreSansTiret } from './titreSansTiret.js'
+
 const VARIANT_SUFFIX_RE = /\s*(?:[—–-]\s*)?(?:(?:en|par|via)\s+)?(?:visioconf[ée]rence|visio|vid[ée]o|pr[ée]sence|pr[ée]sentiel|(?:à|a)\s+distance|t[ée]l[ée]phone)\s*$/i
 
 function stripAccents(value) {
@@ -66,7 +68,7 @@ export function groupServices(services) {
       title,
       variants: variants.map(v => ({
         ...v,
-        displayTitle: variants.length > 1 || v.title !== bestTitle ? `${title} — ${v.variantLabel}` : v.title,
+        displayTitle: variants.length > 1 || v.title !== bestTitle ? `${title} · ${v.variantLabel}` : titreSansTiret(v.title),
       })),
     }
   })

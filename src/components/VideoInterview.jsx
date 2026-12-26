@@ -49,7 +49,7 @@ export function InterviewMiniature() {
         {playing ? (
           <iframe
             src={youtubeEmbedUrl(video.youtubeId)}
-            title={`${video.title} — ${video.channel}`}
+            title={`${video.title} · ${video.channel}`}
             className="absolute inset-0 h-full w-full"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
@@ -116,7 +116,7 @@ export default function VideoInterview({ id = 'interview', onOpenRdv, onOpenVide
           {playing ? (
             <iframe
               src={youtubeEmbedUrl(video.youtubeId, start)}
-              title={`${video.title} — ${video.channel}`}
+              title={`${video.title} · ${video.channel}`}
               className="absolute inset-0 h-full w-full"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen

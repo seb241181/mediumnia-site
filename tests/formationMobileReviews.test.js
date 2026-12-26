@@ -25,7 +25,7 @@ test('formation mobile: expand, collapse, scrollable testimonials, and visio det
   assert.match(reviews, /Lire le témoignage complet/)
   assert.match(reviews, /snap-x snap-mandatory/)
   const page = read('src/components/FormationPage.jsx')
-  assert.match(page, /Voir les 5 dates et les thèmes du cycle 2027/)
+  assert.match(page, /Les 5 dates et les thèmes du cycle 2027/)
   assert.match(page, /Comment se déroulent les rencontres/)
   assert.match(page, /À qui s’adresse ce parcours/)
 })

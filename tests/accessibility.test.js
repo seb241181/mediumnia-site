@@ -20,8 +20,8 @@ test('small gold text uses the dark gold on light backgrounds only', () => {
   assert.match(css, /:is\(\.text-gold, \.text-gold\\\/80, \.text-gold\\\/90\):is\(\.text-\\\[9px\\\], \.text-\\\[10px\\\], \.text-\\\[11px\\\], \.text-xs, \.text-sm\)/)
   assert.match(css, /:not\(:is\(\.bg-deep,[^)]*\.on-dark\) \*\)/)
   assert.match(css, /color: #9b640b;/)
-  // Les blocs bleu nuit dont le fond vient d'un style en ligne sont marqués.
-  assert.match(read('src/App.jsx'), /className="on-dark cosmic-card-lift/)
-  assert.match(read('src/components/TrialChat.jsx'), /className="on-dark px-5 py-4/)
-  assert.match(read('src/components/SiteGuardian.jsx'), /className="on-dark px-4 py-3/)
+  // Hors haut et bandeau final de l'accueil, les blocs sont clairs (demande du 26/12).
+  assert.match(read('src/App.jsx'), /className="bloc-clair cosmic-card-lift/)
+  assert.match(read('src/components/TrialChat.jsx'), /className="bloc-clair px-5 py-4/)
+  assert.match(read('src/components/SiteGuardian.jsx'), /className="bloc-clair px-4 py-3/)
 })

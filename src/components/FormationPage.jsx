@@ -8,6 +8,7 @@ import { formationCheckoutHeaders } from '../lib/formationCredit.js'
 import TrialChat from './TrialChat'
 import SiteNav from './SiteNav'
 import PageRail from './PageRail'
+import FormationPortes from './FormationPortes'
 import { FormationReviewsBlock } from './ReviewsPage'
 import { RENCONTRES_CYCLE_1 } from '../../lib/formationRencontres.js'
 import '../styles/formation-page.css'
@@ -336,6 +337,11 @@ export default function FormationPage({ onBack, onNavigate }) {
   }, [])
 
   const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const ouvrirProgramme = () => {
+    const programme = document.getElementById('programme')
+    if (programme) programme.open = true
+    goTo('programme')
+  }
 
   return (
     <div className="cosmic-page cosmic-page--formation bg-cream min-h-screen text-deep">
@@ -444,19 +450,10 @@ export default function FormationPage({ onBack, onNavigate }) {
         </section>
 
         <section className="bg-deep/[0.04] px-6 py-12">
-          <div className="max-w-4xl mx-auto">
-            <p className="font-georgia text-gold tracking-[0.24em] text-xs uppercase mb-5 text-center">Ce parcours est pour vous si</p>
-            <details className="group rounded-xl border border-gold/25 bg-white/60">
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 font-georgia text-sm font-bold text-deep [&::-webkit-details-marker]:hidden">
-                <span className="flex-1">À qui s’adresse ce parcours ?</span>
-                <DetailsMark className="text-gold text-xl" />
-              </summary>
-              <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
-              {POUR_QUI.map((item, i) => (
-                <div key={i} className="flex gap-3 items-start rounded-xl border border-gold/25 p-4 bg-white/60"><span className="text-gold shrink-0 mt-0.5" aria-hidden="true">—</span><p className="font-georgia text-deep text-sm leading-relaxed">{item}</p></div>
-              ))}
-              </div>
-            </details>
+          <div className="formation-pour-qui">
+            <h2>À qui s’adresse ce parcours ?</h2>
+            <p>Ce parcours est pour vous si…</p>
+            <ul>{POUR_QUI.map((item) => <li key={item}>{item}</li>)}</ul>
           </div>
         </section>
 
@@ -473,21 +470,18 @@ export default function FormationPage({ onBack, onNavigate }) {
                 <p className="font-georgia text-sm font-bold text-deep">Le samedi, de 10 h à 12 h (heure de Paris)</p>
                 <span className="rounded-full border border-deep/20 bg-white/80 px-3 py-1 font-georgia text-[11px] uppercase tracking-[0.14em] text-deep">Réservations ouvertes</span>
               </div>
-              <details className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 font-georgia text-sm font-bold text-deep [&::-webkit-details-marker]:hidden md:px-7">
-                  <span className="flex-1">Voir les 5 dates et les thèmes du cycle 2027</span>
-                  <DetailsMark className="text-gold text-xl" />
-                </summary>
-                <ol className="divide-y divide-gold/15 border-t border-gold/15">
-                {RENCONTRES_CYCLE_1.map((r, i) => (
-                  <li key={r.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 px-5 py-4 md:grid-cols-[auto_minmax(0,15rem)_minmax(0,1fr)] md:px-7">
-                    <span className="font-georgia text-gold text-sm tracking-widest tabular-nums" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                    <time dateTime={r.startsAt} className="font-georgia text-deep font-medium">{r.label}</time>
-                    <span className="col-start-2 md:col-start-3 font-georgia text-deep/80">{r.theme}</span>
-                  </li>
-                ))}
-                </ol>
-              </details>
+              <h3 className="sr-only">Les 5 dates et les thèmes du cycle 2027</h3>
+              <ol className="formation-dates">
+                {RENCONTRES_CYCLE_1.map((r) => {
+                  const [, jour, mois] = r.label.split(' ')
+                  return (
+                    <li key={r.id}>
+                      <time dateTime={r.startsAt} aria-label={r.label}><strong>{jour}</strong>{mois}</time>
+                      <span>{r.theme}</span>
+                    </li>
+                  )
+                })}
+              </ol>
               <div className="border-t border-gold/20 px-5 py-5 text-center md:px-7">
                 <a href="/formation/rencontres" className="inline-flex min-h-[48px] items-center rounded-lg bg-deep px-7 py-3 font-georgia text-sm font-bold text-gold">Réserver ma place →</a>
                 <p className="mt-3 font-georgia text-xs text-mist">Réservé aux élèves de la formation complète. Connexion avec l'e-mail de votre espace élève.</p>

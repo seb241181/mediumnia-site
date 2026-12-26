@@ -196,6 +196,14 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
+      <Section title="Données collectées — ChronoSphère et espace client">
+        <p>
+          Votre lecture ChronoSphère est enregistrée avec une empreinte de l’adresse e-mail à laquelle elle a été envoyée,
+          et non l’adresse en clair. Si vous ouvrez un espace client avec cette même adresse, confirmée, cette empreinte permet
+          d’y retrouver vos lectures et leurs règlements. Vous pouvez demander leur suppression à contact@mediumia.fr.
+        </p>
+      </Section>
+
       <Section title="Données collectées — Agents MediumIA (espace Pro)">
         <p>
           L'espace Pro permet de créer des agents IA. Les données suivantes sont stockées dans Supabase :

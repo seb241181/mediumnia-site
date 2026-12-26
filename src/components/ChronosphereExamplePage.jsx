@@ -51,7 +51,7 @@ const NAISSANCE_FICTIVE = { birthDate: '1984-05-12', birthTime: '07:20' }
 
 function Section({ eyebrow, title, children, dark = false }) {
   return (
-    <article className={`rounded-3xl border p-6 md:p-8 ${dark ? 'border-deep bg-deep text-cream' : 'border-gold/25 bg-white/75 text-deep'}`}>
+    <article className={`rounded-3xl border p-6 md:p-8 ${dark ? 'border-gold/30 bloc-clair' : 'border-gold/25 bg-white/75 text-deep'}`}>
       <p className={`font-georgia text-[10px] uppercase tracking-[0.18em] ${dark ? 'text-gold' : 'text-gold'}`}>{eyebrow}</p>
       <h2 className={`mt-2 font-georgia text-2xl font-medium leading-tight md:text-3xl ${dark ? 'text-cream' : 'text-deep'}`}>{title}</h2>
       <div className={`mt-4 font-georgia text-[15px] leading-[1.85] md:text-base ${dark ? 'text-cream/80' : 'text-deep/80'}`}>
@@ -84,7 +84,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
           <div className="mx-auto mt-4 max-w-2xl rounded-2xl border border-gold/25 bg-gold/[.06] px-5 py-4 text-left">
             <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">Dans un vrai tirage</p>
             <p className="mt-2 font-georgia text-sm leading-relaxed text-deep/75">
-              Vous choisissez trois nombres entre 1 et 58. Ils correspondent à trois cartes existantes de mon Oracle des Lignes de Temps. ChronoSphère calcule ensuite votre thème natal et le ciel du moment, puis relie l’ensemble pour explorer des lignes de temps possibles — jamais un avenir unique présenté comme certain.
+              Vous choisissez trois nombres entre 1 et 58. Ils correspondent à trois cartes existantes de mon Oracle des Lignes de Temps. ChronoSphère calcule ensuite votre thème natal et le ciel du moment, puis relie l’ensemble pour explorer des lignes de temps possibles, jamais un avenir unique présenté comme certain.
             </p>
           </div>
         </section>
@@ -231,7 +231,7 @@ export default function ChronosphereExamplePage({ onBack, onOpenChronosphere, on
               L’exemple montre la structure. Votre vrai tirage utilise vos données de naissance, les trois fréquences choisies et votre thème pour produire une lecture différente.
             </p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              <button onClick={() => { trackMediumiaMetric('chronosphere_example_cta', 'chronosphere-example:chronosphere'); onOpenChronosphere() }} className="rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">Faire mon tirage — dès 5 € →</button>
+              <button onClick={() => { trackMediumiaMetric('chronosphere_example_cta', 'chronosphere-example:chronosphere'); onOpenChronosphere() }} className="rounded-xl bg-gold px-7 py-4 font-georgia text-base font-bold text-deep transition-opacity hover:opacity-90">Faire mon tirage dès 5 € →</button>
               <button onClick={onBack} className="rounded-xl border border-gold/45 px-7 py-4 font-georgia text-base font-bold text-deep transition-colors hover:bg-gold/[.08]">Retour à MediumIA</button>
             </div>
           </article>

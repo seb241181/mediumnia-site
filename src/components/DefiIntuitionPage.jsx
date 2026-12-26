@@ -261,7 +261,7 @@ export default function DefiIntuitionPage({ onBack, onNavigate }) {
                 <p className="mt-2 font-georgia text-sm text-mist">Les entraînements ne comptent pas dans votre série.</p>
               </div>
             ) : (
-              <div className="rounded-3xl bg-deep p-6 text-center text-cream md:p-8">
+              <div className="rounded-3xl bloc-clair p-6 text-center md:p-8">
                 <p className="font-georgia text-xs uppercase tracking-[0.2em] text-gold">Défi du jour</p>
                 <p className="mt-3 text-3xl tracking-[0.2em]" aria-hidden="true">{todayHits.map((h) => (h ? '🌟' : '🌑')).join('')}</p>
                 <p className="mt-2 font-georgia text-4xl">{todayHits.filter(Boolean).length} / {ROUNDS}</p>

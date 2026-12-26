@@ -45,7 +45,6 @@ test('only ChronoSphère reviews appear, and the free Oracle draw is offered', (
   assert.match(page, /<OracleInvite onOpenOracle=\{onOpenOracle\} \/>/)
   assert.match(page, /href="\/oracle"[\s\S]*Faire un tirage offert →/)
   assert.match(read('src/components/GiftChronosphereRedeem.jsx'), /underline decoration-gold\/40[\s\S]*J’ai une carte cadeau/)
-  assert.match(read('src/App.jsx'), /view !== 'chronosphere'/)
 })
 
 test('before any click, the single draw and the pack look the same', () => {

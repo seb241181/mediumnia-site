@@ -63,6 +63,14 @@ export default function SystemeSolaire() {
               : <span key={astre} className={`systeme__astre systeme__astre--${astre}`} style={style} aria-hidden="true">{visuel}</span>
           })}
         </div>
+        {/* Collé au ciel : sur téléphone, les planètes et le curseur se voient ensemble. */}
+        <div className="systeme__temps">
+          <button type="button" onClick={avancer} className="systeme__bouton">{lecture ? 'Pause' : jours >= HORIZON ? 'Revoir' : 'Faire avancer le temps'}</button>
+          <label className="systeme__curseur">
+            <span className="font-georgia text-sm text-deep">{jours === 0 ? 'Aujourd’hui, ' : ''}{new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)}</span>
+            <input type="range" min="0" max={HORIZON} value={jours} onChange={(event) => { setLecture(false); setJours(Number(event.target.value)) }} aria-label="Avancer de 0 à 120 jours" />
+          </label>
+        </div>
         <div className="systeme__carte" aria-live="polite">
           <CarteRetournee key={numero} numero={numero} />
           <div>
@@ -71,14 +79,6 @@ export default function SystemeSolaire() {
             <p className="mt-2 font-georgia text-base italic leading-relaxed text-deep">« {infos.phrase} »</p>
           </div>
         </div>
-      </div>
-
-      <div className="systeme__temps">
-        <button type="button" onClick={avancer} className="systeme__bouton">{lecture ? 'Pause' : jours >= HORIZON ? 'Revoir' : 'Faire avancer le temps'}</button>
-        <label className="systeme__curseur">
-          <span className="font-georgia text-sm text-deep">{jours === 0 ? 'Aujourd’hui, ' : ''}{new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)}</span>
-          <input type="range" min="0" max={HORIZON} value={jours} onChange={(event) => { setLecture(false); setJours(Number(event.target.value)) }} aria-label="Avancer de 0 à 120 jours" />
-        </label>
       </div>
 
       <div className="systeme__liste" role="group" aria-label="Choisir un astre">

@@ -46,9 +46,9 @@ function ProductCard({ product, onOpen, onOpenOracle, onOpenFormation }) {
   return (
     <Card
       {...cardProps}
-      className={`block border rounded-xl overflow-hidden cursor-pointer group transition-all hover:shadow-md hover:-translate-y-0.5 ${isForSale ? 'on-dark' : 'bg-white'}`}
+      className={`block border rounded-xl overflow-hidden cursor-pointer group transition-all hover:shadow-md hover:-translate-y-0.5 ${isForSale ? 'bloc-clair' : 'bg-white'}`}
       style={isForSale
-        ? { borderColor: 'rgba(201,168,76,.4)', background: 'linear-gradient(150deg,#1A1535,#243762)' }
+        ? { borderColor: 'rgba(201,168,76,.4)' }
         : { borderColor: isEcho ? 'rgba(201,168,76,.35)' : 'rgba(53,40,79,.12)' }}
     >
       {/* Image / artwork */}
@@ -76,7 +76,7 @@ function ProductCard({ product, onOpen, onOpenOracle, onOpenFormation }) {
 
       {/* Info */}
       <div className="px-4 py-4">
-        <p className="font-georgia text-[10px] tracking-[0.18em] uppercase mb-1.5" style={{ color: isForSale ? '#E3C37C' : TEXT_GOLD }}>
+        <p className="font-georgia text-[10px] tracking-[0.18em] uppercase mb-1.5" style={{ color: TEXT_GOLD }}>
           {product.categoryLabel}
         </p>
         <h3 className={`font-georgia text-sm font-medium leading-snug mb-3 ${isForSale ? 'text-cream' : 'text-deep'}`} style={{ minHeight: 38 }}>
@@ -84,7 +84,7 @@ function ProductCard({ product, onOpen, onOpenOracle, onOpenFormation }) {
         </h3>
         <div className="flex items-center justify-between border-t pt-3" style={{ borderColor: 'rgba(201,168,76,.18)' }}>
           <span className={`font-georgia text-sm font-semibold ${isForSale ? 'text-cream' : 'text-deep'}`}>{product.priceLabel}</span>
-          <span className="font-georgia text-xs group-hover:translate-x-1 transition-transform inline-block" style={{ color: isForSale ? '#E3C37C' : TEXT_GOLD }}>
+          <span className="font-georgia text-xs group-hover:translate-x-1 transition-transform inline-block" style={{ color: TEXT_GOLD }}>
             {external ? '→' : 'Voir →'}
           </span>
         </div>
@@ -102,13 +102,12 @@ function SpotlightCard({ product, onOpenFormation }) {
     onOpenFormation()
   }
   return (
-    <article className="on-dark mb-6 grid overflow-hidden rounded-2xl border border-gold/40 shadow-[0_14px_40px_rgba(26,21,53,.16)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
-      style={{ background: 'linear-gradient(135deg,#1A1535,#243762)' }}>
+    <article className="bloc-clair mb-6 grid overflow-hidden rounded-2xl border border-gold/40 shadow-[0_14px_40px_rgba(26,21,53,.16)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <a href={product.href} onClick={open} className="block bg-deep" aria-label={`${product.name} — découvrir la formation`}>
         <img src={product.coverImage} alt="Couverture de la Formation MediumIA : 25 modules, 4 niveaux, Sébastien Seguin" loading="lazy" decoding="async" className="h-full max-h-[340px] w-full object-cover md:max-h-none" />
       </a>
       <div className="flex flex-col p-7 md:p-9">
-        <p className="font-georgia text-[10px] uppercase tracking-[0.2em]" style={{ color: '#E3C37C' }}>{product.eyebrow}</p>
+        <p className="font-georgia text-[10px] uppercase tracking-[0.2em]" style={{ color: TEXT_GOLD }}>{product.eyebrow}</p>
         <h3 className="mt-2 font-georgia text-2xl font-medium leading-tight text-cream md:text-3xl">{product.name}</h3>
         <p className="mt-3 font-georgia leading-relaxed text-cream/80">{product.summary}</p>
         <ul className="mt-4 grid grid-cols-1 gap-1.5 font-georgia text-sm text-cream/85 sm:grid-cols-2">

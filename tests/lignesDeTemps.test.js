@@ -91,3 +91,10 @@ test('aucune carte n’est reliée à son numéro avant le lancement de la lectu
   const { chronosphereMaxDemoTimeline } = await import('../src/data/chronosphereMaxDemo.js')
   assert.ok(!JSON.stringify([chronosphereMaxDemoTimeline.comparison, chronosphereMaxDemoTimeline.finalSynthesis]).includes('N°'), 'numéro dans la démo MAX')
 })
+
+test('sur téléphone, le curseur du temps suit le ciel et les champs date restent dans leur cadre', () => {
+  const systeme = read('src/components/SystemeSolaire.jsx')
+  const [ciel, temps, carteAstre] = ['systeme__ciel', 'systeme__temps', 'systeme__carte"'].map((nom) => systeme.indexOf(`className="${nom}`))
+  assert.ok(ciel > 0 && ciel < temps && temps < carteAstre)
+  assert.match(read('src/index.css'), /-webkit-touch-callout: none\) \{\s*input:is\(\[type='date'\], \[type='time'\][^}]*appearance: none;[^}]*max-width: 100%/)
+})

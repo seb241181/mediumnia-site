@@ -7,6 +7,7 @@ const AVATAR = '/images/guardian/guardian-mediumia.png'
 
 export default function SiteGuardian() {
   const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const [messages, setMessages] = useState([
     { role: 'assistant', content: WELCOME },
   ])
@@ -17,6 +18,14 @@ export default function SiteGuardian() {
   const inputRef = useRef(null)
 
   const userMsgCount = messages.filter(m => m.role === 'user').length
+
+  // Accueil sur téléphone : la bulle quitte le haut de page et suit le défilement.
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 40)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
 
   useEffect(() => {
     if (open && endRef.current) endRef.current.scrollIntoView({ behavior: 'smooth' })
@@ -138,6 +147,7 @@ export default function SiteGuardian() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
+          data-scrolled={scrolled ? '' : undefined}
           className="guardian-fab fixed bottom-5 right-5 z-[60] w-[84px] h-[84px] md:w-[100px] md:h-[100px] rounded-full flex items-center justify-center transition-all overflow-hidden"
           style={{
             border: '1.5px solid rgba(201,168,76,0.58)',
@@ -156,11 +166,10 @@ export default function SiteGuardian() {
       )}
 
       {open && (
-        <div className="fixed bottom-4 right-4 z-[60] w-[calc(100vw-2rem)] sm:w-96 max-h-[80vh] flex flex-col rounded-2xl shadow-2xl border border-gold/25 overflow-hidden"
+        <div className="guardian-panel fixed bottom-4 right-4 z-[60] w-[calc(100vw-2rem)] sm:w-96 max-h-[80vh] flex flex-col rounded-2xl shadow-2xl border border-gold/25 overflow-hidden"
           style={{ background: '#FBFAF5' }}
         >
-          <div className="on-dark px-4 py-3 flex items-center justify-between gap-3 border-b border-gold/20"
-            style={{ background: 'linear-gradient(135deg, #1c2b55, #0d1737)' }}
+          <div className="bloc-clair px-4 py-3 flex items-center justify-between gap-3 border-b border-gold/20"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="guardian-header-avatar shrink-0 rounded-full overflow-hidden w-[54px] h-[54px] md:w-[60px] md:h-[60px]"
@@ -170,7 +179,7 @@ export default function SiteGuardian() {
                   src={AVATAR}
                   alt="Le Gardien de MediumIA"
                   className="object-cover"
-                  style={{ width: '130%', height: '130%', objectPosition: '50% 38%', marginLeft: '-15%', marginTop: '-8%' }}
+                  style={{ width: '130%', height: '130%', maxWidth: 'none', objectPosition: '50% 38%', marginLeft: '-15%', marginTop: '-8%' }}
                 />
               </div>
               <div className="min-w-0">
@@ -198,7 +207,7 @@ export default function SiteGuardian() {
                       src={AVATAR}
                       alt=""
                       className="object-cover"
-                      style={{ width: '140%', height: '140%', objectPosition: '50% 35%', marginLeft: '-20%', marginTop: '-10%' }}
+                      style={{ width: '140%', height: '140%', maxWidth: 'none', objectPosition: '50% 35%', marginLeft: '-20%', marginTop: '-10%' }}
                     />
                   </div>
                 )}
@@ -225,7 +234,7 @@ export default function SiteGuardian() {
                     src={AVATAR}
                     alt=""
                     className="object-cover"
-                    style={{ width: '140%', height: '140%', objectPosition: '50% 35%', marginLeft: '-20%', marginTop: '-10%' }}
+                    style={{ width: '140%', height: '140%', maxWidth: 'none', objectPosition: '50% 35%', marginLeft: '-20%', marginTop: '-10%' }}
                   />
                 </div>
                 <div className="bg-gold/10 border border-gold/15 rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-1.5">

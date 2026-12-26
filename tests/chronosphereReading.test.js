@@ -6,6 +6,7 @@ import {
   READING_SECTION_TITLES,
   parseLegacyChronosphereReading,
   readingToInterpretation,
+  sansTiretsLongs,
   validateChronosphereReading,
 } from '../lib/chronosphereReading.js'
 
@@ -47,7 +48,7 @@ test('structured V2 reading accepts conditional closure and why-now evidence', (
   const validation = validateChronosphereReading(reading)
   assert.equal(validation.valid, true)
   assert.equal(validation.reading.closure.mainLock, 'Le besoin de certitude.')
-  assert.equal(validation.reading.whyNow[0].calculated, 'Jupiter trigone Mercure natal — orbe 1.2°.')
+  assert.equal(validation.reading.whyNow[0].calculated, 'Jupiter trigone Mercure natal, orbe 1.2°.')
   assert.match(readingToInterpretation(validation.reading), /Pourquoi maintenant/)
 })
 
@@ -74,4 +75,25 @@ La carte principale donne l'axe.`
   assert.equal(reading.direction.label, 'Tendance favorable')
   assert.equal(reading.sections[0].title, "La photographie de l'instant")
   assert.equal(reading.realignmentAct.gesture, 'Respirer.')
+})
+
+test('aucun tiret long ne reste dans une lecture, même déjà enregistrée', () => {
+  const cas = {
+    'Un passage — pas une fin — demande un choix.': 'Un passage, pas une fin, demande un choix.',
+    'Avance du 11–17 février 2027.': 'Avance du 11 au 17 février 2027.',
+    'Agis en 2027 — 3 leviers suffisent.': 'Agis en 2027, 3 leviers suffisent.',
+    '— Premier point\n— Second point': 'Premier point\nSecond point',
+    'Tout est prêt. — Avance —': 'Tout est prêt. Avance',
+    'Peut-être un rendez-vous.': 'Peut-être un rendez-vous.',
+  }
+  for (const [avant, apres] of Object.entries(cas)) assert.equal(sansTiretsLongs(avant), apres)
+
+  const reading = completeReading()
+  reading.summary30s = 'Une porte — la vôtre — s’ouvre.'
+  reading.sections = reading.sections.map((section) => ({ ...section, content: `${section.content} — suite` }))
+  reading.sections[7].content = 'À faire maintenant — écris. À préparer — appelle. À ne pas forcer — une réponse.'
+  const { valid, reading: propre } = validateChronosphereReading(reading)
+  assert.equal(valid, true)
+  assert.doesNotMatch(JSON.stringify(propre) + readingToInterpretation(propre), /[–—]/)
+  assert.equal(propre.sections[7].content, 'À faire maintenant : écris.\n\nÀ préparer : appelle.\n\nÀ ne pas forcer : une réponse.')
 })

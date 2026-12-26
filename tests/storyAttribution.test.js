@@ -21,7 +21,7 @@ test('client metrics duplicate attributed steps without replacing product metric
   assert.match(metrics, /sendMetric\('story_visit', attribution\)/)
   assert.match(metrics, /sendMetric\('story_attributed',/)
   assert.match(attribution, /sessionStorage/)
-  assert.match(attribution, /VALID = new Set\(\['story-oracle', 'story-quiz'\]\)/)
+  assert.match(attribution, /VALID = new Set\(\['story-oracle', 'story-quiz', 'story-email'\]\)/)
 })
 
 test('analytics accepts story attribution and Pilotage computes visits through purchases', () => {

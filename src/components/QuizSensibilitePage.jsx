@@ -5,6 +5,7 @@ import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
 import { CHANNELS, LABELS, FORMS, FREQUENCIES, SIGNALS, SITUATIONS, TITLES, DESCRIPTIONS, scorePerception, formatMean, toggleFirstSignal } from '../lib/quizPerceptionV3.js'
 import { canvasToQuizFile, drawQuizStoryImage } from '../lib/quizShareImage.js'
 import { storyAttributionUrl } from '../lib/mediumiaAttribution.js'
+import { EXERCISES, QUIZ_CONSENT_VERSION, quizInvitation } from '../lib/quizInvitation.js'
 
 function ShareResult({ result }) {
   const [note, setNote] = useState('')
@@ -70,13 +71,27 @@ function ShareResult({ result }) {
 
 // Même séquence que la page Formation : 3 exercices réellement issus du parcours,
 // 3 e-mails seulement, consentement explicite enregistré avec sa source « quiz ».
-function ExerciseLead() {
+// L'invitation s'adapte au résultat sur l'appareil : le résultat n'est jamais envoyé.
+function ExerciseLead({ result }) {
+  const invitation = quizInvitation(result)
+  const section = useRef(null)
   const [email, setEmail] = useState('')
   const [consent, setConsent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [message, setMessage] = useState('')
   const [isError, setIsError] = useState(false)
+
+  useEffect(() => {
+    if (!section.current || typeof IntersectionObserver === 'undefined') return undefined
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      observer.disconnect()
+      trackMediumiaMetric('quiz_email_optin_view', 'quiz')
+    }, { rootMargin: '0px 0px -25% 0px' })
+    observer.observe(section.current)
+    return () => observer.disconnect()
+  }, [])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -88,7 +103,7 @@ function ExerciseLead() {
       const res = await fetch('/api/oracle-interpret?mode=formation-email-sequence', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), consent: true, origin: 'quiz' }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), consent: true, origin: 'quiz', consentVersion: QUIZ_CONSENT_VERSION }),
       })
       const body = await res.json().catch(() => ({}))
       if (res.status === 429) {
@@ -117,12 +132,23 @@ function ExerciseLead() {
   }
 
   return (
-    <section className="mt-10 rounded-3xl border-2 border-gold/30 bg-white/75 p-6 md:p-8" aria-labelledby="quiz-exercices-title">
-      <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Passer de la lecture à la pratique</p>
-      <h2 id="quiz-exercices-title" className="mt-2 font-georgia text-2xl font-medium leading-tight text-deep">Recevez 3 exercices pour explorer vos perceptions</h2>
-      <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">
-        Trois exercices réellement issus de la Formation : L’Intention quotidienne, Le Souffle de vérité, Feu Rouge / Feu Vert. Le premier arrive dans quelques minutes, les suivants à J+2 et J+4.
-      </p>
+    <section ref={section} className="mt-8 rounded-3xl border-2 border-gold/60 bg-white p-6 md:p-8" aria-labelledby="quiz-exercices-title">
+      <p className="font-georgia text-[11px] uppercase tracking-[0.2em] text-gold">Votre prochaine étape · offerte</p>
+      <h2 id="quiz-exercices-title" className="mt-2 font-georgia text-2xl font-medium leading-tight text-deep">{invitation.title}</h2>
+      <p className="mt-3 font-georgia text-base leading-relaxed text-mist">{invitation.text}</p>
+      <p className="mt-5 font-georgia text-sm font-bold text-deep">Vous recevez 3 exercices de la Formation :</p>
+      <ul className="mt-2 divide-y divide-gold/20 font-georgia text-sm text-deep">
+        {EXERCISES.map((exercise) => (
+          <li key={exercise.id} className="flex items-baseline justify-between gap-4 py-2.5">
+            <span>
+              <span className={exercise.id === invitation.exercise ? 'font-bold' : ''}>{exercise.name}</span>
+              {exercise.id === invitation.exercise && <span className="my-1 block w-fit rounded-full bg-gold/20 px-2.5 py-0.5 text-xs">Pour votre résultat</span>}
+              <span className="block text-xs text-mist">{exercise.time}</span>
+            </span>
+            <span className="shrink-0 text-right text-xs text-mist">{exercise.when}</span>
+          </li>
+        ))}
+      </ul>
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
           <label htmlFor="quiz-exercise-email" className="mb-1.5 block font-georgia text-xs uppercase tracking-[0.15em] text-mist">Votre e-mail</label>
@@ -134,21 +160,22 @@ function ExerciseLead() {
             onChange={(e) => setEmail(e.target.value)}
             disabled={done}
             placeholder="votre@email.com"
-            className="w-full rounded-lg border-2 border-gold/25 bg-white px-4 py-3 font-georgia text-sm text-deep transition-colors focus:border-gold/60 focus:outline-none disabled:opacity-60"
+            className="w-full rounded-lg border-2 border-gold/25 bg-white px-4 py-3 font-georgia text-base text-deep transition-colors focus:border-gold/60 focus:outline-none disabled:opacity-60"
           />
         </div>
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gold/20 bg-cream/60 p-4">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={done} className="mt-1 h-4 w-4 accent-[#C9A84C]" />
           <span className="font-georgia text-sm leading-relaxed text-deep">
-            Je souhaite recevoir gratuitement les 3 exercices MediumIA par e-mail et découvrir à la fin la Formation MediumIA. Je peux me désinscrire à tout moment.
+            Je souhaite recevoir gratuitement les 3 exercices MediumIA par e-mail et découvrir à la fin la Formation, ChronoSphère et l’Oracle. Je peux me désinscrire à tout moment.
           </span>
         </label>
         <p className="font-georgia text-xs leading-relaxed text-mist">
-          3 e-mails seulement, aucune newsletter automatique. Consultez notre <a href="/confidentialite" className="text-gold hover:underline">politique de confidentialité</a>.
+          3 e-mails seulement, aucune newsletter automatique. Votre résultat reste sur votre appareil. Consultez notre <a href="/confidentialite" className="text-deep underline">politique de confidentialité</a>.
         </p>
         <button type="submit" disabled={!consent || loading || done} className="w-full rounded-lg bg-gold px-6 py-3.5 font-georgia text-sm font-bold text-deep transition-opacity hover:opacity-90 disabled:opacity-45">
           {loading ? 'Programmation…' : done ? 'Mes 3 exercices sont programmés ✓' : 'Recevoir mes 3 exercices →'}
         </button>
+        {email.trim() && !consent && !done && <p className="text-center font-georgia text-sm text-mist">Cochez la case pour recevoir vos exercices.</p>}
         {done && <p className="font-georgia text-sm text-mist">Vous ne trouvez pas nos exercices ? Vérifiez vos courriers indésirables (spams) et ajoutez sebastien@mail.mediumia.fr à vos contacts.</p>}
         {done && <a className="block rounded-lg bg-deep px-5 py-3 text-center font-bold text-gold" href="/formation#formation-decouverte">Découvrir le Module 1 à 29 €</a>}
         {message && <p role="status" className={`text-center font-georgia text-sm ${isError ? 'text-red-600' : 'text-deep'}`}>{message}</p>}
@@ -202,13 +229,13 @@ export default function QuizSensibilitePage({onBack,onNavigate,onOpenFormation})
  <p className="mt-4 leading-relaxed">{DESCRIPTIONS[r.kind]}</p><p className="mt-3 text-sm text-cream/80">Ces noms sont des repères de la tradition médiumnique, pas des diagnostics. Les seuils de classement sont provisoires.</p></div>
  <h3 className="mt-7 text-xl font-medium">Fréquence de vos expériences</h3>
  <ul className="mt-4 space-y-4">{CHANNELS.map(c=>{const x=r.channels[c];return <li key={c}><div className="flex flex-wrap items-baseline justify-between gap-1 text-sm"><span>{LABELS[c]} · {FORMS[c]}</span><span>{formatMean(x.mean)} · {x.count}/4 réponses valides</span></div>{x.mean!==null&&<div className="mt-2 h-2 rounded-full bg-deep/10"><div className="h-full rounded-full bg-gold" style={{width:(x.mean/3*100)+'%'}}/></div>}</li>})}</ul>
- <h3 className="mt-7 text-xl font-medium">Premier signal déclaré</h3>
+ <ExerciseLead result={r}/>
+ <details className="mt-7 rounded-2xl border border-gold/30 bg-white/70 p-5"><summary className="cursor-pointer text-lg font-medium">Voir mon premier signal déclaré</summary>
  <p className="mt-2 text-sm text-mist">Compté séparément sur les quatre situations, sans modifier votre score de fréquence. Plusieurs formes peuvent être cochées dans une même situation : les comptes peuvent donc totaliser plus de quatre. La ligne « Plusieurs en même temps » inclut aussi les réponses multiples explicites.</p>
- <ul className="mt-3 space-y-2">{SIGNALS.map(([k,label])=><li key={k} className="flex justify-between gap-3 text-sm"><span>{label}</span><span>{r.first[k]} / 4</span></li>)}</ul>
+ <ul className="mt-3 space-y-2">{SIGNALS.map(([k,label])=><li key={k} className="flex justify-between gap-3 text-sm"><span>{label}</span><span>{r.first[k]} / 4</span></li>)}</ul></details>
  <p className="mt-6 rounded-xl border border-gold/25 bg-white/70 p-4 text-sm leading-relaxed">Pendant sept jours, notez vos impressions spontanées, leur contexte et ce que vous pouvez vérifier ensuite, sans les transformer en certitudes. Votre profil n’est pas une identité figée.</p>
  <blockquote className="mt-7 border-l-2 border-gold pl-5 text-base italic leading-relaxed">« Il est essentiel de ne pas vous enfermer dans une case prédéfinie. »<footer className="mt-2 text-sm not-italic text-mist">Sébastien Seguin, Module 2 de la Formation MediumIA</footer></blockquote>
  <ShareResult result={r}/>
- <ExerciseLead/>
  <div className="mt-8 rounded-3xl border border-gold/30 bg-white/70 p-6"><h2 className="text-2xl font-medium">Poursuivre à votre rythme</h2><p className="mt-2 text-sm text-mist">La Découverte comprend le Module 1 complet, ses exercices et son carnet. 29 € TTC, déduits des 597 € si vous choisissez ensuite la formation complète.</p><a href="/formation#formation-decouverte" className="mt-4 inline-flex min-h-[48px] items-center rounded-lg bg-gold px-6 font-bold">Découvrir le Module 1 à 29 €</a></div>
  <a href="/" className="mt-6 flex min-h-[48px] w-full items-center justify-center rounded-xl border border-gold/40 bg-white px-5 py-3 font-bold">Découvrir MediumIA →</a>
  <button type="button" onClick={start} className="mt-3 w-full rounded-xl border border-gold/40 bg-white px-5 py-3">Refaire le questionnaire</button>

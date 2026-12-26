@@ -1,6 +1,6 @@
 const KEY = 'mediumia_story_source'
 const VISIT_KEY = 'mediumia_story_visit_tracked'
-const VALID = new Set(['story-oracle', 'story-quiz'])
+const VALID = new Set(['story-oracle', 'story-quiz', 'story-email'])
 
 export function storyAttributionUrl(kind) {
   const source = kind === 'quiz' ? 'story-quiz' : 'story-oracle'

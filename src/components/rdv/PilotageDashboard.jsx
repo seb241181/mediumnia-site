@@ -73,6 +73,7 @@ const LABELS = {
   rdv_booking_completed: 'Rendez-vous réservés',
   rdv_request_sent: 'Demandes RDV envoyées',
   rdv_next_slot_chosen: 'RDV · prochains créneaux choisis en un geste',
+  rdv_resume_opened: 'RDV · réservations reprises depuis le rappel',
   rdv_waitlist_joined: 'RDV · inscriptions « Prévenez-moi »',
 }
 

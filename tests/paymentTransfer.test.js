@@ -1,3 +1,4 @@
+/* global process */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -102,6 +103,8 @@ test('Oracle : adresse complète en France métropolitaine obligatoire', async (
   const good = { name: 'Claire Test', street: '1 rue du Test', extra: '', postal: '59000', city: 'Lille' }
   assert.equal(oracleShipping(good).address.country_code, 'FR')
   for (const bad of [{ postal: '97400' }, { postal: '98000' }, { postal: '5900' }, { postal: '00100' }, { street: '' }, { name: '' }, { city: ' ' }]) assert.equal(oracleShipping({ ...good, ...bad }), null)
+  assert.equal(oracleShipping({ ...good, phone: '06 00 00 00 00' }).phone, '06 00 00 00 00')
+  assert.equal('phone' in oracleShipping(good), false)
   assert.equal(oracleShipping(undefined), null)
   const { db } = desk({ row: help({ source: 'oracle' }) }); allow(db)
   assert.equal((await press(db, { oracle: () => assert.fail('sans adresse') })).body.error, 'address_required')

@@ -98,7 +98,7 @@ function OracleAccessPanel({ session }) {
           <div>Acheteur : {order.buyer_email}</div><div>Bénéficiaire : {order.beneficiary_email}</div>
           {order.paypal_capture_id&&<div>Capture : {order.paypal_capture_id}</div>}
           {order.shipping&&<div>{order.shipping.review?'Adresse de livraison à vérifier':[
-            order.shipping.name,order.shipping.address?.address_line_1,order.shipping.address?.address_line_2,order.shipping.address?.postal_code,order.shipping.address?.admin_area_2,order.shipping.address?.country_code
+            order.shipping.name,order.shipping.address?.address_line_1,order.shipping.address?.address_line_2,order.shipping.address?.postal_code,order.shipping.address?.admin_area_2,order.shipping.address?.country_code,order.shipping.phone
           ].filter(Boolean).join(' · ')}</div>}
         </li>)}</ul></details>}
       {inventory?.notifications>0&&<button type="button" className="mt-2 min-h-11 rounded border px-3" disabled={busy} onClick={async()=>{setBusy(true);try {const result=await request('notifications');setStatus(result.enabled?'Traitement des notifications terminé.':'Notifications conservées en attente (envois désactivés).');setInventory(await request('inventory'))}catch(e){setStatus(e.message)}finally{setBusy(false)}}}>Traiter les notifications en attente</button>}

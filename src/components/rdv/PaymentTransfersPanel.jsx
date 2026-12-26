@@ -4,7 +4,7 @@ import { transferError, transferNotice } from '../../lib/paymentTransferMessages
 const money = (cents) => (Number(cents) / 100).toFixed(2).replace('.', ',') + ' €'
 const day = (iso) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'Europe/Paris' }).format(new Date(iso))
 const moment = (iso) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' }).format(new Date(iso))
-const ADDRESS = [['name', 'Nom et prénom', true], ['street', 'Adresse', true], ['extra', 'Complément', false], ['postal', 'Code postal', true], ['city', 'Ville', true]]
+const ADDRESS = [['name', 'Nom et prénom', true], ['street', 'Adresse', true], ['extra', 'Complément', false], ['postal', 'Code postal', true], ['city', 'Ville', true], ['phone', 'Téléphone', false]]
 
 export default function PaymentTransfersPanel({ session, onChanged }) {
   const token = session?.access_token

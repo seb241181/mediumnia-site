@@ -16,7 +16,7 @@ import ChronosphereSphere from './ChronosphereSphere'
 import ChronosphereRitual from './ChronosphereRitual'
 import ChronosphereJeu from './ChronosphereJeu'
 import RoueNatale from './RoueNatale'
-import CarteLigne, { TirageCartes } from './CarteLigne'
+import CarteLigne, { CartesPosees, TirageCartes } from './CarteLigne'
 import SystemeSolaire, { PlanetesDecor } from './SystemeSolaire'
 import GiftChronosphereRedeem from './GiftChronosphereRedeem'
 import PublicPageNav from './PublicPageNav'
@@ -877,7 +877,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
           {/* L'exemple d'abord : voir une lecture avant toute explication. */}
           <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-gold/50 p-5 text-center shadow-[0_14px_40px_rgba(140,108,32,.12)] md:p-8" style={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #FBF1D6 100%)' }}>
             <p className="font-georgia text-[11px] uppercase tracking-[0.15em] text-gold">Avant d'acheter · exemple fictif</p>
-            <TirageCartes numbers={['17', '31', '44']} enchaine />
+            <TirageCartes numbers={['17', '31', '44']} />
             <p className="mt-5 font-georgia text-lg italic leading-relaxed text-deep md:text-xl">
               « Une ouverture se présente, mais elle demande un choix clair plutôt qu'un simple espoir. »
             </p>
@@ -1109,13 +1109,13 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
             {/* Numbers */}
             <div className="mb-4 rounded-xl border border-gold/25 bg-gold/[.06] px-4 py-3.5">
               <p className="font-georgia text-sm leading-relaxed text-deep/80">
-                Choisissez spontanément <strong className="text-deep">trois nombres différents entre 1 et 58</strong>. Le site ne tire rien au hasard à votre place : chaque nombre correspond à une carte existante de mon Oracle des Lignes de Temps. Le premier désigne la carte principale ; les deux suivants ses résonances. Il n’y a pas de bon ou de mauvais choix.
+                Choisissez spontanément <strong className="text-deep">trois nombres différents entre 1 et 58</strong>. Le site ne tire rien au hasard à votre place : chaque nombre correspond à une carte existante de mon Oracle des Lignes de Temps. Le premier désigne la carte principale ; les deux suivants ses résonances. Suivez votre intuition : les cartes restent de dos jusqu’au lancement de votre lecture.
               </p>
             </div>
             <ChronosphereSphere numbers={numbers} onChange={setNumbers} disabled={loading} />
-            <TirageCartes numbers={numbers} />
+            <CartesPosees numbers={numbers} />
             {numbers.every(Boolean) && new Set(numbers).size === 3 && (
-              <p className="mb-5 text-center font-georgia text-sm leading-relaxed text-deep">Vos trois cartes sont sorties. Leur message, relié à votre ciel, vous attend dans votre lecture.</p>
+              <p className="mb-5 text-center font-georgia text-sm leading-relaxed text-deep">Vos trois cartes sont posées. Elles se retourneront une par une quand votre lecture commencera.</p>
             )}
             <p className="mb-2 text-center font-georgia text-xs text-mist">Vous avez déjà vos nombres ? Écrivez-les ici.</p>
             <div className="mb-7 grid grid-cols-3 gap-3 md:gap-5">

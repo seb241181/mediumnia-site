@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { CARTES, FAMILLES, carte } from '../data/lignesDeTemps.js'
-import CarteLigne from './CarteLigne'
+import { FAMILLES, carte } from '../data/lignesDeTemps.js'
+import CarteLigne, { DosCarte } from './CarteLigne'
 
-// Présente le jeu : 58 cartes, quatre familles, chacune avec son image et son nom.
+// Deux cartes montrées par famille, sans leur numéro. Les autres restent de dos :
+// on découvre le jeu sans pouvoir choisir sa carte à l'avance.
+const MONTREES = { portails: [9, 15], outils: [22, 17], balises: [31, 44], lois: [51, 58] }
+
+// Présente le jeu : 58 cartes, quatre familles.
 export default function ChronosphereJeu() {
   const [famille, setFamille] = useState(FAMILLES[2])
-  const [choisie, setChoisie] = useState(31)
+  const [choisie, setChoisie] = useState(MONTREES.balises[0])
   const [vue, setVue] = useState(false)
   const sectionRef = useRef(null)
   const rangeeRef = useRef(null)
   const infos = carte(choisie)
+  const cachees = famille.a - famille.de + 1 - MONTREES[famille.id].length
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') { setVue(true); return undefined }
@@ -22,7 +27,7 @@ export default function ChronosphereJeu() {
 
   function changerFamille(suivante) {
     setFamille(suivante)
-    setChoisie(suivante.de)
+    setChoisie(MONTREES[suivante.id][0])
     rangeeRef.current?.scrollTo({ left: 0 })
   }
 
@@ -34,7 +39,7 @@ export default function ChronosphereJeu() {
           58 cartes, chacune avec son image et son message
         </h2>
         <p className="mt-3 font-georgia text-sm leading-relaxed text-deep/80 md:text-base">
-          Ces cartes sont déjà écrites : chacune a son nom, son message et son geste. ChronoSphère n’en invente aucune. Quand vous choisissez un nombre, vous retournez la carte qui le porte.
+          Ces cartes sont déjà écrites : ChronoSphère n’en invente aucune. En voici quelques-unes. Les autres restent de dos, car vous choisissez vos trois nombres à l’intuition, sans voir les cartes.
         </p>
       </div>
 
@@ -42,7 +47,7 @@ export default function ChronosphereJeu() {
         {FAMILLES.map((item) => (
           <button key={item.id} type="button" aria-pressed={item.id === famille.id} onClick={() => changerFamille(item)} className="jeu-lignes__famille">
             {item.nom}
-            <span>{item.de} à {item.a}</span>
+            <span>{item.a - item.de + 1} cartes</span>
           </button>
         ))}
       </div>
@@ -50,7 +55,7 @@ export default function ChronosphereJeu() {
       <div className="jeu-lignes__fiche">
         <CarteLigne key={choisie} numero={choisie} grande visible={vue} className="jeu-lignes__grande" />
         <div className="jeu-lignes__texte" aria-live="polite">
-          <p className="font-georgia text-[11px] uppercase tracking-[0.13em] text-gold">Carte {infos.numero} · {famille.nom}</p>
+          <p className="font-georgia text-[11px] uppercase tracking-[0.13em] text-gold">{famille.nom}</p>
           <h3 className="mt-1 font-georgia text-xl font-medium leading-tight text-deep md:text-2xl">{infos.nom}</h3>
           {infos.astre && <p className="mt-1 font-georgia text-sm text-mist">Reliée à : {infos.astre}</p>}
           {infos.phrase
@@ -61,11 +66,13 @@ export default function ChronosphereJeu() {
       </div>
 
       <div ref={rangeeRef} className="jeu-lignes__rangee" role="group" aria-label={`Cartes de la famille ${famille.nom}`}>
-        {CARTES.slice(famille.de - 1, famille.a).map((item, index) => (
-          <button key={item.numero} type="button" aria-pressed={item.numero === choisie} aria-label={`Voir la carte ${item.numero}, ${item.nom}`} onClick={() => setChoisie(item.numero)} className="jeu-lignes__petite" style={{ '--rang': index }}>
-            <CarteLigne numero={item.numero} visible={vue} />
+        {MONTREES[famille.id].map((numero, index) => (
+          <button key={numero} type="button" aria-pressed={numero === choisie} aria-label={`Voir la carte ${carte(numero).nom}`} onClick={() => setChoisie(numero)} className="jeu-lignes__petite" style={{ '--rang': index }}>
+            <CarteLigne numero={numero} visible={vue} />
           </button>
         ))}
+        {Array.from({ length: cachees }, (_, index) => <DosCarte key={index} className="jeu-lignes__dos" />)}
+        <p className="sr-only">{cachees} autres cartes de cette famille restent de dos.</p>
       </div>
     </section>
   )

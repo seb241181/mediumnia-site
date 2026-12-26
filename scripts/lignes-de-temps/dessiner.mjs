@@ -49,7 +49,7 @@ for (const numero of list) {
 if (!only.length) {
   const toile = new Toile(58)
   dos(toile)
-  await enregistrer(toile.svg(), [['dos.webp', 360, 540, 0.82]])
+  await enregistrer(toile.svg({ ombre: false }), [['dos.webp', 360, 540, 0.82]])
   for (const nom of NOMS_ASTRES) await enregistrer(astre(nom), [[`astres/${nom}.webp`, 180, 180, 0.86]])
 }
 await browser.close()

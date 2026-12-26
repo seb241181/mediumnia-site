@@ -14,6 +14,7 @@
 .carte-ligne__recto { display: flex; flex-direction: column; padding: 0.42em; background: linear-gradient(150deg, #fffefa, #f8eccb); }
 .carte-ligne__recto img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 0.42em; outline: 1px solid rgba(169, 123, 34, 0.55); }
 .carte-ligne__verso { transform: rotateY(180deg); background: #fbf3dd url('/images/lignes-de-temps/dos.webp') center / 100% 100%; }
+.carte-ligne--dos { border-radius: 0.7em; background: #fbf3dd url('/images/lignes-de-temps/dos.webp') center / 100% 100%; box-shadow: 0 0 0 1px #c9a84c, 0 10px 26px rgba(90, 66, 14, 0.22); }
 .carte-ligne__legende { display: flex; height: 3.5em; flex-direction: column; align-items: center; justify-content: center; font-family: Georgia, serif; text-align: center; color: #1a1535; }
 .carte-ligne__numero { font-size: 0.78em; line-height: 1.1; color: #8a6414; }
 .carte-ligne__nom { font-size: 0.84em; line-height: 1.12; }
@@ -24,6 +25,7 @@
 .tirage-lignes__place { display: block; font-size: clamp(0.72rem, 3.1vw, 1rem); }
 .tirage-lignes__role { display: block; margin-bottom: 0.45rem; text-align: center; font-family: Georgia, serif; font-size: 0.72rem; color: #5f5877; }
 .tirage-lignes__vide { display: grid; aspect-ratio: 5 / 8.6; place-items: center; border: 1.5px dashed rgba(169, 123, 34, 0.6); border-radius: 0.7em; background: rgba(255, 253, 246, 0.8); color: #c9a84c; font-size: 1.5rem; }
+.tirage-lignes__nombre { display: block; margin-top: 0.5rem; min-height: 1.7rem; text-align: center; font-family: Georgia, serif; font-size: 1.25rem; line-height: 1.7rem; color: #8a6414; }
 .tirage-lignes__carte { animation: carte-posee 0.5s ease-out both; }
 @media (min-width: 40rem) { .tirage-lignes__liste { gap: 1.1rem; } }
 
@@ -43,6 +45,7 @@
   display: flex; gap: 0.7rem; margin: 1.25rem -1.25rem 0; padding: 0.6rem 1.25rem 1.2rem; overflow-x: auto;
   scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: #c9a84c transparent;
 }
+.jeu-lignes__dos { flex: 0 0 6.4rem; font-size: 0.8rem; }
 .jeu-lignes__petite { flex: 0 0 6.4rem; scroll-snap-align: center; border-radius: 0.6rem; font-size: 0.8rem; transition: transform 0.25s; }
 .jeu-lignes__petite .carte-ligne__pivot { transition-delay: calc(min(var(--rang), 9) * 90ms); }
 .jeu-lignes__petite[aria-pressed='true'] { transform: translateY(-0.35rem); }

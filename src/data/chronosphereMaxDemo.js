@@ -176,6 +176,11 @@ export const chronosphereMaxDemoComparison = compareChronosphereSnapshots(
   { previousSequence: 2, currentSequence: 3, comparedAt: '2026-09-23T08:06:00.000Z' },
 )
 
+// L'aperçu public ne relie aucun nombre à une carte.
+function sansNumeros(valeur) {
+  return JSON.parse(JSON.stringify(valeur).replace(/N°\d+ · /g, ''))
+}
+
 export const chronosphereMaxDemoTimeline = {
   id: 'demo-timeline-relation-separation',
   title: 'Relation / séparation',
@@ -184,8 +189,8 @@ export const chronosphereMaxDemoTimeline = {
   followedSinceDays: 47,
   lastReadingLabel: '23 septembre 2026',
   entries: chronosphereMaxDemoEntries,
-  comparison: chronosphereMaxDemoComparison,
-  finalSynthesis: summarizeChronosphereLine(chronosphereMaxDemoEntries),
+  comparison: sansNumeros(chronosphereMaxDemoComparison),
+  finalSynthesis: sansNumeros(summarizeChronosphereLine(chronosphereMaxDemoEntries)),
 }
 
 // A single demo line: every demo entry is about the same relationship question.

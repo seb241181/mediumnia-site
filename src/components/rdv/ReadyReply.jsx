@@ -58,7 +58,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
   const reply = READY_REPLIES.find((r) => r.id === kind)
   const cents = Number(services.find((s) => s.slug === wanted)?.reservation_payment_cents || 0)
   const loading = reply.slots && slots === null
-  const proposed = loading ? '' : readyReply({ kind, firstName: request.first_name, slots: slots || [], serviceSlug, depositLabel: cents ? `${(cents / 100).toLocaleString('fr-FR')} €` : '' })
+  const proposed = loading ? '' : readyReply({ kind, firstName: request.first_name, slots: slots || [], serviceSlug, practitionerSlug: practitionerSlug || undefined, depositLabel: cents ? `${(cents / 100).toLocaleString('fr-FR')} €` : '' })
   const text = edited ?? proposed
   const sms = smsWithText(request.phone, text)
   const whatsapp = whatsappWithText(request.phone, text)

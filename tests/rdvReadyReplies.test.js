@@ -13,9 +13,9 @@ const now = new Date('2026-12-27T10:00:00Z')
 test('réponse prête : prénom, vraies places, arrhes, lien vers la séance, signature d’Aurélie', () => {
   const text = readyReply({ kind: 'places', firstName: 'Sophie', slots, serviceSlug: 'guidance-visio', depositLabel: '20 €' })
   assert.match(text, /^Bonjour Sophie, merci pour votre message\./)
-  assert.match(text, /• mardi 5 janvier à 9 h 30\n• mardi 12 janvier à 8 h 00/)
+  assert.match(text, /• mardi 5 janvier à 9 h 30\n• mardi 12 janvier à 8 h\n/)
   assert.match(text, /20 € d’arrhes/)
-  assert.match(text, /https:\/\/mediumia\.fr\/rdv\?src=secretariat#seance=guidance-visio\n/)
+  assert.match(text, /https:\/\/mediumia\.fr\/rdv\/sebastien-seguin\?src=secretariat#seance=guidance-visio\n/)
   assert.match(text, /Aurélie\nSecrétariat de Sébastien/)
 })
 
@@ -33,7 +33,8 @@ test('sans place lue, aucune date inventée ; jamais de tiret long ni de double 
 
 test('le prénom douteux n’est pas repris ; le lien n’accepte qu’une séance valide', () => {
   assert.deepEqual(['Sophie', 'Jean-Marc', 'client', '+33 6', 'maman', 'Mme Durand'].map(safeFirstName), ['Sophie', 'Jean-Marc', '', '', '', ''])
-  assert.equal(replyLink('<b>'), 'https://mediumia.fr/rdv?src=secretariat')
+  assert.equal(replyLink('<b>'), 'https://mediumia.fr/rdv/sebastien-seguin?src=secretariat')
+  assert.match(read('src/App.jsx'), /p === '\/rdv' \? 'rdv-dashboard'/, '/rdv seul est la connexion pro : jamais dans un message')
   assert.equal(parseSession('#seance=guidance-visio'), 'guidance-visio')
   for (const bad of ['', '#seance=', '#seance=<b>', '#reprise=x,2027-01-19,09:30', null]) assert.equal(parseSession(bad), null)
 })

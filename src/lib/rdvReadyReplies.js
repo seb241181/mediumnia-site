@@ -10,12 +10,13 @@ export const READY_REPLIES = [
   { id: 'relance', label: 'Relancer sans nouvelle', next: 'awaiting_booking', slots: true },
 ]
 
-const SITE = 'https://mediumia.fr/rdv?src=secretariat'
 const SIGNATURE = 'Aurélie\nSecrétariat de Sébastien 😇'
 
-// Lien vers la page de rendez-vous, séance déjà choisie si on la connaît.
-export function replyLink(serviceSlug) {
-  return /^[a-z0-9-]{1,120}$/.test(serviceSlug || '') ? `${SITE}#seance=${serviceSlug}` : SITE
+// Lien vers la page publique du praticien (/rdv seul est la connexion pro),
+// séance déjà choisie si on la connaît.
+export function replyLink(serviceSlug, practitionerSlug = 'sebastien-seguin') {
+  const page = `https://mediumia.fr/rdv/${practitionerSlug}?src=secretariat`
+  return /^[a-z0-9-]{1,120}$/.test(serviceSlug || '') ? `${page}#seance=${serviceSlug}` : page
 }
 
 // Le prénom vient parfois du nom enregistré dans le téléphone : on ne le
@@ -25,12 +26,12 @@ export function safeFirstName(value) {
   return /^\p{Lu}[\p{L}'’ -]{1,24}$/u.test(name) && !/^(client|inconnu|contact|madame|monsieur|mme|mr)\b/i.test(name) ? name : ''
 }
 
-export function readyReply({ kind, firstName, slots = [], serviceSlug, depositLabel }) {
+export function readyReply({ kind, firstName, slots = [], serviceSlug, practitionerSlug, depositLabel }) {
   const name = safeFirstName(firstName)
   const hello = name ? `Bonjour ${name},` : 'Bonjour,'
-  const link = replyLink(serviceSlug)
-  const list = slots.map((slot) => { const { day, hour } = slotLabel(slot); return `• ${day} à ${hour}` }).join('\n')
-  const deposit = depositLabel ? ` (${depositLabel} d’arrhes à la réservation, le reste pour la séance)` : ''
+  const link = replyLink(serviceSlug, practitionerSlug)
+  const list = slots.map((slot) => { const { day, hour } = slotLabel(slot); return `• ${day} à ${hour.replace(/ h 00$/, ' h')}` }).join('\n')
+  const deposit = depositLabel ? ` (${depositLabel} d’arrhes, le reste pour la séance)` : ''
   const places = list
     ? `${slots.length > 1 ? 'Voici les prochaines places libres' : 'Voici la prochaine place libre'} avec Sébastien :\n${list}\n\nPour réserver${deposit} :\n${link}\n\n${slots.length > 1 ? 'Elles restent visibles sur le site tant qu’elles ne sont pas prises.' : 'Elle reste visible sur le site tant qu’elle n’est pas prise.'} Une autre date vous arrange ? Dites-le-moi ici.`
     : `Vous pouvez voir les places libres et choisir la vôtre ici${deposit} :\n${link}\n\nSi rien ne vous convient, dites-moi les jours qui vous arrangent.`

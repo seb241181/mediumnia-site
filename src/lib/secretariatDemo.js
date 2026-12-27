@@ -22,7 +22,7 @@ export function makeSecretariatDemo() {
     generated_at: new Date().toISOString(),
     summary: { today_count: 4, next_at: isoAt(0, 14), todo_count: 4 },
     today_bookings: [
-      { id: 'd1', starts_at: isoAt(0, 9), ends_at: isoAt(0, 10), name: 'Claire M.', phone: '+33600000001', service_title: 'Guidance', duration_min: 60, modality: 'in-person', total_cents: 8000, paid_cents: 8000, remaining_cents: 0, session_outcome: 'completed', past: true },
+      { id: 'd1', starts_at: isoAt(0, 9), ends_at: isoAt(0, 10), name: 'Claire M.', phone: '+33600000001', service_title: 'Guidance', duration_min: 60, modality: 'in-person', total_cents: 8000, paid_cents: 8000, remaining_cents: 0, session_outcome: 'completed', past: true, started: true },
       { id: 'd2', starts_at: isoAt(0, 14), ends_at: isoAt(0, 15), name: 'Nadia L.', phone: '+33600000002', service_title: 'Guidance', duration_min: 60, modality: 'in-person', total_cents: 8000, paid_cents: 2000, remaining_cents: 6000, session_outcome: 'pending', past: false },
       { id: 'd3', starts_at: isoAt(0, 15, 30), ends_at: isoAt(0, 16, 30), name: 'Thomas R.', phone: '+33600000003', service_title: 'Guidance', duration_min: 60, modality: 'video', video_channel: 'whatsapp', total_cents: 8000, paid_cents: 8000, remaining_cents: 0, session_outcome: 'pending', past: false },
       { id: 'd4', starts_at: isoAt(0, 17), ends_at: isoAt(0, 17, 30), name: 'Julie B.', phone: '+33600000004', service_title: 'Guidance courte', duration_min: 30, modality: 'phone', total_cents: 5000, paid_cents: 2000, remaining_cents: 3000, session_outcome: 'pending', past: false },

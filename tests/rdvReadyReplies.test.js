@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { READY_REPLIES, readyReply, replyLink, safeFirstName, smsWithText, whatsappWithText } from '../src/lib/rdvReadyReplies.js'
-import { parseSession } from '../src/lib/rdvNextSlots.js'
+import { nextSlotRanges, parseSession } from '../src/lib/rdvNextSlots.js'
 import { bookedSince, buildSecretariat } from '../lib/rdvSecretariatToday.js'
 import { FOLLOWUP_STATES } from '../lib/rdvSecretariatTools.js'
 
@@ -35,6 +35,20 @@ test('sans date gardée, aucune date annoncée et lien vers la séance ; jamais 
       assert.doesNotMatch(text, /[—–]|undefined|null/, id)
     }
   }
+})
+
+test('la suite après une séance : signée Sébastien, sans question sur la séance', () => {
+  for (const h of [null, held(1), held()]) {
+    const text = readyReply({ kind: 'suite', firstName: 'Hélène', held: h, serviceSlug: 'guidance-visio', depositLabel: '20 €' })
+    assert.match(text, /^Bonjour Hélène, merci pour notre séance\./)
+    assert.match(text, /Sébastien 😇$/)
+    assert.doesNotMatch(text, /[—–]|undefined|null|Aurélie|\?(?!src)|comment allez|depuis notre/i)
+    assert.equal(text.match(/https:\S+/g).length, 1)
+  }
+  assert.match(readyReply({ kind: 'suite' }), /\?src=suite\n/)
+  assert.equal(nextSlotRanges(new Date(2026, 11, 28), 365, 30)[0].from, '2027-01-27')
+  assert.match(read('lib/mediumiaAnalytics.js'), /\|suite\|/)
+  assert.match(read('src/components/rdv/SessionsToConfirm.jsx'), /booking_id: row\.id/)
 })
 
 test('le prénom douteux n’est pas repris ; le lien n’accepte qu’une séance valide', () => {

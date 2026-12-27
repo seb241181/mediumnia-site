@@ -60,7 +60,7 @@ function paymentPill(row) {
   return null
 }
 
-function TodayRow({ row, listed, onGo }) {
+function TodayRow({ row, listed, onGo, next }) {
   const modality = MODALITY[row.modality] || row.modality
   const channel = CHANNEL[row.video_channel] || row.video_channel
   const toConfirm = row.past && row.session_outcome === 'pending'
@@ -83,6 +83,10 @@ function TodayRow({ row, listed, onGo }) {
         {toConfirm && !listed && <button type="button" className={btn} onClick={() => onGo('agenda')}>Confirmer</button>}
         {row.remaining_cents > 0 && <button type="button" className={btnMain} onClick={() => onGo('encaisser', { bookingId: row.id })}>Encaisser</button>}
       </div>
+      {/* Dès le début de la séance : la suite se propose tant que la personne est là. */}
+      {row.started && !['no_show', 'cancelled'].includes(row.session_outcome) && (
+        <div className="col-span-full"><ReadyReply request={{ booking_id: row.id, first_name: row.name.split(' ')[0], phone: row.phone, email: row.email }} archive={false} {...next} /></div>
+      )}
     </li>
   )
 }
@@ -173,7 +177,7 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
         </button>
       </div>
 
-      <SessionsToConfirm rows={toConfirm} practitionerId={practitionerId} token={token} demo={Boolean(demoData)} onGo={onGo} onChanged={() => { if (!demoData) setReload((n) => n + 1) }} />
+      <SessionsToConfirm rows={toConfirm} practitionerId={practitionerId} practitionerSlug={data.practitioner_slug} token={token} demo={Boolean(demoData)} onGo={onGo} onChanged={() => { if (!demoData) setReload((n) => n + 1) }} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Rendez-vous" value={summary.today_count} detail={summary.today_count ? (nextHour ? `aujourd’hui · prochain à ${nextHour}` : 'aujourd’hui · tous passés') : 'aucun aujourd’hui'} />
@@ -193,7 +197,7 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
             <h3 id="sec-today" className="font-georgia text-xl font-medium text-deep">Aujourd’hui</h3>
             <p className="mb-2 font-georgia text-xs text-mist">Dans l’ordre de la journée. Un clic pour appeler, encaisser ou confirmer la séance.</p>
             {today.length
-              ? <ul>{today.map((row) => <TodayRow key={row.id} row={row} listed={toConfirm.some((r) => r.id === row.id)} onGo={onGo} />)}</ul>
+              ? <ul>{today.map((row) => <TodayRow key={row.id} row={row} next={{ practitionerId, practitionerSlug: data.practitioner_slug, session, demo: Boolean(demoData) }} listed={toConfirm.some((r) => r.id === row.id)} onGo={onGo} />)}</ul>
               : <p className="py-3 font-georgia text-sm text-mist">Aucun rendez-vous aujourd’hui.</p>}
           </section>
 

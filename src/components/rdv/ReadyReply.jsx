@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fetchNextSlots } from '../../lib/rdvNextSlots.js'
-import { READY_REPLIES, dateLabel, readyReply, smsWithText, untilLabel, whatsappWithText } from '../../lib/rdvReadyReplies.js'
+import { NEXT_SESSION, NEXT_SESSION_DELAYS, READY_REPLIES, dateLabel, readyReply, smsWithText, untilLabel, whatsappWithText } from '../../lib/rdvReadyReplies.js'
 import { titreSansTiret } from '../../lib/titreSansTiret.js'
 
 // Réponse prête du secrétariat, en deux temps :
 //   1. choisir les dates : elles sont retenues pour cette personne, donc
 //      retirées du site et des autres messages ;
 //   2. relire, modifier et envoyer soi-même le message.
+// Avec request.booking_id, c'est « Proposer la suite » après une séance.
 // Aucun message ne part automatiquement.
 
 const btn = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-gold/35 bg-white px-3 py-2 font-georgia text-sm text-deep hover:bg-cream disabled:opacity-40'
@@ -25,7 +26,7 @@ const ERRORS = {
   slot_in_past: 'est trop proche',
 }
 const GENERAL_ERRORS = {
-  contact_required: 'Ajoutez d’abord un téléphone ou un e-mail à cette demande.',
+  contact_required: 'Ajoutez d’abord un téléphone ou un e-mail à la fiche de cette personne.',
   offer_payment_in_progress: 'Cette personne est en train de payer une des dates déjà proposées. Vérifiez l’agenda dans quelques minutes.',
 }
 
@@ -37,8 +38,12 @@ const DEMO = {
 const demoHeld = (slots) => ({ slots, url: 'https://mediumia.fr/rdv/sebastien-seguin?src=secretariat#choix=exemple', expires_at: new Date(Date.now() + 72 * 3_600_000).toISOString() })
 
 export default function ReadyReply({ request, practitionerId, practitionerSlug, session, initialKind = 'places', demo = false, archive = true, reply: canReply = true, onDone }) {
+  const bookingId = request.booking_id || null
   const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState(initialKind)
+  const [context, setContext] = useState(null)
+  const [delay, setDelay] = useState(bookingId ? 30 : 1)
+  const [sent, setSent] = useState(false)
+  const [kind, setKind] = useState(bookingId ? NEXT_SESSION.id : initialKind)
   const [serviceSlug, setServiceSlug] = useState('')
   const [config, setConfig] = useState(demo ? { services: DEMO.services } : null)
   const [found, setFound] = useState(null)
@@ -63,9 +68,24 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
     return () => controller.abort()
   }, [open, demo, config, practitionerSlug])
 
+  // Après une séance : la personne, sa séance, ce qui est déjà prévu.
+  useEffect(() => {
+    if (!open || demo || !bookingId) return undefined
+    const controller = new AbortController()
+    fetch(`/api/rdv-admin?action=slot-offers&practitioner_id=${encodeURIComponent(practitionerId)}&booking_id=${encodeURIComponent(bookingId)}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
+      .then((r) => { if (!r.ok) throw new Error('context'); return r.json() })
+      .then((body) => {
+        if (controller.signal.aborted) return
+        setContext((current) => { if (!current && body.service_slug) setServiceSlug(body.service_slug); return body })
+        setMine(body.held || [])
+      })
+      .catch(() => { if (!controller.signal.aborted) { setMine([]); setError('Les coordonnées n’ont pas pu être lues. Fermez puis rouvrez.') } })
+    return () => controller.abort()
+  }, [open, demo, bookingId, practitionerId, token, lookup])
+
   // Dates déjà retenues pour cette demande : proposées à nouveau en premier.
   useEffect(() => {
-    if (!open || demo) return undefined
+    if (!open || demo || bookingId) return undefined
     const controller = new AbortController()
     fetch(`/api/rdv-admin?action=slot-offers&practitioner_id=${encodeURIComponent(practitionerId)}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
       .then((r) => (r.ok ? r.json() : {}))
@@ -78,37 +98,40 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
       })
       .catch(() => { if (!controller.signal.aborted) setMine([]) })
     return () => controller.abort()
-  }, [open, demo, practitionerId, token, request.id, lookup])
+  }, [open, demo, bookingId, practitionerId, token, request.id, lookup])
 
   const services = useMemo(() => (config?.services || []).filter((s) => s.booking_mode === 'instant' && Number(s.reservation_payment_cents) > 0), [config])
   // Séance non précisée : on montre les places de la première, la personne choisit la sienne.
-  const wanted = serviceSlug || services[0]?.slug || ''
-  const lookupKey = `${wanted}:${lookup}`
+  // Une séance qui n'est plus réservable en ligne revient au choix de la personne.
+  const chosenSlug = services.some((s) => s.slug === serviceSlug) ? serviceSlug : ''
+  const wanted = chosenSlug || services[0]?.slug || ''
+  const lookupKey = `${wanted}:${delay}:${lookup}`
 
   useEffect(() => {
     if (!open || demo || !config) return undefined
     const controller = new AbortController()
     ;(wanted
-      ? fetchNextSlots({ practitionerSlug, serviceSlug: wanted, horizonDays: config.horizonDays, signal: controller.signal, wanted: 6 })
+      ? fetchNextSlots({ practitionerSlug, serviceSlug: wanted, horizonDays: config.horizonDays, signal: controller.signal, wanted: 6, fromDay: delay })
       : Promise.resolve([]))
       .then((slots) => { if (!controller.signal.aborted) setFound({ key: lookupKey, slots }) })
       .catch(() => { if (!controller.signal.aborted) setFound({ key: lookupKey, slots: [] }) })
     return () => controller.abort()
-  }, [open, demo, config, wanted, lookupKey, practitionerSlug])
+  }, [open, demo, config, wanted, delay, lookupKey, practitionerSlug])
 
   const free = demo ? DEMO.slots : found?.key === lookupKey ? found.slots : null
   const loading = free === null || mine === null
   const options = loading ? [] : [...new Map([...mine, ...free].map((s) => [slotKey(s), s])).values()]
-  const chosen = ticked ?? (mine?.length ? mine : options.slice(0, TICKED)).map(slotKey)
+  const chosen = ticked ?? (mine?.length ? mine : options.slice(0, bookingId ? 1 : TICKED)).map(slotKey)
   const picked = options.filter((s) => chosen.includes(slotKey(s))).slice(0, MAX)
 
-  const reply = READY_REPLIES.find((r) => r.id === kind)
+  const reply = bookingId ? NEXT_SESSION : READY_REPLIES.find((r) => r.id === kind)
+  const person = context || request
   const writing = !reply.slots || held !== null
   const cents = Number(services.find((s) => s.slug === wanted)?.reservation_payment_cents || 0)
-  const proposed = writing ? readyReply({ kind, firstName: request.first_name, held: held?.slots.length ? held : null, serviceSlug, practitionerSlug: practitionerSlug || undefined, depositLabel: cents ? `${(cents / 100).toLocaleString('fr-FR')} €` : '' }) : ''
+  const proposed = writing ? readyReply({ kind, firstName: person.first_name, held: held?.slots.length ? held : null, serviceSlug: chosenSlug, practitionerSlug: practitionerSlug || undefined, depositLabel: cents ? `${(cents / 100).toLocaleString('fr-FR')} €` : '' }) : ''
   const text = edited ?? proposed
-  const sms = smsWithText(request.phone, text)
-  const whatsapp = whatsappWithText(request.phone, text)
+  const sms = smsWithText(person.phone, text)
+  const whatsapp = whatsappWithText(person.phone, text)
   const ready = Boolean(text.trim())
   // Le champ prend la hauteur du texte : tout se voit, rien à faire défiler dedans.
   const box = useRef(null)
@@ -140,7 +163,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
     if (demo) { setHeld(demoHeld(picked)); return }
     setBusy(true)
     try {
-      const { ok, body } = await call('POST', 'slot-offers', { op: 'choices', request_id: request.id, slots: picked, service_id: services.find((s) => s.slug === wanted)?.id, service_flexible: !serviceSlug })
+      const { ok, body } = await call('POST', 'slot-offers', { op: 'choices', ...(bookingId ? { booking_id: bookingId } : { request_id: request.id }), slots: picked, service_id: services.find((s) => s.slug === wanted)?.id, service_flexible: !chosenSlug })
       if (ok) { setHeld(body); return }
       setError(body.date && ERRORS[body.error]
         ? `${dateLabel(body)} ${ERRORS[body.error]}. Aucune date n’a été retenue : choisissez-en une autre.`
@@ -155,7 +178,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
     setBusy(true)
     setError('')
     try {
-      const { ok, body } = await call('POST', 'slot-offers', { op: 'release', ...(request.group_id ? { group_id: request.group_id } : { request_id: request.id }) })
+      const { ok, body } = await call('POST', 'slot-offers', { op: 'release', ...(request.group_id || bookingId ? { group_id: request.group_id || held?.group_id } : { request_id: request.id }) })
       if (!ok) { setError(GENERAL_ERRORS[body.error] || 'Les dates n’ont pas pu être libérées. Réessayez.'); return }
       setHeld(null); setTicked(null); setEdited(null)
       setLookup((n) => n + 1)
@@ -166,7 +189,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
     try { await navigator.clipboard.writeText(text); setCopied(true) } catch { if (!quiet) window.prompt('Copiez ce message', text) }
   }
   async function save(action, body) {
-    if (demo) { setOpen(false); return }
+    if (demo || bookingId) { setOpen(false); setSent(true); return }
     setBusy(true)
     setError('')
     try {
@@ -184,27 +207,37 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
         <p className="font-georgia text-sm leading-relaxed text-deep">Gardé pour cette personne : <strong>{request.held.map(untilLabel).join(', ')}</strong></p>
       )}
       <div className="flex flex-wrap gap-2">
-        {canReply && <button type="button" className={btnMain} aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Fermer la réponse' : 'Réponse prête'}</button>}
+        {canReply && <button type="button" className={btnMain} aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? (bookingId ? 'Fermer' : 'Fermer la réponse') : bookingId ? 'Proposer la suite' : 'Réponse prête'}</button>}
+        {bookingId && sent && !open && <p className="self-center font-georgia text-sm text-emerald-800">Suite proposée ✓</p>}
         {archive && <button type="button" className={canReply ? btn : btnMain} disabled={busy} onClick={() => save('requests', { status: 'handled' })} title="Range la demande dans les archives, sans envoyer de message ni toucher aux rendez-vous">Déjà traité</button>}
         {request.held?.length > 0 && !open && <button type="button" className={btn} disabled={busy} onClick={release}>A dit non : libérer</button>}
       </div>
       {!open && alert}
       {open && (
         <div className="space-y-4 rounded-xl border border-gold/35 bg-white p-3 sm:p-4">
-          <label className="block min-w-0 font-georgia text-sm font-semibold text-deep">Situation
+          {bookingId ? context?.next_booking_at && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 font-georgia text-sm text-amber-900">Cette personne a déjà rendez-vous {untilLabel(context.next_booking_at)}.</p>
+          ) : <label className="block min-w-0 font-georgia text-sm font-semibold text-deep">Situation
             <select className={field} value={kind} onChange={changeKind}>
               {READY_REPLIES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
             </select>
-          </label>
+          </label>}
 
           {!writing && (
             <>
               <label className="block min-w-0 font-georgia text-sm font-semibold text-deep">Séance
-                <select className={field} value={serviceSlug} onChange={(e) => { setServiceSlug(e.target.value); setTicked(null) }}>
+                <select className={field} value={chosenSlug} onChange={(e) => { setServiceSlug(e.target.value); setTicked(null) }}>
                   <option value="">La personne choisira</option>
                   {services.map((s) => <option key={s.slug} value={s.slug}>{titreSansTiret(s.title)}</option>)}
                 </select>
               </label>
+              {bookingId && (
+                <label className="block min-w-0 font-georgia text-sm font-semibold text-deep">Quand
+                  <select className={field} value={delay} onChange={(e) => { setDelay(Number(e.target.value)); setTicked(null) }}>
+                    {NEXT_SESSION_DELAYS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+                  </select>
+                </label>
+              )}
               <fieldset className="min-w-0">
                 <legend className="font-georgia text-sm font-semibold text-deep">Dates à garder pour cette personne (3 au plus)</legend>
                 {loading && <p className="mt-2 font-georgia text-sm text-mist">Lecture des places libres…</p>}
@@ -246,7 +279,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
               <div className="flex flex-wrap gap-2">
                 {sms && ready && <a className={btnMain} href={sms} onClick={() => copy(true)}>Ouvrir dans Messages</a>}
                 {whatsapp && ready && <a className={btnMain} href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-                {request.email && ready && <a className={btn} href={`mailto:${request.email}?subject=${encodeURIComponent('Votre demande de rendez-vous')}&body=${encodeURIComponent(text)}`}>E-mail</a>}
+                {person.email && ready && <a className={btn} href={`mailto:${person.email}?subject=${encodeURIComponent(bookingId ? 'Votre prochain rendez-vous' : 'Votre demande de rendez-vous')}&body=${encodeURIComponent(text)}`}>E-mail</a>}
                 <button type="button" className={btn} disabled={!ready} onClick={() => copy()}>{copied ? 'Copié ✓' : 'Copier'}</button>
               </div>
               <p className="font-georgia text-xs leading-relaxed text-mist">Si le texte n’apparaît pas dans Messages, collez-le : il est déjà copié. Rien n’est envoyé sans vous.</p>
@@ -257,7 +290,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
                   ? <button type="button" className={btn} disabled={busy} onClick={release}>Annuler et libérer les dates</button>
                   : <button type="button" className={btn} onClick={() => { setHeld(null); setEdited(null) }}>Choisir des dates</button>)}
               </div>
-              <p className="font-georgia text-xs leading-relaxed text-mist">« C’est envoyé » retire la demande de la liste. Sans rendez-vous pris, elle revient dans trois jours.</p>
+              <p className="font-georgia text-xs leading-relaxed text-mist">{bookingId ? 'Le lien marche trois jours. Sans réponse, les dates gardées reviennent dans « À faire » : vous relancez ou vous les libérez.' : '« C’est envoyé » retire la demande de la liste. Sans rendez-vous pris, elle revient dans trois jours.'}</p>
             </>
           )}
         </div>

@@ -4,7 +4,7 @@ import process from 'node:process'
 import { readFileSync } from 'node:fs'
 import { encrypt } from '../lib/googleOAuth.js'
 import { assertSlotNotOffered, markOfferUsed, validateOfferSlot } from '../lib/rdvSlotOffers.js'
-import { createSlotChoices, declineSlotChoices, getPublicSlotChoices, releaseSlotChoices } from '../lib/rdvSlotChoices.js'
+import { createSlotChoices, declineSlotChoices, getNextSessionContext, getPublicSlotChoices, releaseSlotChoices } from '../lib/rdvSlotChoices.js'
 
 // Demande de Sébastien : une date proposée par Aurélie n'est plus disponible et
 // n'est jamais proposée à deux personnes en même temps.
@@ -171,6 +171,38 @@ test('séance laissée au choix : même durée seulement, et seulement si Aurél
   assert.deepEqual(await run(true, other), [null, 'o1'])
   assert.deepEqual(await run(false, other), ['guidance', 'offer_invalid'])
   assert.deepEqual(await run(true, { ...other, duration_min: 90 }), [null, 'offer_invalid'])
+})
+
+const BK = '44444444-4444-4444-8444-444444444444'
+const booking = (extra = {}) => ({ id: BK, practitioner_id: P, service_id: 'svc-2', status: 'confirmed', starts_at: '2026-12-28T07:00:00Z', customer_first_name: 'Hélène', customer_phone: '06 33 33 33 33', customer_email: 'h@x.fr', ...extra })
+
+test('proposer la suite : la séance suivante, sans toucher aux demandes du secrétariat', async () => {
+  const db = memoryDb()
+  db.tables.bookings.push(booking(), booking({ id: 'plus-tard', starts_at: '2027-02-10T07:00:00Z', customer_email: 'H@x.fr ', customer_phone: null }), booking({ id: 'autre', starts_at: '2027-01-02T07:00:00Z', customer_email: 'z@x.fr', customer_phone: '0644444444' }))
+  await propose(db, R1, [A])
+  const made = await propose(db, undefined, [B], { booking_id: BK })
+  assert.equal(made.status, 201)
+  assert.match(made.body.url, /\?src=suite#choix=/)
+  assert.equal((await publicChoices(db, tokenOf(made))).body.first_name, 'Hélène')
+  const context = (booking_id = BK, userId = 'owner') => getNextSessionContext({ db, userId, practitionerId: P, bookingId: booking_id, now: NOW })
+  assert.deepEqual((await context()).body, { first_name: 'Hélène', phone: '06 33 33 33 33', email: 'h@x.fr', service_slug: 'medium', next_booking_at: '2027-02-10T07:00:00Z', held: [B] })
+  assert.equal((await context(BK, 'intrus')).status, 403)
+  assert.equal((await context('33333333-3333-4333-8333-333333333333')).status, 404)
+  // Une nouvelle proposition remplace la sienne ; celle de Sophie reste gardée.
+  assert.equal((await propose(db, undefined, [C], { booking_id: BK })).status, 201)
+  assert.deepEqual(db.open().map((o) => o.customer_first_name), ['Sophie', 'Hélène'])
+  assert.equal((await propose(db, undefined, [A], { booking_id: BK })).body.error, 'slot_already_offered')
+  const group_id = db.open()[1].group_id
+  assert.equal((await releaseSlotChoices({ db, userId: 'owner', input: { practitioner_id: P, group_id } })).body.released, 1)
+})
+
+test('proposer la suite : pas après une séance annulée ni sans coordonnées', async () => {
+  const db = memoryDb()
+  db.tables.bookings.push(booking({ status: 'cancelled' }))
+  assert.equal((await propose(db, undefined, [A], { booking_id: BK })).status, 404)
+  db.tables.bookings[0] = booking({ customer_phone: null, customer_email: null })
+  assert.equal((await propose(db, undefined, [A], { booking_id: BK })).body.error, 'contact_required')
+  assert.equal(db.open().length, 0)
 })
 
 test('accès et entrées refusés', async () => {

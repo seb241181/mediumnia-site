@@ -12,6 +12,7 @@ import { setAgendaSessionOutcome } from '../lib/rdvSessionOutcomes.js'
 import { getReviewRequestStats } from '../lib/rdvReviewRequestStats.js'
 import { getPilotageConferenceStats } from '../lib/pilotageConference.js'
 import { oracleIncome } from '../lib/oracleIncome.js'
+import { handleNewsletterAdmin } from '../lib/newsletter.js'
 import { getChronosphereIncome } from '../lib/chronosphereFinance.js'
 import { setFicheAssistantPublic } from '../lib/publicAssistant.js'
 import { cancelSlotOffer, createSlotOffer, listSlotOffers, pendingOffers, sameOfferPerson, updateSlotOfferContact } from '../lib/rdvSlotOffers.js'
@@ -1057,6 +1058,14 @@ export default async function handler(req, res) {
     case 'day-payments': {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await getDayPayments({ supabase, userId, practitionerId: req.query.practitioner_id, day: req.query.day })
+      return res.status(result.status).json(result.body)
+    }
+    case 'nouvelles': {
+      // Nouvelles aux abonnés et intérêt pour les ateliers : administration seulement.
+      const access = await isProPlatformAdmin(supabase, userId)
+      if (access.error) return res.status(500).json({ error: access.error })
+      if (!access.allowed) return res.status(403).json({ error: 'pilotage_forbidden' })
+      const result = await handleNewsletterAdmin({ db: supabase, userId, method: req.method, input: req.body || {} })
       return res.status(result.status).json(result.body)
     }
     case 'pro-members': {

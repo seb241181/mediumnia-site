@@ -31,6 +31,7 @@ const ROUTE_PATHS = {
   'reseau-dir': '/reseau',
   'reseau-form': '/reseau/rejoindre',
   conferences: '/conferences',
+  ateliers: '/ateliers',
   videos: '/videos',
   avis: '/avis',
   'rdv-public': '/rdv/sebastien-seguin',

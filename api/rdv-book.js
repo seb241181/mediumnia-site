@@ -41,6 +41,7 @@ import { findUsableGiftCard, recordGiftRedemption, reserveGiftBalance, restoreGi
 import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
 import { assertSlotNotOffered, getPublicSlotOffer } from '../lib/rdvSlotOffers.js'
 import { joinSiteWaitlist } from '../lib/rdvSecretariat.js'
+import { publicWorkshop, saveWorkshopInterest } from '../lib/newsletter.js'
 import { deleteBookingFromGoogleCalendar, syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
 import { isVideoOnly, visioLabel, visioContactNote, VISIO_PENDING_NOTE } from '../lib/visioChannel.js'
 import { accountSpaceEmailBlock, accountSpaceUrl, normalizeVideoChannel, saveBookingContactMode, singleModality } from '../lib/rdvContactMode.js'
@@ -589,6 +590,17 @@ export default async function handler(req, res) {
   const action = req.query?.action || req.body?.action
   if (action === 'cancel') return handleCancellation(req, res, supabase)
   if (action === 'waitlist') return handleWaitlist(req, res, supabase)
+  if (action === 'atelier') {
+    if (req.method === 'GET') {
+      const result = await publicWorkshop(supabase)
+      return res.status(result.status).json(result.body)
+    }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+    if (req.body?.website) return res.status(200).json({ ok: true })
+    if (await checkBookingRateLimit(req, res, supabase, 'workshop_interest')) return
+    const result = await saveWorkshopInterest(supabase, req.body || {})
+    return res.status(result.status).json(result.body)
+  }
   // Lien personnel (créneau d'urgence) : le jeton voyage dans le corps de la
   // requête, jamais dans une adresse.
   if (action === 'offer') {

@@ -121,6 +121,16 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         <p>Finalité : gestion de la demande et du rendez-vous. Base légale : mesures précontractuelles et exécution contractuelle.</p>
       </Section>
 
+      <Section title="Données collectées : Ateliers en présence">
+        <p>
+          Lorsque vous signalez votre intérêt pour les ateliers : prénom, email, thèmes et moment préférés, code postal (facultatif).
+        </p>
+        <p>
+          Finalité : décider des dates et vous prévenir des ateliers. Base légale : votre consentement, que vous pouvez retirer à tout moment
+          en écrivant à <a href="mailto:contact@mediumia.fr" className="text-gold hover:underline">contact@mediumia.fr</a>.
+        </p>
+      </Section>
+
       <Section title="Données collectées : Oracle (achat)">
         <p>
           L'achat de l'Oracle est traité par PayPal. Nous n'avons pas accès à vos données bancaires.

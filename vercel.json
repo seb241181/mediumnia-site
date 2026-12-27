@@ -156,6 +156,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/ateliers",
+      "destination": "/index.html"
+    },
+    {
       "source": "/cartes-cadeaux",
       "destination": "/index.html"
     },

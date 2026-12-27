@@ -60,6 +60,10 @@ const routeSeoHelpers = `const ROUTE_META = {
     title: 'Conférences MediumIA : la prochaine date est à venir',
     description: 'Les conférences en direct de Sébastien Seguin sur la médiumnité. La prochaine date sera annoncée ici. En attendant, découvrez trois exercices offerts et les vidéos.',
   },
+  ateliers: {
+    title: 'Ateliers en présence avec Sébastien Seguin : 2027 | MediumIA',
+    description: 'Sébastien Seguin, médium, prépare le retour des ateliers en présence en 2027. Dites-lui si l’idée vous plaît : c’est gratuit et sans engagement.',
+  },
   'cartes-cadeaux': {
     title: 'Cartes cadeaux MediumIA : Offrir une consultation ou ChronoSphère',
     description: 'Offrez une consultation, un montant libre, une lecture ChronoSphère ou un coffret. Carte à imprimer ou envoyée par e-mail à la date de votre choix, valable 12 mois.',

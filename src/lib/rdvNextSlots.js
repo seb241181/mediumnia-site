@@ -20,18 +20,18 @@ export function nextSlotRanges(today, horizonDays = 42) {
   return ranges
 }
 
-export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDays, signal, today = new Date(), fetchImpl = fetch }) {
+export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDays, signal, today = new Date(), fetchImpl = fetch, wanted = WANTED }) {
   const found = []
   for (const { from, days } of nextSlotRanges(today, horizonDays ?? 42)) {
-    const params = new URLSearchParams({ practitioner: practitionerSlug, service_slug: serviceSlug, from, days: String(days), next: String(WANTED - found.length) })
+    const params = new URLSearchParams({ practitioner: practitionerSlug, service_slug: serviceSlug, from, days: String(days), next: String(wanted - found.length) })
     const response = await fetchImpl(`/api/rdv-availability?${params}`, { signal })
     if (!response.ok) break
     const body = await response.json()
     if (body?.mode !== 'live' || !Array.isArray(body.next)) break
     found.push(...body.next)
-    if (found.length >= WANTED) break
+    if (found.length >= wanted) break
   }
-  return found.slice(0, WANTED)
+  return found.slice(0, wanted)
 }
 
 // Lien du rappel « Reprendre ma réservation » : #reprise=<prestation>,<date>,<heure>

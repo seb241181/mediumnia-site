@@ -10,21 +10,27 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const slots = [{ date: '2027-01-05', time: '09:30' }, { date: '2027-01-12', time: '08:00' }]
 const now = new Date('2026-12-27T10:00:00Z')
 
-test('réponse prête : prénom, vraies places, arrhes, lien vers la séance, signature d’Aurélie', () => {
-  const text = readyReply({ kind: 'places', firstName: 'Sophie', slots, serviceSlug: 'guidance-visio', depositLabel: '20 €' })
+const held = (n = 2) => ({ slots: slots.slice(0, n), url: 'https://mediumia.fr/rdv/sebastien-seguin?src=secretariat#choix=jeton', expires_at: '2026-12-30T09:00:00Z' })
+
+test('réponse prête : prénom, dates gardées, limite, arrhes, un seul lien, signature d’Aurélie', () => {
+  const text = readyReply({ kind: 'places', firstName: 'Sophie', held: held(), serviceSlug: 'guidance-visio', depositLabel: '20 €' })
   assert.match(text, /^Bonjour Sophie, merci pour votre message\./)
-  assert.match(text, /• mardi 5 janvier à 9 h 30\n• mardi 12 janvier à 8 h\n/)
+  assert.match(text, /Je vous garde ces dates[^•]*• mardi 5 janvier à 9 h 30\n• mardi 12 janvier à 8 h\n/)
   assert.match(text, /20 € d’arrhes/)
-  assert.match(text, /https:\/\/mediumia\.fr\/rdv\/sebastien-seguin\?src=secretariat#seance=guidance-visio\n/)
+  assert.match(text, /réservées jusqu’au mercredi 30 décembre à 10 h\./)
+  assert.deepEqual(text.match(/https:\S+/g), [held().url])
   assert.match(text, /Aurélie\nSecrétariat de Sébastien/)
+  assert.match(readyReply({ kind: 'places', held: held(1) }), /cette date[\s\S]*la confirmer[\s\S]*Elle vous est réservée[\s\S]*Si elle ne vous convient pas/)
 })
 
-test('sans place lue, aucune date inventée ; jamais de tiret long ni de double paiement suggéré', () => {
-  assert.doesNotMatch(readyReply({ kind: 'places', slots: [] }), /•|prochaine/)
+test('sans date gardée, aucune date annoncée et lien vers la séance ; jamais de tiret long', () => {
+  const none = readyReply({ kind: 'places', serviceSlug: 'guidance-visio' })
+  assert.doesNotMatch(none, /•|garde|réservée/)
+  assert.match(none, /sebastien-seguin\?src=secretariat#seance=guidance-visio\n/)
   for (const { id, next } of READY_REPLIES) {
     assert.ok(FOLLOWUP_STATES.includes(next), id)
-    for (const s of [[], slots.slice(0, 1), slots]) {
-      const text = readyReply({ kind: id, firstName: 'client', slots: s })
+    for (const h of [null, held(1), held()]) {
+      const text = readyReply({ kind: id, firstName: 'client', held: h })
       assert.match(text, /^Bonjour, /)
       assert.doesNotMatch(text, /[—–]|undefined|null/, id)
     }
@@ -70,10 +76,24 @@ test('déjà réservé : ni un rendez-vous plus ancien, ni deux coordonnées vid
 
 test('branchement : aucun envoi automatique, source mesurée, réponse visible aux deux endroits', () => {
   const ui = read('src/components/rdv/ReadyReply.jsx')
-  assert.doesNotMatch(ui, /method: 'POST'/)
+  // Les seuls appels gardent ou libèrent des dates, ou notent le suivi.
+  assert.deepEqual([...ui.matchAll(/call\('(\w+)', '([\w-]+)'/g)].map((m) => m.slice(1).join(' ')), ['POST slot-offers', 'POST slot-offers'])
+  assert.match(ui, /touchez le texte pour le modifier/)
+  assert.match(ui, /Remettre le texte proposé/)
   assert.match(ui, /Rien n’est envoyé sans vous/)
   assert.match(read('src/components/rdv/SecretariatToday.jsx'), /<ReadyReply /)
   assert.match(read('src/components/rdv/RdvDashboard.jsx'), /<ReadyReply /)
   assert.match(read('src/components/rdv/RdvPublic.jsx'), /'secretariat'/)
   assert.match(read('lib/mediumiaAnalytics.js'), /\|secretariat\|/)
+})
+
+test('à faire : dates gardées rappelées sur la demande, une seule ligne par lien resté sans réponse', () => {
+  const offer = (id, extra) => ({ id, starts_at: `2027-01-0${id}T08:00:00Z`, expires_at: '2026-12-26T10:00:00Z', customer_first_name: 'Sophie', customer_phone: '0600000001', ...extra })
+  const offers = [offer(5, { group_id: 'g1', request_id: 'r1' }), offer(6, { group_id: 'g1', request_id: 'r1' }), offer(7, { group_id: null, request_id: null })]
+  const requests = [{ id: 'r1', created_at: '2026-12-15T10:00:00Z', followup_state: 'awaiting_booking', followup_at: '2026-12-20T10:00:00Z' }]
+  const shown = buildSecretariat({ now, requests, unansweredOffers: offers, heldOffers: offers })
+  assert.deepEqual(shown.todo.map((t) => [t.kind, t.held?.length || 0]), [['offer_unanswered', 0], ['request_followup', 2]].sort((a, b) => shown.todo.findIndex((t) => t.kind === a[0]) - shown.todo.findIndex((t) => t.kind === b[0])))
+  const archived = buildSecretariat({ now, unansweredOffers: offers, heldOffers: offers })
+  assert.deepEqual(archived.todo.map((t) => [t.group_id || null, t.held?.length || 0]).sort(), [['g1', 2], [null, 0]].sort())
+  assert.match(archived.todo.find((t) => t.group_id).title, /2 places gardées sans réponse : Sophie/)
 })

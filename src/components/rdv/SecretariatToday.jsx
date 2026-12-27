@@ -113,7 +113,8 @@ function TodoRow({ item, onGo, reply }) {
         {item.phone && <a href={telHref(item.phone)} className={btn}>Appeler</a>}
         {REQUESTS.includes(item.kind) && <button type="button" className={btn} onClick={() => onGo('demandes')}>Voir la demande</button>}
         {REQUESTS.includes(item.kind) && <ReadyReply request={item} initialKind={item.kind === 'request_followup' ? 'relance' : 'places'} reply={item.kind !== 'request_booked'} {...reply} />}
-        {item.kind === 'offer_unanswered' && <button type="button" className={btnMain} onClick={() => onGo('proposer')}>Voir</button>}
+        {item.group_id && <ReadyReply request={item} reply={false} archive={false} {...reply} />}
+        {item.kind === 'offer_unanswered' && !item.group_id && <button type="button" className={btnMain} onClick={() => onGo('proposer')}>Voir</button>}
         {item.kind === 'waitlist' && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Voir la liste</button>}
         {(item.kind === 'payment_review' || item.kind === 'bank_review') && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Vérifier</button>}
         {item.kind === 'email_question' && <button type="button" className={btnMain} onClick={() => onGo('email')}>Ouvrir</button>}

@@ -72,6 +72,14 @@ test('à faire : le plus urgent d’abord ; la liste d’attente n’est pas une
   assert.equal(out.summary.todo_count, 6)
 })
 
+test('virement d’une séance proche : en tête de « À faire », les autres gardent leur place', () => {
+  const row = (id, starts) => ({ id, reason: 'bank_review', name: id, reference: 'MDIA-1', created_at: at('2026-12-09T10:00:00Z'), starts_at: starts })
+  const out = build({ incomplete: { rows: [row('loin', at('2026-12-30T09:00:00Z')), row('proche', at('2026-12-12T09:00:00Z'))] } })
+  const bank = out.todo.filter((t) => t.kind === 'bank_review')
+  assert.deepEqual(bank.map((t) => [t.id, t.priority]), [['proche', 1], ['loin', 3]])
+  assert.match(bank[0].detail, /moins de 4 jours/); assert.equal(bank[1].detail, 'Référence MDIA-1')
+})
+
 test('caisse du mois : encaissé et remboursé, sans compter les cartes cadeaux utilisées', () => {
   const out = build({ monthEntries: [
     { payment_method: 'paypal', direction: 'payment', gross_cents: 8000 },
@@ -84,7 +92,7 @@ test('caisse du mois : encaissé et remboursé, sans compter les cartes cadeaux 
 
 test('paiements en ligne : seules les vraies pannes déclenchent l’alerte, pas les abandons ni les cartes refusées', () => {
   const calm = build({
-    payments: [{ status: 'captured' }, { status: 'captured' }, { status: 'order_pending' }, { status: 'expired', last_error_code: 'superseded_by_retry' }],
+    payments: [{ status: 'captured' }, { status: 'captured' }, { status: 'order_pending' }, { status: 'expired', last_error_code: 'superseded_by_retry' }, { status: 'expired', last_error_code: 'switched_to_bank' }],
     checkoutEvents: [{ error_code: 'paypal_cancelled' }, { error_code: 'paypal_instrument_declined' }, { error_code: 'slot_held' }, { error_code: 'daily_limit_reached' }],
   }).online_payments
   assert.deepEqual([calm.paid, calm.left_without_paying, calm.card_declined, calm.technical_errors, calm.status], [2, 1, 1, 0, 'ok'])

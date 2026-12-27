@@ -443,7 +443,9 @@ test('retry client : handleBankBookingPublic matche via bankRequestContextMatche
   const src = readFileSync(new URL('../lib/rdvBankBooking.js', import.meta.url), 'utf8')
   const callIdx = src.indexOf('try { slot=await validateServerAvailability')
   const before = src.slice(0, callIdx)
-  assert.match(before, /\.eq\('hold\.client_checkout_id', client_checkout_id\)/)
+  // La colonne est sur la demande, pas sur le créneau (rdv_booking_holds ne l'a pas).
+  assert.match(before, /\.eq\('client_checkout_id', client_checkout_id\)/)
+  assert.doesNotMatch(before, /hold\.client_checkout_id|inner\(client_checkout_id/)
   assert.match(before, /practitioner_id,service_id,starts_at,customer_email/, 'les 4 champs du contexte sont lus')
   assert.match(before, /bankRequestContextMatches\(/, 'le match contextuel est appelé avant validateServerAvailability')
   assert.match(before, /idempotent: true/)

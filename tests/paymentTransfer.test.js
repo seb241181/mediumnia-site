@@ -187,8 +187,10 @@ test('rendez-vous : contrôle du créneau, demande puis confirmation, reprise sa
   assert.equal(taken.calls.length, 0)
   assert.equal((await openRdvByTransfer({ supabase: world(), ...args, amountCents: 1234 })).error, 'amount_changed')
   assert.equal((await openRdvByTransfer({ supabase: world(), ...args, userId: 'autre' })).error, 'forbidden')
-  const near = world(); near.tables.rdv_paypal_payments[0].hold = { ...hold, starts_at: new Date(Date.now() + 2 * 86_400_000).toISOString() }
-  assert.equal((await openRdvByTransfer({ supabase: near, ...args })).error, 'bank_min_4_days')
+  const inHours = (h) => { const w = world(); w.tables.rdv_paypal_payments[0].hold = { ...hold, starts_at: new Date(Date.now() + h * 3_600_000).toISOString() }; return w }
+  assert.equal((await openRdvByTransfer({ supabase: inHours(48), ...args })).ok, true, 'argent reçu, séance dans deux jours')
+  assert.equal((await openRdvByTransfer({ supabase: inHours(23), ...args })).error, 'bank_too_close')
+  assert.match(transferError('bank_too_close'), /moins de 24 h/)
   const resumed = world(); resumed.tables.rdv_bank_booking_requests.push({ id: ID, client_checkout_id: ID, status: 'pending' })
   assert.equal((await openRdvByTransfer({ supabase: resumed, ...args, validate: () => assert.fail('déjà réservé') })).ok, true)
   assert.equal(resumed.calls.length, 0)

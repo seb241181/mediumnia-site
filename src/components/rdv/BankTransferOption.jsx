@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 
 // Paiement par virement : pas d'annonce "payé" avant validation humaine.
-// 96 h = strictement au-delà des trois jours demandés ; le serveur revalide.
+// Possible jusqu'à 24 h avant la séance ; sous 4 jours, on demande un virement instantané. Le serveur revalide.
 export default function BankTransferOption({
   practitionerSlug,service,dateStr,time,customer,checkoutId,
   paymentChoice,consentsReady,selectedModality,onBankPending,onUnavailable,offerToken,
 }) {
-  const [config,setConfig]=useState({enabled:false,minLeadHours:96})
+  const [config,setConfig]=useState({enabled:false,minLeadHours:24,instantUnderHours:96})
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [expanded,setExpanded]=useState(false)
@@ -19,8 +19,15 @@ export default function BankTransferOption({
     return ()=>{active=false}
   },[])
   const startsAt=dateStr&&time?new Date(dateStr+'T'+time+':00'):null
-  const enoughTime=startsAt&&Number.isFinite(startsAt.getTime())
-    &&startsAt.getTime()>Date.now()+96*60*60*1000
+  const hoursLeft=startsAt&&Number.isFinite(startsAt.getTime())?(startsAt.getTime()-Date.now())/3600000:0
+  const enoughTime=hoursLeft>(config.minLeadHours||24)
+  const instant=hoursLeft<(config.instantUnderHours||96)
+  if(config.enabled && !offerToken && startsAt && !enoughTime) return (
+    <p className="rounded-xl border border-gold/20 bg-gold/5 px-4 py-3 font-georgia text-sm leading-relaxed text-mist">
+      Votre séance est dans moins de 24 h : le virement n’est plus possible en ligne.
+      Si PayPal ou la carte ne passe pas, ouvrez « Une difficulté pour réserver ? » juste au-dessus.
+    </p>
+  )
   if(!config.enabled || offerToken || !enoughTime) return null
   async function submit() {
     if(busy||!consentsReady)return
@@ -38,7 +45,8 @@ export default function BankTransferOption({
       if(!response.ok||!data.pending){
         if(data.error==='slot_unavailable')onUnavailable?.({code:'slot_held'})
         else setError({
-          bank_min_4_days:'Cette date est trop proche pour recevoir un virement.',
+          bank_too_close:'Votre séance est dans moins de 24 h : le virement n’est plus possible en ligne.',
+          payment_in_progress:'Votre paiement PayPal est en cours de vérification. Ne payez pas une seconde fois : attendez quelques minutes, puis contactez le secrétariat si besoin.',
           bank_request_rate_limited:'Trop de tentatives. Réessayez plus tard ou contactez MediumIA.',
           checkout_context_changed:'Ce formulaire a changé. Revenez au choix du créneau et recommencez.',
         }[data.error]||'Le virement ne peut pas être préparé actuellement. Contactez le secrétariat avant tout règlement.')
@@ -57,7 +65,7 @@ export default function BankTransferOption({
         onClick={() => setExpanded(open => !open)}
         className="flex min-h-[55px] w-full items-center justify-center gap-3 rounded-md bg-deep px-4 py-3 font-georgia text-base font-semibold text-cream transition hover:bg-deep/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40"
       >
-        <span>Virement bancaire</span>
+        <span>{instant ? 'Virement bancaire instantané' : 'Virement bancaire'}</span>
         <span aria-hidden="true" className="text-xl">{expanded ? '−' : '+'}</span>
       </button>
       {expanded && (
@@ -68,6 +76,9 @@ export default function BankTransferOption({
         Le créneau sera <strong>réservé</strong>. Votre virement restera à vérifier par Sébastien.
         Merci d’effectuer le règlement avant la séance.
       </p>
+      {instant&&<p className="mt-2 rounded-lg bg-gold/10 px-3 py-2 font-georgia text-sm font-semibold leading-relaxed text-deep">
+        Votre séance est proche : choisissez « virement instantané » dans votre banque et faites-le aujourd’hui. Il arrive en général en quelques secondes.
+      </p>}
       <p className="mt-2 font-georgia text-xs text-mist">
         Le RIB et la référence à indiquer seront affichés après votre demande
         et envoyés par e-mail. Pensez à vérifier votre dossier spam.

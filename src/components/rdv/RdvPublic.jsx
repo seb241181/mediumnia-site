@@ -1304,6 +1304,9 @@ export default function RdvPublic({ onBack, onNavigate }) {
             {bookingResult.bic && <p><strong>BIC :</strong> {bookingResult.bic}</p>}
             <p className="break-all"><strong>Motif obligatoire :</strong> {bookingResult.reference}</p>
           </div>
+          {bookingResult.instant && <p className="mt-5 rounded-xl bg-gold/10 px-4 py-3 font-georgia text-sm font-semibold leading-relaxed">
+            Votre séance est proche : choisissez « virement instantané » dans votre banque et faites-le aujourd’hui.
+          </p>}
           <p className="mt-5 font-georgia text-sm leading-relaxed">
             {noAutoExpiry ? <><strong>Aucune annulation automatique.</strong> Merci d’effectuer votre virement avant la séance. En cas de difficulté, contactez le secrétariat.</> : <><strong>Date limite de réception et validation : {deadline}.</strong> Passé ce délai, le créneau est automatiquement remis à disposition.</>}
           </p>

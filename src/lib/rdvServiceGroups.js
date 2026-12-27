@@ -3,6 +3,7 @@
 // prestation d'origine (même slug, même prix, même mode de réservation).
 
 import { titreSansTiret } from './titreSansTiret.js'
+import { CABINET_PRACTITIONER_SLUG, isCabinetAppointment } from './cabinetAddress.js'
 
 const VARIANT_SUFFIX_RE = /\s*(?:[—–-]\s*)?(?:(?:en|par|via)\s+)?(?:visioconf[ée]rence|visio|vid[ée]o|pr[ée]sence|pr[ée]sentiel|(?:à|a)\s+distance|t[ée]l[ée]phone)\s*$/i
 
@@ -88,4 +89,24 @@ export function commonDepositCents(services) {
 // Premier paragraphe de la description, pour l'aperçu replié.
 export function descriptionParagraphs(description) {
   return String(description || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+}
+
+// Une phrase par séance de Sébastien : à qui elle s'adresse. La description
+// complète, modifiable dans l'espace praticien, reste sous « En savoir plus ».
+const SHORT_LINES = {
+  'guidance de chemin de vie': 'Faire le point sur ce que vous traversez : un doute, un choix important, un blocage, une nouvelle direction.',
+  liberation: 'Explorer ce qui vous pèse : blocages émotionnels, peurs, blessures du passé, schémas qui se répètent.',
+  'comprendre et developper sa mediumnite': 'Mieux comprendre vos ressentis et avancer avec plus de repères et de confiance.',
+  "degagement d'un lieu": 'Pour un lieu où vous ressentez une atmosphère pesante ou des phénomènes inhabituels.',
+}
+export function serviceShortLine(practitionerSlug, groupKey) {
+  return practitionerSlug === CABINET_PRACTITIONER_SLUG ? SHORT_LINES[groupKey] || null : null
+}
+
+// Où se passe la séance, dit avant de réserver.
+export function variantPlace(practitionerSlug, variant) {
+  if (variant.bookingMode === 'request') return variant.variantLabel === 'En présence' ? 'chez vous' : variant.variantLabel
+  if (isCabinetAppointment({ practitionerSlug, modality: variant.modality })) return 'à Lederzeele, dans le Nord'
+  if (practitionerSlug === CABINET_PRACTITIONER_SLUG && (variant.modality || []).includes('video')) return 'par WhatsApp ou FaceTime'
+  return variant.variantLabel
 }

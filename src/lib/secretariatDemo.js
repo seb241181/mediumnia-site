@@ -27,6 +27,11 @@ export function makeSecretariatDemo() {
       { id: 'd3', starts_at: isoAt(0, 15, 30), ends_at: isoAt(0, 16, 30), name: 'Thomas R.', phone: '+33600000003', service_title: 'Guidance', duration_min: 60, modality: 'video', video_channel: 'whatsapp', total_cents: 8000, paid_cents: 8000, remaining_cents: 0, session_outcome: 'pending', past: false },
       { id: 'd4', starts_at: isoAt(0, 17), ends_at: isoAt(0, 17, 30), name: 'Julie B.', phone: '+33600000004', service_title: 'Guidance courte', duration_min: 30, modality: 'phone', total_cents: 5000, paid_cents: 2000, remaining_cents: 3000, session_outcome: 'pending', past: false },
     ],
+    to_confirm: [
+      { id: 'c1', starts_at: isoAt(-2, 13, 30), ends_at: isoAt(-2, 14, 30), name: 'Hélène P.', service_title: 'Guidance' },
+      { id: 'c2', starts_at: isoAt(-1, 9, 30), ends_at: isoAt(-1, 10, 30), name: 'Karim S.', service_title: 'Guidance' },
+      { id: 'c3', starts_at: isoAt(-1, 11), ends_at: isoAt(-1, 12), name: 'Lucie T.', service_title: 'Libération' },
+    ],
     todo: [
       { kind: 'request', at: isoAt(-1, 21, 14), title: 'Demande de rendez-vous : Sophie D.', detail: 'Mardi après-midi de préférence', phone: '+33600000005' },
       { kind: 'email_question', title: 'Une guidance par e-mail à rédiger', due_at: isoAt(2, 18) },

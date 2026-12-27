@@ -10,7 +10,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const slots = [{ date: '2027-01-05', time: '09:30' }, { date: '2027-01-12', time: '08:00' }]
 const now = new Date('2026-12-27T10:00:00Z')
 
-const held = (n = 2) => ({ slots: slots.slice(0, n), url: 'https://mediumia.fr/rdv/sebastien-seguin?src=secretariat#choix=jeton', expires_at: '2026-12-30T09:00:00Z' })
+const held = (n = 2) => ({ slots: slots.slice(0, n), url: 'https://mediumia.fr/rdv/sebastien-seguin?src=secretariat#choix=jeton', expires_at: '2026-12-30T09:18:00Z' })
 
 test('réponse prête : prénom, dates gardées, limite, arrhes, un seul lien, signature d’Aurélie', () => {
   const text = readyReply({ kind: 'places', firstName: 'Sophie', held: held(), serviceSlug: 'guidance-visio', depositLabel: '20 €' })

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { dateLabel, untilLabel } from '../../lib/rdvReadyReplies.js'
+import { dateLabel, deadlineLabel } from '../../lib/rdvReadyReplies.js'
 import { titreSansTiret } from '../../lib/titreSansTiret.js'
 
 // Lien envoyé par le secrétariat : les dates retenues pour cette personne.
@@ -26,7 +26,7 @@ export default function SlotChoices({ data, services, onPick, onDecline }) {
     <div>
       <h2 className="font-georgia font-medium text-xl">{data.first_name ? `${data.first_name}, ` : ''}{many ? 'choisissez votre date' : 'confirmez votre date'}</h2>
       <p className="mt-2 mb-5 font-georgia text-sm leading-relaxed text-mist">
-        {many ? 'Ces dates sont gardées pour vous' : 'Cette date est gardée pour vous'} jusqu’au {untilLabel(data.choices.map((c) => c.expires_at).sort()[0])}. Personne d’autre ne peut {many ? 'les' : 'la'} réserver.
+        {many ? 'Ces dates sont gardées pour vous' : 'Cette date est gardée pour vous'} jusqu’au {deadlineLabel(data.choices.map((c) => c.expires_at).sort()[0])}. Personne d’autre ne peut {many ? 'les' : 'la'} réserver.
       </p>
       <div className="grid gap-3" role="radiogroup" aria-label="Dates gardées pour vous">
         {data.choices.map((choice, i) => (

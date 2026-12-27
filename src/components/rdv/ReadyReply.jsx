@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fetchNextSlots } from '../../lib/rdvNextSlots.js'
 import { READY_REPLIES, dateLabel, readyReply, smsWithText, untilLabel, whatsappWithText } from '../../lib/rdvReadyReplies.js'
 import { titreSansTiret } from '../../lib/titreSansTiret.js'
@@ -110,8 +110,13 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
   const sms = smsWithText(request.phone, text)
   const whatsapp = whatsappWithText(request.phone, text)
   const ready = Boolean(text.trim())
-  // Le champ suit la longueur du texte : pas de défilement caché.
-  const rows = Math.max(8, text.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 34)), 1))
+  // Le champ prend la hauteur du texte : tout se voit, rien à faire défiler dedans.
+  const box = useRef(null)
+  useLayoutEffect(() => {
+    if (!box.current) return
+    box.current.style.height = 'auto'
+    box.current.style.height = `${box.current.scrollHeight + 2}px`
+  }, [text, open, writing])
 
   function toggle(key) {
     setError('')
@@ -234,7 +239,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
                 </div>
               )}
               <label className="block font-georgia text-sm font-semibold text-deep">Votre message : touchez le texte pour le modifier
-                <textarea className={`${field} leading-relaxed`} rows={rows} value={text} onChange={(e) => { setEdited(e.target.value); setCopied(false) }} />
+                <textarea ref={box} className={`${field} resize-none overflow-hidden leading-relaxed`} rows={8} value={text} onChange={(e) => { setEdited(e.target.value); setCopied(false) }} />
               </label>
               {edited !== null && edited !== proposed && <button type="button" className="font-georgia text-sm text-deep underline underline-offset-4" onClick={() => { setEdited(null); setCopied(false) }}>Remettre le texte proposé</button>}
               {held?.url && reply.slots && !text.includes(held.url) && <p role="alert" className="font-georgia text-sm text-amber-900">Le lien de réservation n’est plus dans votre message : la personne ne pourra pas choisir sa date.</p>}

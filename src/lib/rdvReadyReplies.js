@@ -47,7 +47,7 @@ export function readyReply({ kind, firstName, held = null, serviceSlug, practiti
   const deposit = depositLabel ? ` (${depositLabel} d’arrhes, le reste pour la séance)` : ''
   const many = held?.slots.length > 1
   const places = held?.slots.length
-    ? `Je vous garde ${many ? 'ces dates' : 'cette date'} avec Sébastien :\n${held.slots.map((s) => `• ${dateLabel(s)}`).join('\n')}\n\nPour ${many ? 'choisir la vôtre' : 'la confirmer'}${deposit} :\n${held.url}\n\n${many ? 'Elles vous sont réservées' : 'Elle vous est réservée'} jusqu’au ${deadlineLabel(held.expires_at)}. Si ${many ? 'aucune' : 'elle'} ne vous convient${many ? '' : ' pas'}, dites-le-moi et je vous en propose d’autres.`
+    ? `Je vous garde ${many ? 'ces dates' : 'cette date'} avec Sébastien :\n${held.slots.map((s) => `• ${dateLabel(s)}`).join('\n')}\n\nPour ${many ? 'choisir la vôtre' : 'la confirmer'}${deposit}\u00a0:\n${held.url}\n\n${many ? 'Elles vous sont réservées' : 'Elle vous est réservée'} jusqu’au ${deadlineLabel(held.expires_at)}. Si ${many ? 'aucune' : 'elle'} ne vous convient${many ? '' : ' pas'}, dites-le-moi et je vous en propose d’autres.`
     : `Vous pouvez voir les places libres et choisir la vôtre ici${deposit} :\n${replyLink(serviceSlug, practitionerSlug)}\n\nSi rien ne vous convient, dites-moi les jours qui vous arrangent.`
   const body = {
     places: `merci pour votre message. ${places}`,

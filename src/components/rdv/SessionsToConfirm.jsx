@@ -42,7 +42,7 @@ export default function SessionsToConfirm({ rows = [], practitionerId, token, de
         {n > 1 ? `${n} séances à confirmer` : n === 1 ? 'Une séance à confirmer' : 'Séances confirmées ✓'}
       </h3>
       <p className="mt-1 font-georgia text-sm text-mist">
-        {n ? 'Ont-elles bien eu lieu ? Chaque client confirmé reçoit votre demande d’avis Google, une seule fois, un matin suivant.' : 'La demande d’avis Google partira un matin suivant.'}
+        {n ? `${n > 1 ? 'Ont-elles bien eu lieu' : 'A-t-elle bien eu lieu'} ? Si oui, le client reçoit votre demande d’avis Google le matin suivant, une seule fois.` : 'La demande d’avis Google partira le matin suivant.'}
       </p>
       <ul className="mt-2">
         {all.map((row) => (

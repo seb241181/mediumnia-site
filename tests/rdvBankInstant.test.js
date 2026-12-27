@@ -19,6 +19,7 @@ test('virement instantané demandé sous 4 jours seulement', () => {
 test('e-mail du RIB : consigne instantanée pour une séance proche, inchangé au-delà', () => {
   const mail = (h) => bankMail({ firstName: 'Claire', serviceTitle: 'Guidance', startsAt: new Date(Date.now() + h * H), amountCents: 3000, deadline: '9999-12-31T00:00:00Z', reference: 'MDIA-TEST', bank: { holder: 'TEST', iban: 'FR00TEST', bic: '' } })
   for (const part of [mail(84).text, mail(84).html]) { assert.match(part, /virement instantané/); assert.match(part, /MDIA-TEST/); assert.doesNotMatch(part, /[—–]/) }
+  assert.ok(mail(84).text.indexOf('BIC :') < mail(84).text.indexOf('virement instantané'), 'le RIB reste d’un seul bloc')
   for (const part of [mail(200).text, mail(200).html]) assert.doesNotMatch(part, /instantané/)
 })
 

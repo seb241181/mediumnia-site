@@ -59,7 +59,7 @@ const INCLUDED = [
 ]
 
 // Formulation validée : jamais de durée, de frais ou d'accord garantis.
-const PAYPAL_INSTALMENTS_NOTICE = 'Paiement en plusieurs fois possible avec PayPal, sous réserve d’éligibilité et selon les conditions proposées lors du règlement.'
+const PAYPAL_INSTALMENTS_NOTICE = 'Règlement avec PayPal ou par carte bancaire, selon les options proposées lors du paiement.'
 
 function formatLongDate(value) {
   if (!value) return ''
@@ -370,7 +370,7 @@ export default function ConferencePassPage({ onBack, onNavigate }) {
                   </p>
                   <PayPalGuestNotice className="mb-4" />
                   <div className="mb-5 rounded-2xl border border-gold/40 border-l-4 border-l-gold bg-white/85 px-4 py-4">
-                    <p className="font-georgia text-sm font-bold text-deep">Facilités de paiement</p>
+                    <p className="font-georgia text-sm font-bold text-deep">Moyens de paiement</p>
                     <p className="mt-1 font-georgia text-sm leading-relaxed text-deep/85">{PAYPAL_INSTALMENTS_NOTICE}</p>
                     <div ref={messageRef} className="mt-2 min-h-[20px]" />
                     <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">Les options auxquelles vous avez droit, et leur coût éventuel, vous sont présentées par PayPal avant que vous validiez. Paiement sécurisé avec PayPal et, si l’option est disponible, par carte bancaire sans compte PayPal.</p>

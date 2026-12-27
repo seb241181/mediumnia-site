@@ -221,7 +221,7 @@ function HowItWorks({ depositCents, cabinet }) {
     ['Choisissez votre séance et l’horaire', 'L’agenda est à jour en temps réel : un créneau affiché est un créneau libre.'],
     [depositCents ? `Réservez avec ${euros(depositCents)} d’arrhes` : 'Confirmez en ligne',
       depositCents
-        ? 'Ou réglez la totalité, par carte bancaire ou PayPal (paiement en plusieurs fois possible). L’e-mail de confirmation arrive aussitôt.'
+        ? 'Ou réglez la totalité, par carte bancaire ou PayPal. L’e-mail de confirmation arrive aussitôt.'
         : 'L’e-mail de confirmation arrive aussitôt.'],
     ['Le jour venu, en présence ou en visio', `${cabinet ? 'En présence, à mon cabinet de Lederzeele, entre Saint-Omer et Dunkerque. En visio, où que vous soyez' : 'En visio'}, par WhatsApp ou FaceTime selon votre préférence. Besoin d’annuler ? Vous le faites vous-même jusqu’à 48 h avant, grâce au lien de l’e-mail.`],
   ]
@@ -896,7 +896,7 @@ function Summary({ practitioner, service, date, time }) {
           {service.bookingMode === 'instant' && service.reservationPaymentCents > 0 && (
             <p className="font-georgia text-xs text-gold mt-1">
               {service.price_cents > service.reservationPaymentCents
-                ? `Paiement en ligne : ${service.reservationPaymentLabel} d’arrhes ou totalité (carte bancaire ou PayPal, paiement en plusieurs fois possible)`
+                ? `Paiement en ligne : ${service.reservationPaymentLabel} d’arrhes ou totalité (carte bancaire ou PayPal)`
                 : `${service.reservationPaymentLabel} d’arrhes à la réservation`}
             </p>
           )}
@@ -1432,7 +1432,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
                 <h2 className="font-georgia font-medium text-xl">Choisissez une prestation</h2>
                 {depositCents && (
                   <p className="mt-2 mb-4 font-georgia text-sm text-mist sm:mb-5">
-                    Réservez avec {euros(depositCents)} d’arrhes, ou réglez la totalité par carte ou PayPal. Paiement en plusieurs fois possible avec PayPal, sous réserve d’acceptation.
+                    Réservez avec {euros(depositCents)} d’arrhes, ou réglez la totalité par carte ou PayPal.
                   </p>
                 )}
                 {!depositCents && <div className="mb-5" />}

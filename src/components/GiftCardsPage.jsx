@@ -9,7 +9,6 @@ import { giftLabel, initialGiftKind, missingGiftFields } from '../lib/giftPurcha
 import { DECLINED_NOTICE, isDeclined, reopenPayPal } from '../lib/paypalDeclined.js'
 
 const API = '/api/rdv-config?giftCardAction='
-const PAY_LATER_MIN_CENTS = 3000
 const track = (event) => trackMediumiaMetric(event, 'gift')
 
 const money = (cents) => `${(Number(cents || 0) / 100).toFixed(2).replace('.', ',')} €`
@@ -256,7 +255,7 @@ function Purchase() {
         {catalog?.open && ready && (
           <>
             <p className="font-georgia text-xs leading-relaxed text-mist">
-              Choisissez votre règlement sécurisé : <strong className="text-deep">carte bancaire</strong> (sans compte PayPal) ou <strong className="text-deep">PayPal</strong>{price >= PAY_LATER_MIN_CENTS ? ', en une fois ou en 4 fois' : ''}.
+              Choisissez votre règlement sécurisé : <strong className="text-deep">carte bancaire</strong> (sans compte PayPal) ou <strong className="text-deep">PayPal</strong>.
             </p>
             <div ref={buttonsRef} className="min-h-[48px]" />
           </>

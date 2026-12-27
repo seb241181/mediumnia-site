@@ -326,7 +326,7 @@ test('capture : refusée si les accords n’ont pas été enregistrés', async (
   assert.equal(paypalCalls.length, 0)
 })
 
-test('e-mail : 499 € au lieu de 597 €, 4 fois sans garantie, lien en fragment, signature et opposition', () => {
+test('e-mail : 499 € au lieu de 597 €, aucune publicité de crédit, lien en fragment, signature et opposition', () => {
   const email = buildConferencePassEmail({
     firstName: 'Ada', eventTitle: 'Et si la médiumnité devenait accessible ?', expiresAt: '2026-11-22T09:00:00.000Z',
     passUrl: 'https://mediumia.fr/pass/mediumia/premiere-conference-mediumia#pass=TOKEN', offerLabel: 'Tarif réservé aux participants de la conférence',
@@ -337,7 +337,7 @@ test('e-mail : 499 € au lieu de 597 €, 4 fois sans garantie, lien en fragmen
     assert.match(part, /597\s€/)
     assert.ok(part.includes(PAYPAL_INSTALMENTS_NOTICE))
     assert.match(part, /Économie : 98\s€/)
-    assert.match(part, /Paiement en 4X PayPal : 4 échéances de 124,75\s€, sous réserve d’acceptation par PayPal/)
+    assert.doesNotMatch(part, /4X|4 fois|échéances|plusieurs fois/)
     assert.match(part, /leur coût éventuel, vous sont présentées par PayPal avant que vous validiez/)
     assert.match(part, /Lien personnel valable jusqu’au/)
     assert.doesNotMatch(part.replace(/<[^>]+>/g, ' '), /sans frais|0\s?%|garanti(?!e\b)|6, 12|24 (fois|mois)/i)

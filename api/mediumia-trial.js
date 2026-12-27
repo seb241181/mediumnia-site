@@ -18,7 +18,7 @@ LE PARCOURS
 - 84 exercices guidés et un carnet de pratique intégré
 - 12 mois d'accès à l'application MediumIA
 - MediumIA comme assistant personnel tout au long du cheminement
-- Prix : 597 € TTC. Paiement en plusieurs fois disponible avec PayPal selon éligibilité.
+- Prix : 597 € TTC. Règlement avec PayPal ou par carte bancaire ; les options de PayPal s'affichent au moment de payer. Ne promets jamais un crédit PayPal, un nombre ou un montant d'échéances, ni « sans frais ».
 
 LES 4 NIVEAUX
 1. Les Fondations (modules 1-6) — poser l'intention juste, découvrir son canal dominant

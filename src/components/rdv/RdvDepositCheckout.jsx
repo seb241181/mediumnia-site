@@ -431,7 +431,7 @@ export default function RdvDepositCheckout({
             <input type="radio" name="rdv-payment-choice" checked={paymentChoice === 'full_payment'} onChange={() => choosePayment('full_payment')} className="mt-1 h-5 w-5 shrink-0 accent-deep" />
             <span className="min-w-0 flex-1">
               <strong className="block text-base">Régler la totalité · {money(priceCents)}</strong>
-              <span className="block text-sm leading-relaxed text-mist">Votre rendez-vous sera entièrement réglé. Par carte bancaire ou PayPal, en 1 fois{priceCents >= PAY_LATER_MIN_CENTS ? ', ou en plusieurs fois avec PayPal, sous réserve d’acceptation' : ''}.</span>
+              <span className="block text-sm leading-relaxed text-mist">Votre rendez-vous sera entièrement réglé. Par carte bancaire ou PayPal.</span>
             </span>
           </label>
         </fieldset>
@@ -500,7 +500,7 @@ export default function RdvDepositCheckout({
         </p>
         <details className="group mb-3 rounded-xl border border-gold/25 bg-gold/5">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-georgia text-sm font-semibold text-deep focus-visible:outline-gold">
-            <span>Comment payer ? Carte, PayPal et 4X</span>
+            <span>Comment payer ? Carte ou PayPal</span>
             <span aria-hidden="true" className="text-gold transition group-open:rotate-180">⌄</span>
           </summary>
           <div className="space-y-3 border-t border-gold/20 px-4 py-4">
@@ -512,25 +512,15 @@ export default function RdvDepositCheckout({
                 dans la réservation et choisissez le moyen de paiement du payeur dans PayPal.
               </p>
             )}
-            <p className="font-georgia text-xs leading-relaxed text-mist">
-              PayPal : règlement en 1 fois
-              {paymentCents >= PAY_LATER_MIN_CENTS
-                ? ', ou en 4 fois avec le bouton « Payer en 4X » (compte PayPal requis).'
-                : '.'}
-            </p>
-            {paymentCents < PAY_LATER_MIN_CENTS && priceCents >= PAY_LATER_MIN_CENTS && fullOnlineAllowed && (
-              <p className="font-georgia text-xs text-mist">
-                Le paiement en 4 fois est proposé par PayPal à partir de 30 € :
-                choisissez « Régler la totalité » pour en profiter.
-              </p>
-            )}
           </div>
         </details>
-        {priceCents >= PAY_LATER_MIN_CENTS && fullOnlineAllowed && (
-          <p className="mb-3 font-georgia text-[11px] leading-relaxed text-mist">
-            Le paiement en 4X est proposé par PayPal sous réserve d’acceptation.
-            Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement avant de vous engager.
-          </p>
+        {/* Mise en garde exacte de l’article L312-5 du Code de la consommation depuis le 20/11/2026.
+            Affichée seulement quand le bouton de crédit PayPal peut l’être, et plus grande que le reste. */}
+        {paymentCents >= PAY_LATER_MIN_CENTS && (
+          <div className="mb-3 font-georgia leading-relaxed">
+            <p className="text-base font-semibold text-deep">Attention ! Un crédit coûte de l’argent et doit être remboursé.</p>
+            <p className="text-xs text-mist">Si PayPal vous propose un paiement en plusieurs fois, c’est un crédit accordé par PayPal, sous réserve d’acceptation. Ses conditions vous sont présentées avant de valider.</p>
+          </div>
         )}
         {holdUntil && <p className="font-georgia text-xs text-mist mb-3">Créneau protégé jusqu’à {new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(holdUntil))}.</p>}
         {notice && <p role="alert" className="font-georgia text-sm text-red-800 bg-red-50 rounded-xl px-3 py-2 mb-3">{notice}</p>}

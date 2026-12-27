@@ -49,7 +49,7 @@ const FAQ = [
   { q: 'Est-ce que MediumIA remplace un vrai accompagnement humain ?', r: "Non. Le cœur du parcours, ce sont mes 25 modules, les 84 exercices et la méthode que je vous transmets. L'assistant MediumIA est facultatif : vous pouvez suivre toute la formation sans l'utiliser. Si vous le souhaitez, il reste disponible comme outil complémentaire pour travailler les exercices et relire vos ressentis." },
   { q: 'Est-ce que ce parcours est lié à une religion ?', r: "Non. MediumIA n'est rattachée à aucune religion ni à aucun dogme. L'approche est laïque, fondée sur l'expérience directe, le discernement et le respect de votre liberté. Quelles que soient vos croyances, vous restez souverain de votre chemin." },
   { q: "Puis-je suivre ce parcours depuis l'étranger ?", r: "Oui. L'application, l'assistant intégré et les modules PDF sont accessibles en ligne. Après confirmation du paiement, votre accès est activé sur l'adresse e-mail utilisée avec PayPal." },
-  { q: FAQ_PAY_QUESTION, r: "Oui. La Formation MediumIA est à 597 € TTC. Paiement en plusieurs fois disponible avec PayPal selon éligibilité." },
+  { q: FAQ_PAY_QUESTION, r: "La Formation MediumIA est à 597 € TTC, à régler avec PayPal ou par carte bancaire. Les options auxquelles vous avez droit vous sont présentées par PayPal avant de valider." },
   { q: 'Les rencontres en visio sont-elles comprises dans la formation ?', r: "Oui. Le premier cycle de cinq rencontres pédagogiques en visio, le samedi de 10 h à 12 h (heure de Paris), de janvier à mai 2027, est prévu sans supplément pour les élèves ayant acquis la formation complète (597 €), en une fois ou au terme du parcours progressif. La Découverte à 29 € seule n'y donne pas accès. Vous y participez selon votre progression : un thème pour lequel vous n'êtes pas encore prêt pourra être retrouvé lors d'une prochaine programmation. Les réservations sont ouvertes, en petits groupes de 5 places : le bouton « Réserver ma place » se trouve dans la partie Visios 2027 de cette page." },
 ]
 
@@ -457,7 +457,7 @@ export default function FormationPage({ onBack, onNavigate }) {
                     <li key={i} className="flex gap-3 items-start"><span className="text-gold shrink-0 mt-0.5">✓</span><span>{item}</span></li>
                   ))}
                 </ul>
-                <p className="font-georgia text-mist text-xs text-center mb-5">Paiement sécurisé via PayPal. Le paiement par carte sans compte peut être proposé selon la transaction ; le paiement fractionné dépend de l’éligibilité PayPal.</p>
+                <p className="font-georgia text-mist text-xs text-center mb-5">Paiement sécurisé via PayPal. Le paiement par carte sans compte peut être proposé selon la transaction.</p>
                 <FormationCreditNotice />
                 <FormationCheckout />
               </div>

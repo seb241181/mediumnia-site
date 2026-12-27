@@ -104,7 +104,7 @@ function StepBar({ step }) {
     <p className="sm:hidden font-georgia text-[11px] uppercase tracking-[0.16em] text-mist mb-2">
       Étape {step + 1} sur {labels.length} · <span className="text-deep">{labels[step]}</span>
     </p>
-    <div className="flex items-center gap-0 mb-8">
+    <div className="flex items-center gap-0 mb-5 sm:mb-8">
       {labels.map((label, i) => (
         <div key={label} className="flex items-center flex-1 last:flex-none">
           <div className={`flex flex-col items-center gap-1 ${i === step ? 'opacity-100' : i < step ? 'opacity-60' : 'opacity-30'}`}>
@@ -1399,7 +1399,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
       <main className="max-w-5xl mx-auto px-6 pt-10 pb-24">
 
         {/* Practitioner hero */}
-        <div className="flex items-center gap-5 mb-10">
+        <div className="flex items-center gap-5 mb-6 sm:mb-10">
           {practitioner?.photo_url && (
             <img src={practitioner.photo_url} alt={practitioner?.name || slug} className="w-16 h-16 md:w-20 md:h-20 rounded-2xl object-cover shadow-sm" />
           )}
@@ -1431,8 +1431,8 @@ export default function RdvPublic({ onBack, onNavigate }) {
               <div>
                 <h2 className="font-georgia font-medium text-xl">Choisissez une prestation</h2>
                 {depositCents && (
-                  <p className="mt-2 mb-5 font-georgia text-sm text-mist">
-                    Réservation en ligne avec {euros(depositCents)} d’arrhes, ou la totalité, par carte bancaire ou PayPal.
+                  <p className="mt-2 mb-4 font-georgia text-sm text-mist sm:mb-5">
+                    Réservez avec {euros(depositCents)} d’arrhes, ou réglez la totalité par carte ou PayPal. Paiement en plusieurs fois possible avec PayPal, sous réserve d’acceptation.
                   </p>
                 )}
                 {!depositCents && <div className="mb-5" />}

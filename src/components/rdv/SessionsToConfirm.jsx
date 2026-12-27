@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { setSessionOutcome } from '../../lib/sessionOutcome.js'
+import ReadyReply from './ReadyReply.jsx'
 
 // Séances passées à confirmer, en haut de la page « Aujourd'hui ». Une séance
 // confirmée reste affichée avec « Annuler » jusqu'au prochain chargement complet.
@@ -7,7 +8,7 @@ const when = (iso) => new Date(iso).toLocaleString('fr-FR', { timeZone: 'Europe/
 const btn = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-gold/35 bg-white px-4 py-2 font-georgia text-sm text-deep hover:bg-cream disabled:opacity-50'
 const btnMain = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-gold px-4 py-2 font-georgia text-sm font-semibold text-deep hover:opacity-90 disabled:opacity-50'
 
-export default function SessionsToConfirm({ rows = [], practitionerId, token, demo = false, onGo = () => {}, onChanged = () => {} }) {
+export default function SessionsToConfirm({ rows = [], practitionerId, practitionerSlug, token, demo = false, onGo = () => {}, onChanged = () => {} }) {
   const [done, setDone] = useState([])
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -59,6 +60,7 @@ export default function SessionsToConfirm({ rows = [], practitionerId, token, de
                   <button type="button" className={btn} disabled={busy} onClick={() => onGo('agenda')}>Pas venu</button>
                 </div>
               )}
+            {doneIds.has(row.id) && <ReadyReply request={{ booking_id: row.id, first_name: demo ? row.name.split(' ')[0] : null, phone: demo ? '0600000001' : null }} practitionerId={practitionerId} practitionerSlug={practitionerSlug} session={{ access_token: token }} demo={demo} archive={false} />}
           </li>
         ))}
       </ul>

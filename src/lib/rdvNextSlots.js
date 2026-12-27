@@ -9,9 +9,9 @@ const localDate = (date) => [date.getFullYear(), String(date.getMonth() + 1).pad
 
 // Périodes à interroger : de demain à la fin de l'horizon de réservation,
 // comme le calendrier.
-export function nextSlotRanges(today, horizonDays = 42) {
+export function nextSlotRanges(today, horizonDays = 42, fromDay = 1) {
   const ranges = []
-  for (let offset = 1; offset <= horizonDays && ranges.length < MAX_REQUESTS; offset += RANGE_DAYS) {
+  for (let offset = fromDay; offset <= horizonDays && ranges.length < MAX_REQUESTS; offset += RANGE_DAYS) {
     ranges.push({
       from: localDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)),
       days: Math.min(RANGE_DAYS, horizonDays - offset + 1),
@@ -20,9 +20,9 @@ export function nextSlotRanges(today, horizonDays = 42) {
   return ranges
 }
 
-export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDays, signal, today = new Date(), fetchImpl = fetch, wanted = WANTED }) {
+export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDays, signal, today = new Date(), fetchImpl = fetch, wanted = WANTED, fromDay = 1 }) {
   const found = []
-  for (const { from, days } of nextSlotRanges(today, horizonDays ?? 42)) {
+  for (const { from, days } of nextSlotRanges(today, horizonDays ?? 42, fromDay)) {
     const params = new URLSearchParams({ practitioner: practitionerSlug, service_slug: serviceSlug, from, days: String(days), next: String(wanted - found.length) })
     const response = await fetchImpl(`/api/rdv-availability?${params}`, { signal })
     if (!response.ok) break

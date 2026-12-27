@@ -10,12 +10,22 @@ export const READY_REPLIES = [
   { id: 'relance', label: 'Relancer sans nouvelle', next: 'awaiting_booking', slots: true },
 ]
 
+// « Proposer la suite » : écrit par Sébastien à quelqu'un qui sort de séance.
+// Aucune question sur ce qui a été dit ou annoncé pendant la séance.
+export const NEXT_SESSION = { id: 'suite', next: null, slots: true }
+export const NEXT_SESSION_DELAYS = [
+  { id: 14, label: 'Dans deux semaines' },
+  { id: 30, label: 'Dans un mois' },
+  { id: 60, label: 'Dans deux mois' },
+  { id: 1, label: 'Dès que possible' },
+]
+
 const SIGNATURE = 'Aurélie\nSecrétariat de Sébastien 😇'
 
 // Lien vers la page publique du praticien (/rdv seul est la connexion pro),
 // séance déjà choisie si on la connaît.
-export function replyLink(serviceSlug, practitionerSlug = 'sebastien-seguin') {
-  const page = `https://mediumia.fr/rdv/${practitionerSlug}?src=secretariat`
+export function replyLink(serviceSlug, practitionerSlug = 'sebastien-seguin', source = 'secretariat') {
+  const page = `https://mediumia.fr/rdv/${practitionerSlug}?src=${source}`
   return /^[a-z0-9-]{1,120}$/.test(serviceSlug || '') ? `${page}#seance=${serviceSlug}` : page
 }
 
@@ -49,6 +59,12 @@ export function readyReply({ kind, firstName, held = null, serviceSlug, practiti
   const places = held?.slots.length
     ? `Je vous garde ${many ? 'ces dates' : 'cette date'} avec Sébastien :\n${held.slots.map((s) => `• ${dateLabel(s)}`).join('\n')}\n\nPour ${many ? 'choisir la vôtre' : 'la confirmer'}${deposit}\u00a0:\n${held.url}\n\n${many ? 'Elles vous sont réservées' : 'Elle vous est réservée'} jusqu’au ${deadlineLabel(held.expires_at)}. Si ${many ? 'aucune' : 'elle'} ne vous convient${many ? '' : ' pas'}, dites-le-moi et je vous en propose d’autres.`
     : `Vous pouvez voir les places libres et choisir la vôtre ici${deposit} :\n${replyLink(serviceSlug, practitionerSlug)}\n\nSi rien ne vous convient, dites-moi les jours qui vous arrangent.`
+  if (kind === 'suite') {
+    const next = held?.slots.length
+      ? `Je vous garde ${many ? 'ces dates' : 'cette date'} pour la suite :\n${held.slots.map((s) => `• ${dateLabel(s)}`).join('\n')}\n\nPour ${many ? 'choisir la vôtre' : 'la confirmer'}${deposit}\u00a0:\n${held.url}\n\n${many ? 'Elles vous sont réservées' : 'Elle vous est réservée'} jusqu’au ${deadlineLabel(held.expires_at)}. Si ${many ? 'aucune' : 'elle'} ne vous convient${many ? '' : ' pas'}, dites-le-moi et nous en trouverons une autre.`
+      : `Quand vous souhaiterez poursuivre, vous pouvez choisir votre date ici${deposit}\u00a0:\n${replyLink(serviceSlug, practitionerSlug, 'suite')}`
+    return `${name ? `Bonjour ${name},` : 'Bonjour,'} merci pour notre séance. ${next}\n\nBelle journée à vous,\nSébastien 😇`
+  }
   const body = {
     places: `merci pour votre message. ${places}`,
     aide: 'merci pour votre message. Si la réservation en ligne vous pose problème, je m’en occupe avec vous.\n\nDites-moi simplement :\n• la séance souhaitée, au cabinet ou en visio\n• les jours qui vous conviennent\n• votre nom et votre adresse e-mail\n\nPour le règlement, la carte bancaire est souvent possible sans compte PayPal. Le virement est possible aussi si le rendez-vous est dans plus de quatre jours.',

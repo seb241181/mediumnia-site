@@ -65,7 +65,7 @@ function TodayRow({ row, listed, onGo, next }) {
   const channel = CHANNEL[row.video_channel] || row.video_channel
   const toConfirm = row.past && row.session_outcome === 'pending'
   return (
-    <li className={`grid grid-cols-[3.5rem_1fr] gap-x-3 gap-y-2 border-t border-gold/15 py-3 first:border-t-0 sm:grid-cols-[3.5rem_1fr_auto] ${row.past && !toConfirm && row.remaining_cents === 0 ? 'opacity-60' : ''}`}>
+    <li className={`grid grid-cols-[3.5rem_1fr] gap-x-3 gap-y-2 border-t border-gold/15 py-3 first:border-t-0 sm:grid-cols-[3.5rem_1fr_auto] ${row.past && !toConfirm && row.remaining_cents === 0 ? '[&>:not(.col-span-full)]:opacity-60' : ''}`}>
       <p className="font-georgia text-lg text-deep">{hour(row.starts_at)}</p>
       <div className="min-w-0">
         <p className="font-georgia text-base text-deep">{row.name}</p>

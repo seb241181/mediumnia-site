@@ -31,11 +31,12 @@ const GENERAL_ERRORS = {
 }
 
 const DEMO = {
+  later: [{ date: '2027-01-28', time: '09:30' }, { date: '2027-01-29', time: '11:00' }, { date: '2027-02-01', time: '08:00' }, { date: '2027-02-02', time: '13:30' }],
   services: [{ id: 'd', slug: 'guidance-de-chemin-de-vie-en-presence', title: 'Guidance de chemin de vie, en présence', booking_mode: 'instant', reservation_payment_cents: 2000 }],
   slots: [{ date: '2027-01-05', time: '09:30' }, { date: '2027-01-12', time: '08:00' }, { date: '2027-01-14', time: '16:30' }, { date: '2027-01-15', time: '11:00' }, { date: '2027-01-18', time: '08:00' }, { date: '2027-01-19', time: '13:30' }],
 }
 
-const demoHeld = (slots) => ({ slots, url: 'https://mediumia.fr/rdv/sebastien-seguin?src=secretariat#choix=exemple', expires_at: new Date(Date.now() + 72 * 3_600_000).toISOString() })
+const demoHeld = (slots, source) => ({ slots, url: `https://mediumia.fr/rdv/sebastien-seguin?src=${source}#choix=exemple`, expires_at: new Date(Date.now() + 72 * 3_600_000).toISOString() })
 
 export default function ReadyReply({ request, practitionerId, practitionerSlug, session, initialKind = 'places', demo = false, archive = true, reply: canReply = true, onDone }) {
   const bookingId = request.booking_id || null
@@ -118,7 +119,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
     return () => controller.abort()
   }, [open, demo, config, wanted, delay, lookupKey, practitionerSlug])
 
-  const free = demo ? DEMO.slots : found?.key === lookupKey ? found.slots : null
+  const free = demo ? (bookingId ? DEMO.later : DEMO.slots) : found?.key === lookupKey ? found.slots : null
   const loading = free === null || mine === null
   const options = loading ? [] : [...new Map([...mine, ...free].map((s) => [slotKey(s), s])).values()]
   const chosen = ticked ?? (mine?.length ? mine : options.slice(0, bookingId ? 1 : TICKED)).map(slotKey)
@@ -160,7 +161,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
     setError('')
     setEdited(null)
     if (!picked.length) { setHeld({ slots: [] }); return }
-    if (demo) { setHeld(demoHeld(picked)); return }
+    if (demo) { setHeld(demoHeld(picked, bookingId ? 'suite' : 'secretariat')); return }
     setBusy(true)
     try {
       const { ok, body } = await call('POST', 'slot-offers', { op: 'choices', ...(bookingId ? { booking_id: bookingId } : { request_id: request.id }), slots: picked, service_id: services.find((s) => s.slug === wanted)?.id, service_flexible: !chosenSlug })
@@ -268,7 +269,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
               {reply.slots && held.slots.length > 0 && (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 font-georgia text-sm leading-relaxed text-emerald-900">
                   <p><strong>Gardé pour cette personne :</strong> {held.slots.map(dateLabel).join(', ')}.</p>
-                  <p>Dès qu’elle réserve, les autres dates redeviennent libres.</p>
+                  {held.slots.length > 1 && <p>Dès qu’elle réserve, les autres dates redeviennent libres.</p>}
                 </div>
               )}
               <label className="block font-georgia text-sm font-semibold text-deep">Votre message : touchez le texte pour le modifier

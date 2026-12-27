@@ -16,6 +16,7 @@ import { handleNewsletterAdmin } from '../lib/newsletter.js'
 import { getChronosphereIncome } from '../lib/chronosphereFinance.js'
 import { setFicheAssistantPublic } from '../lib/publicAssistant.js'
 import { cancelSlotOffer, createSlotOffer, listSlotOffers, pendingOffers, sameOfferPerson, updateSlotOfferContact } from '../lib/rdvSlotOffers.js'
+import { createSlotChoices, releaseSlotChoices } from '../lib/rdvSlotChoices.js'
 import { listDepositSettlements, refundBookingDeposit, retainBookingDeposit, transferBookingDeposit } from '../lib/rdvDepositSettlements.js'
 import { handleLumiaApi } from '../lib/lumiaRdvIntake.js'
 import { handleLumiaInboxApi } from '../lib/lumiaMessageInbox.js'
@@ -1086,6 +1087,8 @@ export default async function handler(req, res) {
       let result
       if (req.method === 'GET') result = await listSlotOffers({ db: supabase, userId, practitionerId: String(req.query.practitioner_id || '') })
       else if (req.method === 'POST' && req.body?.op === 'create') result = await createSlotOffer({ db: supabase, userId, input: req.body })
+      else if (req.method === 'POST' && req.body?.op === 'choices') result = await createSlotChoices({ db: supabase, userId, input: req.body })
+      else if (req.method === 'POST' && req.body?.op === 'release') result = await releaseSlotChoices({ db: supabase, userId, input: req.body })
       else if (req.method === 'POST' && req.body?.op === 'cancel') result = await cancelSlotOffer({ db: supabase, userId, input: req.body })
       else if (req.method === 'POST' && req.body?.op === 'contact') result = await updateSlotOfferContact({ db: supabase, userId, input: req.body })
       else result = { status: 400, body: { error: 'invalid_request' } }

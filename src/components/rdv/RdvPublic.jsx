@@ -4,7 +4,8 @@ import LegalFooter from '../LegalFooter'
 import RdvDepositCheckout from './RdvDepositCheckout'
 import NextSlots from './NextSlots.jsx'
 import SlotAlertForm from './SlotAlertForm.jsx'
-import { hourLabel, isSlotFree, parseResume } from '../../lib/rdvNextSlots.js'
+import SlotChoices from './SlotChoices.jsx'
+import { hourLabel, isSlotFree, parseResume, parseSession } from '../../lib/rdvNextSlots.js'
 import { clearCheckoutId, rdvCheckoutKey, readCheckoutId, writeCheckoutId } from './rdvCheckoutStorage.js'
 import { GoogleReviewCard, Stars, useGoogleReviews } from '../ReviewsPage'
 import { commonDepositCents, descriptionParagraphs, groupServices, serviceShortLine, variantPlace } from '../../lib/rdvServiceGroups.js'
@@ -23,7 +24,7 @@ import { bookingPrefill, fetchAccountProfile } from '../../lib/accountProfile.js
 
 const MODALITY_LABELS = { video: 'Vidéo', phone: 'Téléphone', 'in-person': 'Présentiel' }
 
-const RDV_SOURCES = new Set(['home-hero', 'home-consultations', 'home-interview', 'facebook-organic', 'instagram-organic', 'tiktok-organic', 'google-profile', 'google-business', 'solocal', 'pagesjaunes', 'apple-business', 'bing-business', 'trustpilot', 'direct'])
+const RDV_SOURCES = new Set(['home-hero', 'home-consultations', 'home-interview', 'facebook-organic', 'instagram-organic', 'tiktok-organic', 'google-profile', 'google-business', 'solocal', 'pagesjaunes', 'apple-business', 'bing-business', 'trustpilot', 'secretariat', 'direct'])
 function readRdvMetricSource() {
   const raw = new URLSearchParams(window.location.search).get('src')
   return `rdv:${RDV_SOURCES.has(raw) ? raw : 'direct'}`
@@ -968,6 +969,9 @@ export default function RdvPublic({ onBack, onNavigate }) {
   // Lien personnel (créneau d'urgence) : mediumia.fr/rdv/<slug>#offre=<jeton>
   const [offer, setOffer] = useState(null)
   const [offerError, setOfferError] = useState(null)
+  // Dates gardées par le secrétariat : mediumia.fr/rdv/<slug>#choix=<jeton>
+  const [choices, setChoices] = useState(null)
+  const [choicesFreed, setChoicesFreed] = useState(false)
   const google = useGoogleReviews()
 
   const flowRef = useRef(null)
@@ -1002,6 +1006,34 @@ export default function RdvPublic({ onBack, onNavigate }) {
       .catch(() => setOfferError('offer_network'))
   }, [slug])
 
+  const askChoices = useCallback((extra = {}) => fetch('/api/rdv-book?action=offer-choices', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: new URLSearchParams(window.location.hash.slice(1)).get('choix'), practitioner_slug: slug, ...extra }),
+  }).then(async r => ({ ok: r.ok, body: await r.json().catch(() => ({})) })), [slug])
+
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.hash.slice(1)).get('choix')) return
+    askChoices()
+      .then(({ ok, body }) => {
+        if (!ok) { setOfferError(body.error || 'offer_invalid'); return }
+        setChoices(body)
+        setStep('choices')
+        trackFunnel('rdv_funnel_dates')
+      })
+      .catch(() => setOfferError('offer_network'))
+  }, [askChoices, trackFunnel])
+
+  async function declineChoices() {
+    const { ok, body } = await askChoices({ decline: true }).catch(() => ({ ok: false, body: {} }))
+    if (!ok) return body.error === 'offer_payment_in_progress'
+      ? 'Un paiement est en cours pour une de ces dates. Contactez le secrétariat.'
+      : 'Votre réponse n’a pas été enregistrée. Réessayez.'
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    setChoices(null); setChoicesFreed(true); setStep(0)
+    return null
+  }
+
   // Créneau proposé : prestation, jour et heure déjà choisis, on passe aux coordonnées.
   useEffect(() => {
     if (!offer || !configData?.services) return
@@ -1023,6 +1055,16 @@ export default function RdvPublic({ onBack, onNavigate }) {
   const resumeDone = useRef(false)
   useEffect(() => {
     if (resumeDone.current || configData?.mode !== 'live') return
+    // Réponse du secrétariat : la séance est choisie, les prochaines places s'affichent.
+    const session = parseSession(window.location.hash)
+    const chosen = session && configData.services?.find(s => s.slug === session && s.booking_mode === 'instant')
+    if (chosen) {
+      resumeDone.current = true
+      setService(formatService(chosen))
+      setStep(1)
+      if (Number(chosen.reservation_payment_cents) > 0) trackFunnel('rdv_funnel_service')
+      return
+    }
     const wanted = parseResume(window.location.hash)
     const raw = wanted && configData.services?.find(s => s.slug === wanted.service && s.booking_mode === 'instant')
     if (!raw) return
@@ -1429,7 +1471,21 @@ export default function RdvPublic({ onBack, onNavigate }) {
 
           {/* Main booking flow */}
           <div ref={flowRef} className="md:col-span-2 scroll-mt-24">
-            {typeof step === 'number' ? <StepBar step={step} /> : <RequestStepBar />}
+            {typeof step === 'number' ? <StepBar step={step} /> : step === 'choices' ? <StepBar step={1} /> : <RequestStepBar />}
+
+            {step === 'choices' && choices && (
+              <SlotChoices
+                data={choices}
+                services={services}
+                onPick={(choice, serviceSlug) => setOffer({ ...choice, service_slug: serviceSlug, first_name: choices.first_name })}
+                onDecline={declineChoices}
+              />
+            )}
+            {choicesFreed && (step === 0 || step === 1) && (
+              <p role="status" className="mb-5 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 font-georgia text-sm text-deep">
+                C’est noté, ces dates sont libérées. Vous pouvez choisir une autre place ici, ou écrire au secrétariat.
+              </p>
+            )}
 
             {/* Step 0 — Service */}
             {step === 0 && (
@@ -1557,6 +1613,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
             {step === 2 && (
               <div>
                 <div className="flex items-center gap-3 mb-5">
+                  {offer && choices && <button onClick={() => { setOffer(null); setStep('choices') }} className="font-georgia text-xs text-mist hover:text-deep">← Vos dates</button>}
                   {!offer && <button onClick={() => setStep(1)} className="font-georgia text-xs text-mist hover:text-deep">← Date & Heure</button>}
                   <h2 className="font-georgia font-medium text-xl">Vos coordonnées</h2>
                 </div>

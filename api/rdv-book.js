@@ -40,6 +40,7 @@ import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js'
 import { findUsableGiftCard, recordGiftRedemption, reserveGiftBalance, restoreGiftBalance, restoreGiftForCancelledBooking } from '../lib/giftCards.js'
 import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
 import { assertSlotNotOffered, getPublicSlotOffer } from '../lib/rdvSlotOffers.js'
+import { declineSlotChoices, getPublicSlotChoices } from '../lib/rdvSlotChoices.js'
 import { joinSiteWaitlist } from '../lib/rdvSecretariat.js'
 import { publicWorkshop, saveWorkshopInterest } from '../lib/newsletter.js'
 import { deleteBookingFromGoogleCalendar, syncBookingToGoogleCalendar } from '../lib/googleCalendarEvents.js'
@@ -606,6 +607,13 @@ export default async function handler(req, res) {
   if (action === 'offer') {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
     const result = await getPublicSlotOffer({ db: supabase, token: req.body?.token, practitionerSlug: String(req.body?.practitioner_slug || '') })
+    return res.status(result.status).json(result.body)
+  }
+  // Dates retenues par le secrétariat : les lire, ou dire qu'aucune ne convient.
+  if (action === 'offer-choices') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+    const answer = req.body?.decline === true ? declineSlotChoices : getPublicSlotChoices
+    const result = await answer({ db: supabase, token: req.body?.token, practitionerSlug: String(req.body?.practitioner_slug || '') })
     return res.status(result.status).json(result.body)
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })

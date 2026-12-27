@@ -1,5 +1,6 @@
 import FollowupSms from './FollowupSms.jsx'
 import OracleSalesGuard from './OracleSalesGuard.jsx'
+import ReadyReply from './ReadyReply.jsx'
 import SessionsToConfirm from './SessionsToConfirm.jsx'
 import { useEffect, useState } from 'react'
 
@@ -86,11 +87,13 @@ function TodayRow({ row, listed, onGo }) {
   )
 }
 
-function TodoRow({ item, onGo }) {
-  const icons = { payment_review: '!', request: '✉', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', waitlist: '⏳', offer_unanswered: '⏳', review: '★' }
+const REQUESTS = ['request', 'request_followup', 'request_booked']
+
+function TodoRow({ item, onGo, reply }) {
+  const icons = { payment_review: '!', request: '✉', request_followup: '↻', request_booked: '✓', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', waitlist: '⏳', offer_unanswered: '⏳', review: '★' }
   const urgent = item.kind === 'payment_review'
-  const detail = item.kind === 'request'
-    ? [item.at ? `Reçue ${when(item.at)}` : null, item.detail].filter(Boolean).join(' · ')
+  const detail = REQUESTS.includes(item.kind)
+    ? [item.at && item.kind !== 'request_followup' ? `Reçue ${when(item.at)}` : null, item.detail].filter(Boolean).join(' · ')
     : item.kind === 'unfinished_payment'
       ? [item.starts_at ? `Créneau choisi : ${when(item.starts_at)}` : null, item.detail, item.attempts > 1 ? `${item.attempts} essais` : null].filter(Boolean).join(' · ')
       : item.kind === 'offer_unanswered'
@@ -103,12 +106,15 @@ function TodoRow({ item, onGo }) {
       <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-full font-georgia text-sm ${urgent ? 'bg-red-50 text-red-800' : 'bg-cream text-deep'}`}>{icons[item.kind] || '•'}</span>
       <div className="min-w-0">
         <p className={`font-georgia text-[15px] ${urgent ? 'font-semibold text-red-900' : 'text-deep'}`}>{item.title}</p>
-        {detail && <p className="font-georgia text-xs leading-relaxed text-mist">{detail}</p>}
+        {detail && <p className="font-georgia text-xs leading-relaxed text-mist [overflow-wrap:anywhere]">{detail}</p>}
+        {item.message && <p className="mt-1 font-georgia text-xs italic leading-relaxed text-mist [overflow-wrap:anywhere]">{item.message}</p>}
       </div>
-      <div className="col-start-2 flex flex-wrap items-start gap-2">
+      <div className="col-start-2 min-w-0 flex flex-wrap items-start gap-2">
         {item.phone && <a href={telHref(item.phone)} className={btn}>Appeler</a>}
-        {item.kind === 'request' && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Répondre</button>}
-        {item.kind === 'offer_unanswered' && <button type="button" className={btnMain} onClick={() => onGo('proposer')}>Voir</button>}
+        {REQUESTS.includes(item.kind) && <button type="button" className={btn} onClick={() => onGo('demandes')}>Voir la demande</button>}
+        {REQUESTS.includes(item.kind) && <ReadyReply request={item} initialKind={item.kind === 'request_followup' ? 'relance' : 'places'} reply={item.kind !== 'request_booked'} {...reply} />}
+        {item.group_id && <ReadyReply request={item} reply={false} archive={false} {...reply} />}
+        {item.kind === 'offer_unanswered' && !item.group_id && <button type="button" className={btnMain} onClick={() => onGo('proposer')}>Voir</button>}
         {item.kind === 'waitlist' && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Voir la liste</button>}
         {(item.kind === 'payment_review' || item.kind === 'bank_review') && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Vérifier</button>}
         {item.kind === 'email_question' && <button type="button" className={btnMain} onClick={() => onGo('email')}>Ouvrir</button>}
@@ -216,7 +222,7 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
             <h3 id="sec-todo" className="font-georgia text-xl font-medium text-deep">À faire</h3>
             <p className="mb-2 font-georgia text-xs text-mist">Ce qui attend une réponse de votre part, le plus urgent en premier.</p>
             {todo.length
-              ? <ul>{todo.map((item, i) => <TodoRow key={`${item.kind}-${item.id || i}`} item={item} onGo={onGo} />)}</ul>
+              ? <ul>{todo.map((item, i) => <TodoRow key={`${item.kind}-${item.id || i}`} item={item} onGo={onGo} reply={{ practitionerId, practitionerSlug: data.practitioner_slug, session, demo: Boolean(demoData), onDone: () => { if (!demoData) setReload((n) => n + 1) } }} />)}</ul>
               : <p className="py-3 font-georgia text-sm text-emerald-800">Tout est à jour. ✓</p>}
           </section>
 

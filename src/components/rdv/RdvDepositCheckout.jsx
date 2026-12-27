@@ -431,7 +431,7 @@ export default function RdvDepositCheckout({
             <input type="radio" name="rdv-payment-choice" checked={paymentChoice === 'full_payment'} onChange={() => choosePayment('full_payment')} className="mt-1 h-5 w-5 shrink-0 accent-deep" />
             <span className="min-w-0 flex-1">
               <strong className="block text-base">Régler la totalité · {money(priceCents)}</strong>
-              <span className="block text-sm leading-relaxed text-mist">Votre rendez-vous sera entièrement réglé. Par carte bancaire ou PayPal, en 1 fois{priceCents >= PAY_LATER_MIN_CENTS ? `, ou en 4 fois sans frais avec PayPal (4 × ${money(Math.ceil(priceCents / 4))} environ)` : ''}.</span>
+              <span className="block text-sm leading-relaxed text-mist">Votre rendez-vous sera entièrement réglé. Par carte bancaire ou PayPal, en 1 fois{priceCents >= PAY_LATER_MIN_CENTS ? ', ou en plusieurs fois avec PayPal, sous réserve d’acceptation' : ''}.</span>
             </span>
           </label>
         </fieldset>

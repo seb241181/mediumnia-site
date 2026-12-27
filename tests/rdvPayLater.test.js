@@ -44,6 +44,7 @@ test('checkout offers PayPal 4X with the mandatory credit notice, and keeps the 
 test('service list and summary announce card or PayPal and 4X', () => {
   const page = read('src/components/rdv/RdvPublic.jsx')
   assert.match(page, /carte bancaire ou PayPal, paiement en plusieurs fois possible/)
+  assert.match(page, /Réservez avec \{[^}]+\}[^<]*d’arrhes, ou réglez la totalité par carte ou PayPal\. Paiement en plusieurs fois possible avec PayPal, sous réserve d’acceptation\./)
   // PayPal France only offers 4 instalments: never advertise 2 or 3.
   assert.doesNotMatch(page, /[23] ou 4 ?(x|fois)|en [23] fois/i)
   assert.doesNotMatch(page, /videoOffersFullPayment/)
@@ -55,7 +56,10 @@ test('checkouts say plainly that a card works without a PayPal account', () => {
   const guestNote = read('src/components/PayPalGuestNotice.jsx')
   assert.ok(guestNote.includes('Pas de compte PayPal ?'))
   assert.match(guestNote, /peut ne pas être proposée/)
-  assert.match(rdv, /en 4 fois sans frais avec PayPal/)
+  // 27/12/2026 : le paiement en plusieurs fois est un crédit à la consommation depuis le 20/11/2026.
+  // Ni « sans frais » ni montant par échéance tant que PayPal n’a pas confirmé les mentions.
+  assert.match(rdv, /ou en plusieurs fois avec PayPal, sous réserve d’acceptation/)
+  assert.doesNotMatch(rdv, /sans frais|4 × /)
   assert.match(rdv, /Pourquoi cette case \?/)
   // Formation : pas de promesse « carte sans compte » tant qu'elle n'est pas vérifiée en Live.
   assert.match(read('src/components/FormationPage.jsx'), /Quand PayPal le propose, vous pouvez aussi payer par carte bancaire/)

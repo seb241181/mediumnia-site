@@ -11,6 +11,7 @@ import { phoneActionHref } from '../../lib/rdvPhoneActions.js'
 import RdvMessageHistory from './RdvMessageHistory.jsx'
 import { createPortal } from 'react-dom'
 import SlotOfferModal from './SlotOfferModal.jsx'
+import ReadyReply from './ReadyReply.jsx'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -791,7 +792,7 @@ function requestAppointment(req) {
   return null
 }
 
-function RequestsSection({ requests, services, practitionerId, session, onChanged }) {
+function RequestsSection({ requests, services, practitionerId, practitionerSlug, session, onChanged }) {
   const [expandedId, setExpandedId] = useState(null)
   const [form, setForm] = useState({ date: '', time: '', travelFee: '', finalPrice: '', notes: '' })
   const [saving, setSaving] = useState(false)
@@ -1094,6 +1095,13 @@ function RequestsSection({ requests, services, practitionerId, session, onChange
                 <span className="ml-auto shrink-0 text-deep text-base select-none xl:ml-0" aria-hidden="true">{isExpanded ? '▲' : '▼'}</span>
               </div>
             </div>
+
+            {['pending', 'contacted'].includes(req.status) && !req.confirmed_booking_id && req.intake_agent !== 'waitlist' && practitionerSlug && (
+              <div className="px-4 pb-4">
+                <ReadyReply request={{ id: req.id, first_name: req.customer_first_name, phone: req.customer_phone, email: req.customer_email }}
+                  initialKind={req.followup_state ? 'relance' : 'places'} practitionerId={practitionerId} practitionerSlug={practitionerSlug} session={session} onDone={onChanged} archive={false} />
+              </div>
+            )}
 
             {isExpanded && (
               <div className="border-t border-gold/15 px-4 py-4 space-y-4 min-w-0 [overflow-wrap:anywhere]">
@@ -2069,6 +2077,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                         requests={activePractitioner.pending_requests || []}
                         services={activePractitioner.services || []}
                         practitionerId={activePractitioner.id}
+                        practitionerSlug={activePractitioner.slug}
                         session={session}
                         onChanged={() => { loadMe(session); loadAttention(session) }}
                       />

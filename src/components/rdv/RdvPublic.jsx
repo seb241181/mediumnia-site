@@ -4,7 +4,7 @@ import LegalFooter from '../LegalFooter'
 import RdvDepositCheckout from './RdvDepositCheckout'
 import NextSlots from './NextSlots.jsx'
 import SlotAlertForm from './SlotAlertForm.jsx'
-import { hourLabel, isSlotFree, parseResume } from '../../lib/rdvNextSlots.js'
+import { hourLabel, isSlotFree, parseResume, parseSession } from '../../lib/rdvNextSlots.js'
 import { clearCheckoutId, rdvCheckoutKey, readCheckoutId, writeCheckoutId } from './rdvCheckoutStorage.js'
 import { GoogleReviewCard, Stars, useGoogleReviews } from '../ReviewsPage'
 import { commonDepositCents, descriptionParagraphs, groupServices, serviceShortLine, variantPlace } from '../../lib/rdvServiceGroups.js'
@@ -23,7 +23,7 @@ import { bookingPrefill, fetchAccountProfile } from '../../lib/accountProfile.js
 
 const MODALITY_LABELS = { video: 'Vidéo', phone: 'Téléphone', 'in-person': 'Présentiel' }
 
-const RDV_SOURCES = new Set(['home-hero', 'home-consultations', 'home-interview', 'facebook-organic', 'instagram-organic', 'tiktok-organic', 'google-profile', 'google-business', 'solocal', 'pagesjaunes', 'apple-business', 'bing-business', 'trustpilot', 'direct'])
+const RDV_SOURCES = new Set(['home-hero', 'home-consultations', 'home-interview', 'facebook-organic', 'instagram-organic', 'tiktok-organic', 'google-profile', 'google-business', 'solocal', 'pagesjaunes', 'apple-business', 'bing-business', 'trustpilot', 'secretariat', 'direct'])
 function readRdvMetricSource() {
   const raw = new URLSearchParams(window.location.search).get('src')
   return `rdv:${RDV_SOURCES.has(raw) ? raw : 'direct'}`
@@ -1023,6 +1023,16 @@ export default function RdvPublic({ onBack, onNavigate }) {
   const resumeDone = useRef(false)
   useEffect(() => {
     if (resumeDone.current || configData?.mode !== 'live') return
+    // Réponse du secrétariat : la séance est choisie, les prochaines places s'affichent.
+    const session = parseSession(window.location.hash)
+    const chosen = session && configData.services?.find(s => s.slug === session && s.booking_mode === 'instant')
+    if (chosen) {
+      resumeDone.current = true
+      setService(formatService(chosen))
+      setStep(1)
+      if (Number(chosen.reservation_payment_cents) > 0) trackFunnel('rdv_funnel_service')
+      return
+    }
     const wanted = parseResume(window.location.hash)
     const raw = wanted && configData.services?.find(s => s.slug === wanted.service && s.booking_mode === 'instant')
     if (!raw) return

@@ -33,7 +33,9 @@ export function makeSecretariatDemo() {
       { id: 'c3', starts_at: isoAt(-1, 11), ends_at: isoAt(-1, 12), name: 'Lucie T.', service_title: 'Libération' },
     ],
     todo: [
-      { kind: 'request', at: isoAt(-1, 21, 14), title: 'Demande de rendez-vous : Sophie D.', detail: 'Mardi après-midi de préférence', phone: '+33600000005' },
+      { kind: 'request_followup', id: 'q2', at: isoAt(-5, 10), title: 'Sans nouvelle depuis 5 jours : Inès K.', detail: 'Est-il possible d’avoir un rendez-vous en visio ?', first_name: 'Inès', phone: '+33600000007' },
+      { kind: 'request_booked', id: 'q3', at: isoAt(-3, 9), title: 'A réservé depuis sa demande : Paul G.', detail: 'Même téléphone ou même e-mail. Relisez son message, puis « Déjà traité ».', message: 'Bonjour, je voudrais un rendez-vous.', first_name: 'Paul', phone: '+33600000008' },
+      { kind: 'request', id: 'q1', first_name: 'Sophie', at: isoAt(-1, 21, 14), title: 'Demande de rendez-vous : Sophie D.', detail: 'Mardi après-midi de préférence', phone: '+33600000005' },
       { kind: 'email_question', title: 'Une guidance par e-mail à rédiger', due_at: isoAt(2, 18) },
       { kind: 'unfinished_payment', at: isoAt(-1, 18, 12), title: 'Paiement non terminé : Marc V.', detail: 'A choisi un créneau puis quitté PayPal : rien n’a été prélevé.', phone: '+33600000006', starts_at: isoAt(4, 10), attempts: 2 },
       { kind: 'review', title: 'Un avis client à valider' },

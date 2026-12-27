@@ -41,6 +41,12 @@ export function parseResume(hash) {
   return { service, date, time }
 }
 
+// Lien d'une réponse du secrétariat : #seance=<prestation>
+export function parseSession(hash) {
+  const service = new URLSearchParams(String(hash || '').replace(/^#/, '')).get('seance') || ''
+  return /^[a-z0-9-]{1,120}$/.test(service) ? service : null
+}
+
 // null : l'agenda n'a pas répondu, on n'affirme rien.
 export async function isSlotFree({ practitionerSlug, serviceSlug, date, time, fetchImpl = fetch }) {
   try {

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { commonDepositCents, groupServices, serviceGroupKey, variantLabel } from '../src/lib/rdvServiceGroups.js'
+import { commonDepositCents, groupServices, serviceGroupKey, serviceShortLine, variantLabel, variantPlace } from '../src/lib/rdvServiceGroups.js'
 
 const svc = (id, title, modality, extra = {}) => ({
   id, slug: id, title, modality, booking_mode: 'instant', reservation_payment_kind: 'arrhes', reservation_payment_cents: 2000, ...extra,
@@ -72,4 +72,24 @@ test('booking page uses grouped cards, real Google reviews and no floating accou
   // 26/12/2026 : le Gardien est présent sur toutes les pages, réservation comprise.
   assert.doesNotMatch(app, /showGuardian = [^\n]*rdv-public/)
   assert.match(account, /pathname\.startsWith\('\/rdv\/'\)/)
+})
+
+test('chaque séance de Sébastien a sa phrase ; les autres praticiens gardent leur description', () => {
+  const titles = ['Libération — Visio', 'Dégagement d’un lieu — En présence', 'Comprendre et développer sa médiumnité — Visio', 'Guidance de chemin de vie — En présence']
+  for (const title of titles) {
+    const line = serviceShortLine('sebastien-seguin', serviceGroupKey(title))
+    assert.ok(line && line.length <= 115, title)
+    assert.doesNotMatch(line, /—|–|prédi/)
+    assert.equal(serviceShortLine('autre-praticien', serviceGroupKey(title)), null)
+  }
+  assert.equal(serviceShortLine('sebastien-seguin', 'tirage de cartes'), null)
+})
+
+test('le lieu est dit avant de réserver, sans jamais donner le cabinet pour une visio, un déplacement ou un confrère', () => {
+  const v = (modality, bookingMode, label) => ({ modality: [modality], bookingMode, variantLabel: label })
+  assert.equal(variantPlace('sebastien-seguin', v('in-person', 'instant', 'En présence')), 'à Lederzeele, dans le Nord')
+  assert.equal(variantPlace('sebastien-seguin', v('video', 'instant', 'Visio')), 'par WhatsApp ou FaceTime')
+  assert.equal(variantPlace('sebastien-seguin', v('in-person', 'request', 'En présence')), 'chez vous')
+  assert.equal(variantPlace('autre-praticien', v('in-person', 'instant', 'En présence')), 'En présence')
+  assert.equal(variantPlace('autre-praticien', v('video', 'instant', 'Visio')), 'Visio')
 })

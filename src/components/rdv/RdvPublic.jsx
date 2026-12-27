@@ -7,7 +7,7 @@ import SlotAlertForm from './SlotAlertForm.jsx'
 import { hourLabel, isSlotFree, parseResume } from '../../lib/rdvNextSlots.js'
 import { clearCheckoutId, rdvCheckoutKey, readCheckoutId, writeCheckoutId } from './rdvCheckoutStorage.js'
 import { GoogleReviewCard, Stars, useGoogleReviews } from '../ReviewsPage'
-import { commonDepositCents, descriptionParagraphs, groupServices } from '../../lib/rdvServiceGroups.js'
+import { commonDepositCents, descriptionParagraphs, groupServices, serviceShortLine, variantPlace } from '../../lib/rdvServiceGroups.js'
 import VideoInterview from '../VideoInterview'
 import { nextCalendarMonth } from '../../lib/rdvCalendarAutoAdvance.js'
 import { trackMediumiaMetric } from '../../lib/mediumiaMetrics.js'
@@ -150,24 +150,37 @@ function RequestStepBar() {
 
 const euros = (cents) => `${(cents / 100).toFixed(2).replace('.', ',').replace(',00', '')} €`
 
-function ServiceGroupCard({ group, depositShownOnce, onSelect }) {
+function ServiceGroupCard({ group, practitionerSlug, depositShownOnce, onSelect }) {
   const [variantId, setVariantId] = useState(group.variants[0].id)
   const [expanded, setExpanded] = useState(false)
   const variant = group.variants.find(v => v.id === variantId) || group.variants[0]
   const paragraphs = descriptionParagraphs(variant.description)
-  const hasMore = paragraphs.length > 1 || (paragraphs[0] || '').length > 220
+  const shortLine = serviceShortLine(practitionerSlug, group.key)
+  const hasMore = shortLine ? paragraphs.length > 0 : paragraphs.length > 1 || (paragraphs[0] || '').length > 220
   const isRequest = variant.bookingMode === 'request'
   const hasDeposit = variant.bookingMode === 'instant' && variant.reservationPaymentCents > 0
 
   return (
-    <article className="rounded-2xl border border-gold/25 bg-white/75 p-5 shadow-[0_8px_24px_rgba(26,21,53,.04)] sm:p-6">
+    <article className="rounded-2xl border border-gold/25 bg-white/75 p-4 shadow-[0_8px_24px_rgba(26,21,53,.04)] sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-georgia text-lg font-semibold leading-snug text-deep">{group.title}</h3>
         <p className="shrink-0 font-georgia text-lg font-semibold text-deep">{variant.priceLabel}</p>
       </div>
 
+      <div className="mt-2 space-y-3 font-georgia text-sm leading-relaxed text-mist">
+        {shortLine && <p>{shortLine}</p>}
+        {expanded
+          ? paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)
+          : !shortLine && <p className="line-clamp-3">{paragraphs[0]}</p>}
+      </div>
+      {hasMore && (
+        <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="mt-1 min-h-[32px] font-georgia text-xs font-semibold text-deep underline decoration-gold/50 underline-offset-4 hover:decoration-gold">
+          {expanded ? 'Réduire' : 'En savoir plus'}
+        </button>
+      )}
+
       {group.variants.length > 1 && (
-        <div className="mt-4 inline-flex rounded-full border border-gold/30 bg-cream/70 p-1" role="radiogroup" aria-label={`Format de la séance ${group.title}`}>
+        <div className="mt-2 flex w-fit rounded-full border border-gold/30 bg-cream/70 p-1" role="radiogroup" aria-label={`Format de la séance ${group.title}`}>
           {group.variants.map(v => (
             <button
               key={v.id}
@@ -183,20 +196,9 @@ function ServiceGroupCard({ group, depositShownOnce, onSelect }) {
         </div>
       )}
 
-      <div className={`mt-4 font-georgia text-sm leading-relaxed text-mist ${expanded ? 'space-y-3' : ''}`}>
-        {expanded
-          ? paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)
-          : <p className="line-clamp-3">{paragraphs[0]}</p>}
-      </div>
-      {hasMore && (
-        <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="mt-2 font-georgia text-xs font-semibold text-deep underline decoration-gold/50 underline-offset-4 hover:decoration-gold">
-          {expanded ? 'Réduire' : 'Lire la suite'}
-        </button>
-      )}
-
-      <div className="mt-5 flex flex-col gap-4 border-t border-gold/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="font-georgia text-xs text-mist">
-          {variant.durationLabel} · {variant.variantLabel}
+          {variant.durationLabel} · {variantPlace(practitionerSlug, variant)}
           {isRequest && ' · date fixée ensemble, devis confirmé avant'}
           {hasDeposit && !depositShownOnce && ` · ${variant.reservationPaymentLabel} d’arrhes en ligne`}
         </p>
@@ -1441,7 +1443,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
                 ) : (
                   <div className="space-y-4">
                     {serviceGroups.map(group => (
-                      <ServiceGroupCard key={group.key} group={group} depositShownOnce={Boolean(depositCents)} onSelect={selectService} />
+                      <ServiceGroupCard key={group.key} group={group} practitionerSlug={slug} depositShownOnce={Boolean(depositCents)} onSelect={selectService} />
                     ))}
                   </div>
                 )}

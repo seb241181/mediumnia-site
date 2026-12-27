@@ -33,6 +33,8 @@ const ROUTE_PATHS = {
   conferences: '/conferences',
   videos: '/videos',
   avis: '/avis',
+  'rdv-public': '/rdv/sebastien-seguin',
+  question: '/question',
   'cartes-cadeaux': '/cartes-cadeaux',
   'defi-intuition': '/defi-intuition',
   'quiz-sensibilite': '/quiz-sensibilite',
@@ -41,15 +43,32 @@ const ROUTE_PATHS = {
 // Routes with their own share visual (default: the site image).
 // Width/height let Facebook show the image on the very first share of a link.
 const ROUTE_IMAGES = {
+  'rdv-public': { src: '/images/rdv/rendez-vous-partage.jpg', width: 1200, height: 630, alt: 'Prendre rendez-vous avec Sébastien Seguin, médium, à Lederzeele ou en visio' },
   'cartes-cadeaux': { src: '/images/cartes-cadeaux/cartes-cadeaux-partage.jpg', width: 1200, height: 630, alt: 'Cartes cadeaux MediumIA : consultation, montant libre, ChronoSphère ou coffret' },
   'defi-intuition': { src: '/images/defi-intuition/defi-intuition-partage.jpg', width: 1200, height: 630, alt: 'Défi Intuition MediumIA : cinq cartes, une seule cache l’Étoile' },
+}
+
+// Fiche lue par les moteurs de recherche. Ni prix (ils changent dans l'agenda),
+// ni note Google (interdit sur sa propre fiche), ni rue : seulement la commune.
+const ROUTE_JSON_LD = {
+  'rdv-public': {
+    '@context': 'https://schema.org',
+    '@type': 'ProfessionalService',
+    name: 'Sébastien Seguin, médium',
+    url: `${SITE}/rdv/sebastien-seguin`,
+    image: `${SITE}/sebastien.jpg`,
+    address: { '@type': 'PostalAddress', postalCode: '59143', addressLocality: 'Lederzeele', addressRegion: 'Nord', addressCountry: 'FR' },
+    founder: { '@type': 'Person', name: 'Sébastien Seguin', jobTitle: 'Médium' },
+    parentOrganization: { '@type': 'Organization', name: 'MediumIA', url: `${SITE}/` },
+    potentialAction: { '@type': 'ReserveAction', target: `${SITE}/rdv/sebastien-seguin` },
+  },
 }
 
 const escapeAttr = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const escapeText = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const absolute = (url) => (/^https?:\/\//.test(url) ? url : `${SITE}${url.startsWith('/') ? '' : '/'}${url}`)
 
-export function withMeta(html, { title, description, url, image = DEFAULT_IMAGE, imageWidth, imageHeight, imageAlt, robots }) {
+export function withMeta(html, { title, description, url, image = DEFAULT_IMAGE, imageWidth, imageHeight, imageAlt, robots, jsonLd }) {
   const setMeta = (source, attr, key, content) => {
     const re = new RegExp(`<meta ${attr}="${key}" content="[^"]*"\\s*/?>`)
     const tag = `<meta ${attr}="${key}" content="${escapeAttr(content)}" />`
@@ -70,6 +89,7 @@ export function withMeta(html, { title, description, url, image = DEFAULT_IMAGE,
   }
   if (imageAlt) out = setMeta(out, 'property', 'og:image:alt', imageAlt)
   if (robots) out = setMeta(out, 'name', 'robots', robots)
+  if (jsonLd) out = out.replace('</head>', `    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n  </head>`)
   const canonical = `<link rel="canonical" href="${escapeAttr(url)}" />`
   out = /<link rel="canonical"[^>]*>/.test(out)
     ? out.replace(/<link rel="canonical"[^>]*>/, canonical)
@@ -104,7 +124,7 @@ export function buildPages(shell, routeMeta, practitioners) {
     if (!routeMeta[view]) continue
     const visual = ROUTE_IMAGES[view]
     const image = visual ? absolute(visual.src) : DEFAULT_IMAGE
-    pages.push({ file: `${routePath.slice(1)}/index.html`, meta: { ...routeMeta[view], url: SITE + routePath, image, imageWidth: visual?.width, imageHeight: visual?.height, imageAlt: visual?.alt } })
+    pages.push({ file: `${routePath.slice(1)}/index.html`, meta: { ...routeMeta[view], url: SITE + routePath, image, imageWidth: visual?.width, imageHeight: visual?.height, imageAlt: visual?.alt, jsonLd: ROUTE_JSON_LD[view] } })
   }
   for (const p of practitioners) {
     pages.push({

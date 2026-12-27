@@ -216,14 +216,14 @@ function ServiceGroupCard({ group, practitionerSlug, depositShownOnce, onSelect 
 
 // ── Comment ça se passe ──────────────────────────────────────────────────────
 
-function HowItWorks({ depositCents }) {
+function HowItWorks({ depositCents, cabinet }) {
   const steps = [
     ['Choisissez votre séance et l’horaire', 'L’agenda est à jour en temps réel : un créneau affiché est un créneau libre.'],
     [depositCents ? `Réservez avec ${euros(depositCents)} d’arrhes` : 'Confirmez en ligne',
       depositCents
         ? 'Ou réglez la totalité, par carte bancaire ou PayPal (paiement en plusieurs fois possible). L’e-mail de confirmation arrive aussitôt.'
         : 'L’e-mail de confirmation arrive aussitôt.'],
-    ['Le jour venu, en présence ou en visio', 'En visio, par WhatsApp ou FaceTime selon votre préférence. Besoin d’annuler ? Vous le faites vous-même jusqu’à 48 h avant, grâce au lien de l’e-mail.'],
+    ['Le jour venu, en présence ou en visio', `${cabinet ? 'En présence, à mon cabinet de Lederzeele, entre Saint-Omer et Dunkerque. En visio, où que vous soyez' : 'En visio'}, par WhatsApp ou FaceTime selon votre préférence. Besoin d’annuler ? Vous le faites vous-même jusqu’à 48 h avant, grâce au lien de l’e-mail.`],
   ]
   return (
     <section className="rounded-2xl border border-gold/25 bg-white/60 p-5" aria-labelledby="rdv-how-title">
@@ -1639,7 +1639,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
             <div className={service ? '' : 'hidden md:block'}>
               <Summary practitioner={practitioner} service={service} date={date} time={time} />
             </div>
-            {(step === 0 || step === 1) && <HowItWorks depositCents={depositCents} />}
+            {(step === 0 || step === 1) && <HowItWorks depositCents={depositCents} cabinet={slug === 'sebastien-seguin'} />}
           </div>
         </div>
 

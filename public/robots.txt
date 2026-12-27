@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Allow: /api/rdv-config?practitioner=sebastien-seguin
 Disallow: /api/
 Disallow: /rdv/annuler
 Sitemap: https://mediumia.fr/sitemap.xml

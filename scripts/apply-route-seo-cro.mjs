@@ -72,6 +72,14 @@ const routeSeoHelpers = `const ROUTE_META = {
     title: 'Vidéos sur la médiumnité : Sébastien Seguin | MediumIA',
     description: 'Je réponds en vidéo aux questions qui reviennent sur la médiumnité, les ressentis, l’intuition, les défunts et le déroulement d’une guidance.',
   },
+  'rdv-public': {
+    title: 'Rendez-vous avec Sébastien Seguin, médium dans le Nord et en visio',
+    description: 'Consultation avec Sébastien Seguin, médium : au cabinet de Lederzeele, entre Saint-Omer et Dunkerque, ou en visio. Choisissez votre séance et votre créneau en ligne.',
+  },
+  question: {
+    title: 'Guidance par e-mail : posez votre question à un médium | MediumIA',
+    description: 'Posez votre question à Sébastien Seguin et recevez sa réponse personnelle par e-mail, sans rendez-vous.',
+  },
   avis: {
     title: 'Avis clients | MediumIA',
     description: 'Avis vérifiés et modérés sur les consultations, la formation, l’Oracle et ChronoSphère MediumIA. Positifs comme négatifs, publiés du plus récent au plus ancien.',
@@ -98,6 +106,8 @@ function routeMeta(view) {
       }
     }
   }
+  // Seule la page de Sébastien porte ce titre : /rdv/<autre> garde celui du site.
+  if (view === 'rdv-public' && window.location.pathname.split('/')[2] !== 'sebastien-seguin') return ROUTE_META.home
   return ROUTE_META[view] || ROUTE_META.home
 }
 

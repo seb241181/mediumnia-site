@@ -83,13 +83,17 @@ if (!html.includes('<!-- MediumIA SEO baseline -->')) {
 writeIfChanged(indexPath, html)
 
 // 3) Découverte par les moteurs : fichiers simples, publics et volontairement sans zones privées.
+// La liste des séances vient de cette seule adresse publique : sans elle, Google voit la page de
+// rendez-vous sans aucune séance. Le reste de /api/ reste fermé.
 fs.mkdirSync(publicDir, { recursive: true })
-writeIfChanged(path.join(publicDir, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /rdv/annuler\nSitemap: https://mediumia.fr/sitemap.xml\n`)
+writeIfChanged(path.join(publicDir, 'robots.txt'), `User-agent: *\nAllow: /\nAllow: /api/rdv-config?practitioner=sebastien-seguin\nDisallow: /api/\nDisallow: /rdv/annuler\nSitemap: https://mediumia.fr/sitemap.xml\n`)
 
 // Practitioner profiles come from the data file so every published profile is listed.
 const { reseauPractitioners } = await import(pathToFileURL(path.join(root, 'src/data/reseauPractitioners.js')).href)
 const urls = [
   '/',
+  '/rdv/sebastien-seguin',
+  '/question',
   '/formation',
   '/oracle',
   '/chronosphere',
@@ -100,6 +104,9 @@ const urls = [
   ...reseauPractitioners.map((practitioner) => `/reseau/${practitioner.id}`),
   '/conferences',
   '/avis',
+  '/videos',
+  '/infos',
+  '/defi-intuition',
   '/cartes-cadeaux',
   '/quiz-sensibilite',
   '/pro',

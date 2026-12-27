@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { readRouteMeta, withMeta, buildPages, buildStaticPages, STATIC_PAGES } from '../scripts/prerender-route-meta.mjs'
 
 const shell = `<!doctype html><html><head>
@@ -56,4 +57,32 @@ test('legal and private pages get their own head instead of the home page one', 
   assert.doesNotMatch(byFile['mentions/index.html'], /noindex/)
   const titles = pages.map((p) => p.html.match(/<title>(.*?)<\/title>/)[1])
   assert.equal(new Set(titles).size, titles.length, 'titres uniques')
+})
+
+test('la page de rendez-vous de Sébastien se présente elle-même, jamais comme une copie de l’accueil', () => {
+  const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+  const meta = readRouteMeta(read('src/App.jsx'))
+  const pages = Object.fromEntries(buildPages(shell, meta, []).map((p) => [p.file, p.html]))
+  const page = pages['rdv/sebastien-seguin/index.html']
+  assert.match(page, /<title>Rendez-vous avec Sébastien Seguin, médium dans le Nord et en visio<\/title>/)
+  assert.match(page, /<link rel="canonical" href="https:\/\/mediumia\.fr\/rdv\/sebastien-seguin" \/>/)
+  assert.doesNotMatch(page, /noindex|[—–]/)
+  assert.ok(fs.existsSync(new URL('../public/images/rdv/rendez-vous-partage.jpg', import.meta.url)))
+  const card = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
+  assert.equal(card.address.addressLocality, 'Lederzeele')
+  // Ni rue, ni téléphone, ni prix, ni note Google dans la fiche.
+  assert.doesNotMatch(JSON.stringify(card), /streetAddress|telephone|price|aggregateRating/i)
+  assert.match(pages['question/index.html'], /<link rel="canonical" href="https:\/\/mediumia\.fr\/question" \/>/)
+  assert.doesNotMatch(pages['index.html'], /ProfessionalService/)
+  assert.match(read('src/App.jsx'), /split\('\/'\)\[2\] !== 'sebastien-seguin'\) return ROUTE_META\.home/)
+})
+
+test('Google peut lire la liste des séances, et rien d’autre dans /api/', () => {
+  const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+  const allows = read('public/robots.txt').split('\n').filter((l) => l.startsWith('Allow:'))
+  assert.deepEqual(allows, ['Allow: /', 'Allow: /api/rdv-config?practitioner=sebastien-seguin'])
+  assert.match(read('src/components/rdv/RdvPublic.jsx'), /\/api\/rdv-config\?practitioner=\$\{/)
+  const sitemap = read('public/sitemap.xml')
+  for (const route of ['/rdv/sebastien-seguin', '/question', '/videos', '/infos']) assert.ok(sitemap.includes(`<loc>https://mediumia.fr${route}</loc>`), route)
+  assert.doesNotMatch(sitemap, /<loc>https:\/\/mediumia\.fr\/rdv<|mon-espace/)
 })

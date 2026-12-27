@@ -949,7 +949,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
     fetchAccountProfile(accountToken).then((data) => { if (active) setAccountProfile(data?.profile || null) })
     return () => { active = false }
   }, [accountToken])
-  const [accountIntent, setAccountIntent] = useState({ wanted: false, email: '' })
+  const [accountIntent, setAccountIntent] = useState({ wanted: false, email: '', news: false })
   const [checkoutId, setCheckoutId] = useState(null)
   const [bookingLoading, setBookingLoading] = useState(false)
   const [bookingError, setBookingError]     = useState(null)
@@ -1156,7 +1156,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
   }
 
   async function handleConfirm(contactForm) {
-    setAccountIntent({ wanted: contactForm.wantsAccount === 'yes', email: contactForm.email })
+    setAccountIntent({ wanted: contactForm.wantsAccount === 'yes', email: contactForm.email, news: contactForm.marketingOptIn === true })
     if (requiresDeposit) {
       // This callback is reached after ContactForm validates the required fields.
       trackFunnel('rdv_funnel_contact')
@@ -1377,6 +1377,11 @@ export default function RdvPublic({ onBack, onNavigate }) {
                 </div>
               )
             })()}
+            {accountIntent.news && (
+              <p className="mb-8 rounded-2xl border border-gold/30 bg-white/70 px-5 py-4 text-left font-georgia text-sm leading-relaxed text-deep">
+                <strong>Vos actualités MediumIA :</strong> ouvrez l’e-mail « Confirmez votre inscription » et cliquez sur le bouton. Sans ce clic, votre inscription n’est pas prise en compte. Déjà confirmée ? Rien à faire.
+              </p>
+            )}
             <AccountInvite email={accountIntent.email} wanted={accountIntent.wanted} />
             <button onClick={onBack} className="font-georgia text-sm text-mist hover:text-deep transition-colors">
               ← Retour à MediumIA

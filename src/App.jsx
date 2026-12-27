@@ -24,6 +24,7 @@ import ConferencePassPage from './components/ConferencePassPage'
 import ReviewsPage, { ReviewsHighlight } from './components/ReviewsPage'
 import GiftCardsPage from './components/GiftCardsPage'
 import DefiIntuitionPage from './components/DefiIntuitionPage'
+import AteliersPage from './components/AteliersPage'
 import FormationParcoursPage from './components/FormationParcoursPage'
 import { FriseDesPortes } from './components/FormationPortes'
 import FormationRencontresPage from './components/FormationRencontresPage'
@@ -180,6 +181,7 @@ function pathToView(p) {
     : p.startsWith('/reseau') ? 'reseau-dir'
     : p === '/avis' || p.startsWith('/avis/') ? 'avis'
     : p === '/cartes-cadeaux' || p.startsWith('/carte-cadeau/') ? 'cartes-cadeaux'
+    : p === '/ateliers' ? 'ateliers'
     : p === '/defi-intuition' ? 'defi-intuition'
     : p === '/question' ? 'question'
     : p === '/videos' || p.startsWith('/videos/') ? 'videos'
@@ -255,6 +257,7 @@ export default function App() {
   if (view === 'cartes-cadeaux') return <><GiftCardsPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'formation-parcours') return <><FormationParcoursPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'formation-rencontres') return <><FormationRencontresPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
+  if (view === 'ateliers') return <><AteliersPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'defi-intuition') return <><DefiIntuitionPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'question')      return <><QuestionPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'videos')        return <><VideosPage onBack={backHome} onNavigate={legalNav} />{guardian}</>

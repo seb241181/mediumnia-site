@@ -13,6 +13,7 @@ const EVENT_END = Date.parse('2026-10-22T20:00:00+02:00')
 const PASS_REQUEST_DEADLINE = Date.parse('2026-11-21T23:59:59+01:00')
 
 const NEXT_DOORS = [
+  { eyebrow: 'En présence · 2027', title: 'Les ateliers reviennent', text: 'Dites-moi si l’idée vous plaît et ce que vous aimeriez y vivre. Sans engagement.', href: '/ateliers?src=conferences', label: 'Ça m’intéresse' },
   { eyebrow: 'Offert', title: 'Trois exercices pour commencer', text: 'Explorez l’intention, la perception et le discernement, chez vous et à votre rythme.', href: '/commencer', label: 'Recevoir mes 3 exercices' },
   { eyebrow: 'En vidéo', title: 'Ma façon de travailler', text: 'Mon interview d’1 h 23 : la médiumnité, le déroulé d’une séance et une canalisation en direct.', href: '/videos', label: 'Voir les vidéos' },
   { eyebrow: 'Élèves de la formation', title: 'Les rencontres en visio 2027', text: 'Cinq rencontres en petit groupe, un samedi matin par mois, de janvier à mai.', href: '/formation#rencontres', label: 'Voir les dates' },
@@ -41,8 +42,8 @@ function BetweenConferences({ onBack, onNavigate }) {
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-6 py-16 md:py-20">
-          <h2 className="mb-8 font-georgia text-3xl font-medium md:text-4xl">En attendant, trois portes ouvertes</h2>
-          <div className="grid gap-5 md:grid-cols-3">
+          <h2 className="mb-8 font-georgia text-3xl font-medium md:text-4xl">En attendant, quatre portes ouvertes</h2>
+          <div className="grid gap-5 md:grid-cols-2">
             {NEXT_DOORS.map((door) => (
               <FeatureCard key={door.href} eyebrow={door.eyebrow} title={door.title}>
                 {door.text}

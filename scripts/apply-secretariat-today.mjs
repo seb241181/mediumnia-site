@@ -23,7 +23,7 @@ function once(before, after, label) {
 
 once(
   `import PilotageDashboard from './PilotageDashboard'`,
-  `import PilotageDashboard from './PilotageDashboard'\nimport SecretariatToday from './SecretariatToday'\nimport { makeSecretariatDemo } from '../../lib/secretariatDemo.js'`,
+  `import PilotageDashboard from './PilotageDashboard'\nimport SecretariatToday from './SecretariatToday'\nimport NewsletterPanel from './NewsletterPanel'\nimport { makeSecretariatDemo } from '../../lib/secretariatDemo.js'`,
   'import',
 )
 
@@ -91,6 +91,7 @@ once(
                   }, 400)
                 }}
               />
+              <div className="mt-8"><NewsletterPanel session={session} /></div>
               <details className="mt-8 rounded-2xl border border-gold/20 bg-white/60 p-4">
                 <summary className="cursor-pointer font-georgia text-base font-semibold text-deep">Statistiques détaillées du site</summary>
                 <div className="mt-4 space-y-6">
@@ -105,6 +106,7 @@ once(
 once(
   `          <PilotageDashboard demoMode />`,
   `          <SecretariatToday demoData={makeSecretariatDemo()} ownerFirstName="Sébastien" />
+          <div className="mt-8"><NewsletterPanel demoMode /></div>
           <details className="mt-8 rounded-2xl border border-gold/20 bg-white/60 p-4">
             <summary className="cursor-pointer font-georgia text-base font-semibold text-deep">Statistiques détaillées du site</summary>
             <div className="mt-4"><PilotageDashboard demoMode /></div>

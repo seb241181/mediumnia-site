@@ -103,6 +103,7 @@ const urls = [
   '/reseau/rejoindre',
   ...reseauPractitioners.map((practitioner) => `/reseau/${practitioner.id}`),
   '/conferences',
+  '/ateliers',
   '/avis',
   '/videos',
   '/infos',

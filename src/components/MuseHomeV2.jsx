@@ -80,7 +80,7 @@ export function MuseConferences({ onOpenConferences }) {
     <section id="rencontres" className="muse-section muse-conferences" aria-labelledby="muse-conferences-title">
       <div className="muse-wrap muse-conferences__grid">
         <div><p className="muse-kicker">Conférences & ateliers</p><h2 id="muse-conferences-title">Se rencontrer, aussi, en vrai.</h2></div>
-        <div><p>MediumIA ne vit pas qu’en ligne. Conférences et ateliers offrent des temps d’échange direct pour écouter, questionner et pratiquer ensemble.</p><a href="/conferences" onClick={openWith(onOpenConferences)}>Voir les conférences →</a></div>
+        <div><p>MediumIA ne vit pas qu’en ligne. Conférences et ateliers offrent des temps d’échange direct pour écouter, questionner et pratiquer ensemble.</p><a href="/conferences" onClick={openWith(onOpenConferences)}>Voir les conférences →</a><br /><a href="/ateliers?src=accueil">Les ateliers reviennent en 2027 : ça vous dit ? →</a></div>
       </div>
     </section>
   )

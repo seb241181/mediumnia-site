@@ -173,7 +173,7 @@ const DISCOVERY_ITEMS = ['Introduction complète', 'Module 1 : L’Intention com
               ) : (
                 <div className="rounded-xl border border-gold/30 bg-white/85 p-5 font-georgia">
                   <p className="font-medium text-deep mb-2">Parcours progressif momentanément fermé aux nouvelles inscriptions</p>
-                  <p className="text-sm leading-relaxed text-mist">Lorsqu'il est ouvert, il débute par la Découverte à 29 €, puis des étapes mensuelles à 48 € et une dernière à 40 €, pour un total de 597 €. Vous pouvez toujours choisir la formation complète ci-dessous. PayPal peut éventuellement proposer un paiement fractionné sur l'achat complet, selon votre éligibilité ; ce n'est pas garanti.</p>
+                  <p className="text-sm leading-relaxed text-mist">Lorsqu'il est ouvert, il débute par la Découverte à 29 €, puis des étapes mensuelles à 48 € et une dernière à 40 €, pour un total de 597 €. Vous pouvez toujours choisir la formation complète ci-dessous.</p>
                 </div>
               )}
             </div>

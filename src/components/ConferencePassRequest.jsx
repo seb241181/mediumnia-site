@@ -9,7 +9,7 @@ function eventSlugFromPath() {
 const euros = (cents) => (Number.isInteger(cents) ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100) : '')
 const longDate = (iso) => (iso ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' }).format(new Date(iso)) : '')
 
-const PAYPAL_INSTALMENTS_NOTICE = 'Paiement en plusieurs fois possible avec PayPal, sous réserve d’éligibilité et selon les conditions proposées lors du règlement.'
+const PAYPAL_INSTALMENTS_NOTICE = 'Règlement avec PayPal ou par carte bancaire, selon les options proposées lors du paiement.'
 
 export default function ConferencePassRequest({ api }) {
   const [offer, setOffer] = useState(null)

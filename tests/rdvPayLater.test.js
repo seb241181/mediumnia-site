@@ -32,7 +32,9 @@ test('checkout offers PayPal 4X with the mandatory credit notice, and keeps the 
   const checkout = read('src/components/rdv/RdvDepositCheckout.jsx')
   assert.match(checkout, /components=buttons&enable-funding=paylater/)
   assert.match(checkout, /const PAY_LATER_MIN_CENTS = 3000/)
-  assert.match(checkout, /Un crédit vous engage et doit être remboursé\. Vérifiez vos capacités de remboursement avant de vous engager\./)
+  // Mise en garde de l’article L312-5 depuis le 20/11/2026 : texte exact, plus grand que le reste, lié au bouton de crédit.
+  assert.match(checkout, /paymentCents >= PAY_LATER_MIN_CENTS && \(\s*<div[^>]*>\s*<p className="text-base font-semibold text-deep">Attention ! Un crédit coûte de l’argent et doit être remboursé\.<\/p>/)
+  assert.doesNotMatch(checkout, /Un crédit vous engage/)
   assert.match(checkout, /<PayPalGuestNotice/)
   assert.ok(read('src/components/PayPalGuestNotice.jsx').includes('sans créer de compte PayPal'))
   assert.match(checkout, /sur place, par carte bancaire, espèces ou chèque/)
@@ -41,10 +43,10 @@ test('checkout offers PayPal 4X with the mandatory credit notice, and keeps the 
   assert.match(checkout, /const fullOnlineAllowed = Array\.isArray\(service\?\.modality\) && service\.modality\.includes\(selectedModality\)/)
 })
 
-test('service list and summary announce card or PayPal and 4X', () => {
+test('service list and summary announce card or PayPal, without advertising a credit', () => {
   const page = read('src/components/rdv/RdvPublic.jsx')
-  assert.match(page, /carte bancaire ou PayPal, paiement en plusieurs fois possible/)
-  assert.match(page, /Réservez avec \{[^}]+\}[^<]*d’arrhes, ou réglez la totalité par carte ou PayPal\. Paiement en plusieurs fois possible avec PayPal, sous réserve d’acceptation\./)
+  assert.match(page, /d’arrhes ou totalité \(carte bancaire ou PayPal\)/)
+  assert.match(page, /Réservez avec \{[^}]+\}[^<]*d’arrhes, ou réglez la totalité par carte ou PayPal\.\s*<\/p>/)
   // PayPal France only offers 4 instalments: never advertise 2 or 3.
   assert.doesNotMatch(page, /[23] ou 4 ?(x|fois)|en [23] fois/i)
   assert.doesNotMatch(page, /videoOffersFullPayment/)
@@ -58,8 +60,7 @@ test('checkouts say plainly that a card works without a PayPal account', () => {
   assert.match(guestNote, /peut ne pas être proposée/)
   // 27/12/2026 : le paiement en plusieurs fois est un crédit à la consommation depuis le 20/11/2026.
   // Ni « sans frais » ni montant par échéance tant que PayPal n’a pas confirmé les mentions.
-  assert.match(rdv, /ou en plusieurs fois avec PayPal, sous réserve d’acceptation/)
-  assert.doesNotMatch(rdv, /sans frais|4 × /)
+  assert.doesNotMatch(rdv, /sans frais|4 × |en 4 fois|Payer en 4X/)
   assert.match(rdv, /Pourquoi cette case \?/)
   // Formation : pas de promesse « carte sans compte » tant qu'elle n'est pas vérifiée en Live.
   assert.match(read('src/components/FormationPage.jsx'), /Quand PayPal le propose, vous pouvez aussi payer par carte bancaire/)

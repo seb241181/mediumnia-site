@@ -76,7 +76,7 @@ test('shop: Formation MediumIA first, as the lead offer, at 597 € TTC; other p
   assert.equal(visible[0].name, 'Formation MediumIA')
   assert.equal(visible[0].priceLabel, '597 € TTC')
   assert.equal(visible[0].spotlight, true)
-  assert.equal(visible[0].paymentNote, 'Paiement en plusieurs fois disponible avec PayPal selon éligibilité.')
+  assert.equal(visible[0].paymentNote, 'Règlement avec PayPal ou par carte bancaire.')
   // 27/09/2026 : ChronoSphère rejoint la boutique et la carte Oracle annonce la
   // livraison (le prix du jeu reste 29,90 €, 34,69 € livraison comprise).
   assert.deepEqual(visible.map((p) => [p.id, p.priceLabel]).slice(1), [

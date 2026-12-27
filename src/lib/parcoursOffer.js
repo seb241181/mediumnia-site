@@ -34,6 +34,6 @@ export function useParcoursOffer() {
 
 // FAQ « Puis-je payer en plusieurs fois ? » once the parcours is open.
 export function parcoursFaqAnswer(offer) {
-  return `Oui, de deux façons. Le parcours progressif : ${money(offer.discoveryCents)} pour commencer avec la Découverte, puis ${money(offer.stepCents)} par mois (deux nouveaux modules à chaque fois), dernière mensualité ${money(offer.finalCents)}, soit ${money(offer.capCents)} TTC au total au maximum, le même prix que la Formation complète. Vous pouvez arrêter à tout moment (les modules ouverts restent à vous), reprendre plus tard, ou tout débloquer en ne payant que le reste. Votre coach MediumIA reste ouvert 12 mois après votre dernier paiement. Pour la Formation complète en une fois (${money(offer.capCents)} TTC), PayPal peut aussi proposer un paiement fractionné selon votre éligibilité.`
+  return `Oui, avec le parcours progressif : ${money(offer.discoveryCents)} pour commencer avec la Découverte, puis ${money(offer.stepCents)} par mois (deux nouveaux modules à chaque fois), dernière mensualité ${money(offer.finalCents)}, soit ${money(offer.capCents)} TTC au total au maximum, le même prix que la Formation complète. Vous pouvez arrêter à tout moment (les modules ouverts restent à vous), reprendre plus tard, ou tout débloquer en ne payant que le reste. Votre coach MediumIA reste ouvert 12 mois après votre dernier paiement.`
 }
 

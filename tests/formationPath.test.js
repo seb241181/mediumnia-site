@@ -545,7 +545,7 @@ test('FAQ « payer en plusieurs fois » once the parcours is open: 29 €, 48 �
   const { readFileSync } = await import('node:fs')
   const page = readFileSync(new URL('../src/components/FormationPage.jsx', import.meta.url), 'utf8')
   assert.match(page, /const items = offer \? FAQ\.map/, 'the new answer only replaces the current one when the offer is open')
-  assert.match(page, /r: "Oui\. La Formation MediumIA est à 597 € TTC\. Paiement en plusieurs fois disponible avec PayPal selon éligibilité\." \}/, 'current answer kept while closed')
+  assert.match(page, /r: "La Formation MediumIA est à 597 € TTC, à régler avec PayPal ou par carte bancaire\./, 'current answer kept while closed')
 })
 
 test('CGV « Parcours au mois »: draft only (not published), points to settle clearly marked', async () => {

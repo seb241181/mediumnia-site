@@ -10,7 +10,7 @@ import { titreSansTiret } from '../../lib/titreSansTiret.js'
 
 const btn = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-gold/35 bg-white px-3 py-2 font-georgia text-sm text-deep hover:bg-cream disabled:opacity-40'
 const btnMain = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-deep px-3 py-2 font-georgia text-sm font-semibold text-gold hover:opacity-90 disabled:opacity-40'
-const field = 'mt-1 block w-full min-w-0 rounded-lg border border-gold/35 bg-white px-3 py-2.5 font-georgia text-base text-deep'
+const field = 'mt-1 block w-full min-w-0 rounded-lg border border-gold/35 bg-white px-3 py-2.5 font-georgia text-base font-normal text-deep'
 
 const DEMO = {
   services: [{ slug: 'guidance-de-chemin-de-vie-en-presence', title: 'Guidance de chemin de vie, en présence', booking_mode: 'instant', reservation_payment_cents: 2000 }],
@@ -95,7 +95,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
       {error && <p role="alert" className="mt-2 font-georgia text-sm text-red-800">{error}</p>}
       {open && (
         <div className="mt-3 space-y-3 rounded-xl border border-gold/35 bg-white p-3 sm:p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             <label className="block min-w-0 font-georgia text-sm font-semibold text-deep">Situation
               <select className={field} value={kind} onChange={change(setKind)}>
                 {READY_REPLIES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
@@ -113,7 +113,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
           {reply.slots && (
             <p className="font-georgia text-sm text-deep" aria-live="polite">
               {loading ? 'Lecture des places libres…' : slots.length
-                ? <>Places libres à dire au téléphone : <strong>{slots.map((s) => { const { day, hour } = slotLabel(s); return `${day} ${hour}` }).join(', ')}</strong>.</>
+                ? <>Places libres à dire au téléphone : <strong>{slots.map((s) => { const { day, hour } = slotLabel(s); return `${day} à ${hour.replace(/ h 00$/, ' h')}` }).join(', ')}</strong>.</>
                 : 'Les places n’ont pas pu être lues : le message envoie vers le calendrier.'}
             </p>
           )}

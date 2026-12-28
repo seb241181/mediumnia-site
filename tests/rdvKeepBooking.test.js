@@ -93,6 +93,7 @@ test('page : proposée après un refus, une fermeture ou une panne, jamais si le
   assert.ok(ui.split("setKeepOffer('failed')").length - 1 >= 7)
   assert.match(ui, /\['slot_unavailable', 'slot_held', 'daily_limit_reached'\]\.includes\(error\?\.message\)\) setKeepOffer/)
   assert.match(read('src/components/rdv/KeepWithoutPaying.jsx'), /rien à payer maintenant/)
+  assert.match(read('src/components/rdv/KeepWithoutPaying.jsx'), /focus \? 'Le paiement n’est pas passé, mais vous pouvez tout de même valider votre rendez-vous\.'/)
   assert.match(read('src/components/rdv/KeepBooking.jsx'), /Cet horaire est encore libre/)
   const sql = read('supabase/migrations/20261228234500_rdv_transfer_reminder.sql')
   assert.match(sql, /add column transfer_reminder_since timestamptz;/); assert.doesNotMatch(sql, /set transfer_reminder_since/)

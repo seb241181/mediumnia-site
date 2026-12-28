@@ -1,4 +1,5 @@
 import OracleCsv from './OracleCsv.jsx'
+import OracleTransfer from './OracleTransfer.jsx'
 import OracleSalesGuard from './OracleSalesGuard.jsx'
 import { useEffect, useState } from 'react'
 import AgentChat from '../AgentChat.jsx'
@@ -39,7 +40,7 @@ function OracleAccessPanel({ session }) {
       body:JSON.stringify(body),cache:'no-store'
     })
     const data=await response.json().catch(()=>({}))
-    if(!response.ok)throw new Error(data.error||'Service indisponible.')
+    if(!response.ok)throw Object.assign(new Error(data.error||'Service indisponible.'),{gaveAway:data.gaveAway})
     return data
   }
   async function refresh(){
@@ -55,7 +56,10 @@ function OracleAccessPanel({ session }) {
     if(!window.confirm(({grant:source==='gift'?'Offrir un accès Lumïa':'Confirmer un ancien achat',suspend:'Suspendre cet accès',restore:'Rétablir après vérification de la vente et du titulaire'})[operation]+' pour '+address+' ?'))return
     setBusy(true);setStatus('')
     try{
-      const data=await request(operation,{email:address,source})
+      const data=await request(operation,{email:address,source}).catch(e=>{
+        if(e.gaveAway&&window.confirm(e.message+' Est-ce un nouveau coffret, avec un nouvel achat ?'))return request(operation,{email:address,source,again:true})
+        throw e
+      })
       setOperation('grant')
       setStatus(data.state==='suspended'?'Accès suspendu.':data.active?'Ce compte possède déjà son accès Lumïa.':'Accès enregistré. Le client retrouvera Lumïa avec son compte MediumIA utilisant cette adresse.')
       setEmail('')
@@ -79,6 +83,7 @@ function OracleAccessPanel({ session }) {
         <button type="submit" className="rounded-lg bg-deep px-4 py-3 text-gold disabled:opacity-50" disabled={busy||!email.trim()}>{operation==='grant'?'Attribuer l’accès':operation==='restore'?'Rétablir l’accès':'Suspendre l’accès'}</button>
       </form>
       <p role="status" className="mt-3 text-sm">{status}</p>
+      <OracleTransfer request={request}/>
       <button type="button" className="mt-3 rounded-lg border border-gold px-3 py-2 text-sm" disabled={busy} onClick={refresh}>Actualiser le registre</button>
       {(import.meta.env?.VITE_SUPABASE_URL==="https://wnbwhnqiulsdjcvkuwos.supabase.co"||import.meta.env?.VITE_LUMIA_IMPORT==="true")&&<OracleCsv request={request}/> }
       {inventory&&<div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">

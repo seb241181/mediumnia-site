@@ -122,7 +122,7 @@ export default function OraclePurchase(){
       <p className="text-sm text-mist">Aucun compte MediumIA n’est nécessaire pour acheter. Vérifiez votre adresse de livraison dans PayPal.</p>
       <label>Votre adresse e-mail, qui ouvrira aussi l’accès à Lumïa<input required type="email" autoComplete="email" className="block w-full rounded border p-3 text-base" value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={gift} onChange={e=>{setGift(e.target.checked);if(e.target.checked)setBeneficiary('')}}/>J’offre l’Oracle à une autre personne</label>
-      {gift&&<label>Adresse e-mail du bénéficiaire<input required type="email" autoComplete="off" className="block w-full rounded border p-3 text-base" value={beneficiary} onChange={e=>setBeneficiary(e.target.value)}/></label>}
+      {gift&&<label>Adresse e-mail du bénéficiaire<input required type="email" autoComplete="off" className="block w-full rounded border p-3 text-base" value={beneficiary} onChange={e=>setBeneficiary(e.target.value)}/><span className="mt-1 block text-sm text-mist">C’est avec cette adresse que Lumïa s’ouvrira. Vérifie-la bien.</span></label>}
       <label className="flex items-start gap-2"><input required type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>J’accepte les <a href="/cgv-oracle" className="underline">conditions générales de vente</a>.</span></label>
       <button disabled={busy||!accepted} className="min-h-12 rounded-lg bg-gold p-3 font-bold">{busy?'Vérification en cours…':attempt?'Reprendre ma commande PayPal':'Payer 34,69 € avec PayPal'}</button>
     </form>}

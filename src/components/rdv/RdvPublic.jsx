@@ -22,6 +22,7 @@ import AccountInvite from '../account/AccountInvite.jsx'
 import { AccountChoice, MarketingConsentField, SignedInNotice, VideoChannelField } from './RdvContactChoices.jsx'
 import { CabinetAddressIfPresent } from './CabinetAddress.jsx'
 import { validPhone } from '../../lib/rdvContact.js'
+import { suggestEmail } from '../../lib/emailSuggestion.js'
 import { bookingPrefill, fetchAccountProfile } from '../../lib/accountProfile.js'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -663,10 +664,34 @@ function TimeSlots({ practitionerSlug, date, service, selected, onSelect }) {
 
 // ── Contact form ──────────────────────────────────────────────────────────────
 
-function ContactForm({ onSubmit, loading, error, submitLabel = 'Confirmer la réservation →', isVideo = false, accountEmail = null, prefill = null, marketingStatus = null }) {
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: accountEmail || '', phone: '', message: '', videoChannel: '', wantsAccount: '', marketingOptIn: false, ...(prefill || {}) })
+// Ordre d'affichage : le premier champ à compléter est celui que la page montre.
+const FIELD_ORDER = ['firstName', 'lastName', 'email', 'videoChannel', 'phone']
+const FIELD_IDS = { firstName: 'rdv-first-name', lastName: 'rdv-last-name', email: 'rdv-email', videoChannel: 'rdv-video-channel', phone: 'rdv-phone' }
+const FIELD_NAMES = { firstName: 'votre prénom', lastName: 'votre nom', email: 'une adresse e-mail complète', videoChannel: 'WhatsApp ou FaceTime', phone: 'votre numéro de téléphone' }
+
+function showField(key) {
+  const el = document.getElementById(FIELD_IDS[key])
+  if (!el) return
+  const target = el.matches('input') ? el : el.querySelector('input') || el
+  target.focus({ preventScroll: true })
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+}
+
+function ContactForm({ onSubmit, loading, error, submitLabel = 'Confirmer la réservation →', reassurance = null, isVideo = false, accountEmail = null, prefill = null, draft = null, onDraft, onMetric, marketingStatus = null }) {
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: accountEmail || '', phone: '', message: '', videoChannel: '', wantsAccount: '', marketingOptIn: false, ...(prefill || {}), ...(draft || {}) })
   const [errors, setErrors] = useState({})
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const [messageOpen] = useState(() => Boolean(form.message))
+  const [emailLeft, setEmailLeft] = useState(false)
+  const [emailAsked, setEmailAsked] = useState('')
+  const set = (k, v) => {
+    if (!Object.values(draft || {}).length) onMetric?.('rdv_funnel_contact_started')
+    setForm(f => ({ ...f, [k]: v }))
+    setErrors(e => ({ ...e, [k]: undefined }))
+    onDraft?.(d => ({ ...d, [k]: v }))
+  }
+  const missing = FIELD_ORDER.filter(key => errors[key])
+  const suggestion = emailLeft || emailAsked ? suggestEmail(form.email) : null
   // Un statut d'abonnement n'est utilisé que pour l'e-mail vérifié du compte.
   const sameVerifiedEmail = Boolean(accountEmail && form.email.trim().toLowerCase() === accountEmail.trim().toLowerCase())
   const skipMarketingChoice = sameVerifiedEmail
@@ -686,12 +711,26 @@ function ContactForm({ onSubmit, loading, error, submitLabel = 'Confirmer la ré
   function handleSubmit(ev) {
     ev.preventDefault()
     const errs = validate()
-    if (Object.keys(errs).length) { setErrors(errs); return }
-    onSubmit({ ...form, marketingOptIn: skipMarketingChoice ? undefined : form.marketingOptIn })
+    setErrors(errs)
+    if (Object.keys(errs).length) {
+      onMetric?.('rdv_funnel_contact_missing')
+      showField(FIELD_ORDER.find((key) => errs[key]))
+      return
+    }
+    // Faute de frappe probable : montrée une fois, le second appui garde l'adresse telle quelle.
+    if (suggestEmail(form.email) && emailAsked !== form.email) {
+      setEmailAsked(form.email)
+      showField('email')
+      return
+    }
+    onSubmit({ ...form, videoChannel: isVideo ? form.videoChannel : '', marketingOptIn: skipMarketingChoice ? undefined : form.marketingOptIn })
   }
 
-  const input = "w-full font-georgia text-sm text-deep bg-white border border-gold/30 rounded-xl px-4 py-3 focus:outline-none focus:border-gold/70 transition-colors placeholder:text-mist/40"
+  const input = (key) => `w-full font-georgia text-base text-deep bg-white border rounded-xl px-4 py-3 focus:outline-none transition-colors placeholder:text-mist/40 ${errors[key] ? 'border-red-400 focus:border-red-500' : 'border-gold/30 focus:border-gold/70'}`
   const label = "block font-georgia text-xs tracking-[0.12em] uppercase text-mist mb-1.5"
+  const hint = 'font-georgia text-xs leading-relaxed text-mist mt-1.5'
+  const field = (key) => ({ id: FIELD_IDS[key], value: form[key], onChange: e => set(key, e.target.value), className: input(key), 'aria-invalid': Boolean(errors[key]), 'aria-describedby': errors[key] ? `${FIELD_IDS[key]}-erreur` : undefined })
+  const problem = (key) => errors[key] && <p id={`${FIELD_IDS[key]}-erreur`} className="font-georgia text-sm text-red-700 mt-1.5">{errors[key]}</p>
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -703,32 +742,44 @@ function ContactForm({ onSubmit, loading, error, submitLabel = 'Confirmer la ré
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label htmlFor="rdv-first-name" className={label}>Prénom <span className="text-gold">*</span></label>
-          <input id="rdv-first-name" type="text" autoComplete="given-name" value={form.firstName} onChange={e => set('firstName', e.target.value)} className={input} placeholder="Marie" />
-          {errors.firstName && <p className="font-georgia text-xs text-red-500 mt-1">{errors.firstName}</p>}
+          <input type="text" autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" placeholder="Marie" {...field('firstName')} />
+          {problem('firstName')}
         </div>
         <div>
           <label htmlFor="rdv-last-name" className={label}>Nom <span className="text-gold">*</span></label>
-          <input id="rdv-last-name" type="text" autoComplete="family-name" value={form.lastName} onChange={e => set('lastName', e.target.value)} className={input} placeholder="Dupont" />
-          {errors.lastName && <p className="font-georgia text-xs text-red-500 mt-1">{errors.lastName}</p>}
+          <input type="text" autoComplete="family-name" autoCapitalize="words" enterKeyHint="next" placeholder="Dupont" {...field('lastName')} />
+          {problem('lastName')}
         </div>
       </div>
       <div>
-        <label htmlFor="rdv-email" className={label}>Email <span className="text-gold">*</span></label>
-        <input id="rdv-email" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={e => set('email', e.target.value)} className={input} placeholder="vous@exemple.fr" />
-        <p className="font-georgia text-[11px] text-mist/70 mt-1">La confirmation et le lien du rendez-vous arrivent à cette adresse.</p>
-        {errors.email && <p className="font-georgia text-xs text-red-500 mt-1">{errors.email}</p>}
+        <label htmlFor="rdv-email" className={label}>E-mail <span className="text-gold">*</span></label>
+        <input type="email" autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" placeholder="vous@exemple.fr" onBlur={() => setEmailLeft(true)} {...field('email')} />
+        {problem('email')}
+        {suggestion ? (
+          <div role="status" className="mt-2 rounded-xl border border-gold/50 bg-gold/10 px-4 py-3 font-georgia text-sm text-deep">
+            Vouliez-vous écrire <strong className="break-all">{suggestion}</strong> ?
+            <button type="button" onClick={() => set('email', suggestion)} className="mt-2 block w-full rounded-lg bg-deep px-4 py-2.5 font-bold text-gold sm:w-auto">Oui, corriger</button>
+            <span className="mt-2 block text-xs text-mist">Sinon, gardez votre adresse et continuez.</span>
+          </div>
+        ) : !errors.email && <p className={hint}>Votre confirmation arrive à cette adresse. Pensez à regarder dans vos spams.</p>}
       </div>
+      {isVideo && <VideoChannelField id="rdv-video-channel" value={form.videoChannel} onChange={v => set('videoChannel', v)} error={errors.videoChannel} />}
       <div>
         <label htmlFor="rdv-phone" className={label}>Téléphone {isVideo ? <span className="text-gold">*</span> : <span className="text-mist">(facultatif)</span>}</label>
-        <input id="rdv-phone" type="tel" autoComplete="tel" inputMode="tel" value={form.phone} onChange={e => set('phone', e.target.value)} className={input} placeholder="06 12 34 56 78" />
-        {isVideo && <p className="font-georgia text-[11px] text-mist/70 mt-1">Sébastien vous contactera à ce numéro le jour du rendez-vous.</p>}
-        {errors.phone && <p className="font-georgia text-xs text-red-500 mt-1">{errors.phone}</p>}
+        <input type="tel" autoComplete="tel" inputMode="tel" placeholder="06 12 34 56 78" {...field('phone')} />
+        {problem('phone')}
+        {isVideo && !errors.phone && <p className={hint}>Sébastien vous appelle à ce numéro le jour du rendez-vous. Il n’y a aucun lien à ouvrir.</p>}
       </div>
-      {isVideo && <VideoChannelField value={form.videoChannel} onChange={v => set('videoChannel', v)} error={errors.videoChannel} />}
-      <div>
-        <label htmlFor="rdv-message" className={label}>Message <span className="text-mist">(facultatif)</span></label>
-        <textarea id="rdv-message" rows={3} value={form.message} onChange={e => set('message', e.target.value)} className={input} placeholder="Un mot sur votre démarche..." />
-      </div>
+      <details open={messageOpen} className="group rounded-xl border border-gold/25 bg-white">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-georgia text-sm text-deep [&::-webkit-details-marker]:hidden">
+          <span>Ajouter un message <span className="text-mist">(facultatif)</span></span>
+          <span aria-hidden="true" className="text-lg leading-none text-gold transition-transform group-open:rotate-45">+</span>
+        </summary>
+        <div className="px-4 pb-4">
+          <label htmlFor="rdv-message" className="sr-only">Votre message</label>
+          <textarea id="rdv-message" rows={3} value={form.message} onChange={e => set('message', e.target.value)} className={input('message')} placeholder="Un mot sur votre démarche..." />
+        </div>
+      </details>
       {accountEmail
         ? <SignedInNotice email={accountEmail} />
         : <AccountChoice value={form.wantsAccount} onChange={v => set('wantsAccount', v)} />}
@@ -746,6 +797,11 @@ function ContactForm({ onSubmit, loading, error, submitLabel = 'Confirmer la ré
           {' '}<a className="text-gold underline" href="/preferences-email" target="_blank" rel="noopener noreferrer">Gérer mes préférences</a>.
         </p>
       )}
+      {missing.length > 0 && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-sm leading-relaxed text-red-800">
+          Il manque {new Intl.ListFormat('fr-FR').format(missing.map(key => FIELD_NAMES[key]))}.
+        </p>
+      )}
       <button
         type="submit"
         disabled={loading}
@@ -754,7 +810,8 @@ function ContactForm({ onSubmit, loading, error, submitLabel = 'Confirmer la ré
         {loading && <div className="w-4 h-4 border border-gold/40 border-t-gold rounded-full animate-spin" />}
         {loading ? 'Confirmation en cours…' : submitLabel}
       </button>
-      <p className="font-georgia text-[10px] text-mist/60 text-center leading-relaxed">
+      {reassurance && <p className="text-center font-georgia text-sm leading-relaxed text-deep">{reassurance}</p>}
+      <p className="font-georgia text-[11px] text-mist text-center leading-relaxed">
         Vos données sont utilisées pour gérer votre rendez-vous et peuvent être traitées par les prestataires techniques nécessaires au service. Consultez notre <a href="/confidentialite" className="text-gold hover:underline">politique de confidentialité</a>.
       </p>
     </form>
@@ -961,6 +1018,8 @@ function RdvPublicPage({ onBack, onNavigate }) {
     fetchAccountProfile(accountToken).then((data) => { if (active) setAccountProfile(data?.profile || null) })
     return () => { active = false }
   }, [accountToken])
+  // Coordonnées en cours de saisie : gardées si la personne revient à l'agenda.
+  const [contactDraft, setContactDraft] = useState(null)
   const [accountIntent, setAccountIntent] = useState({ wanted: false, email: '', news: false })
   const [checkoutId, setCheckoutId] = useState(null)
   const [bookingLoading, setBookingLoading] = useState(false)
@@ -1693,6 +1752,10 @@ function RdvPublicPage({ onBack, onNavigate }) {
                   isVideo={selectedModality === 'video'}
                   accountEmail={accountUser?.email || null}
                   marketingStatus={marketingStatus}
+                  draft={contactDraft}
+                  onDraft={setContactDraft}
+                  onMetric={requiresDeposit ? trackFunnel : undefined}
+                  reassurance={requiresDeposit ? 'Rien n’est débité sur cette page.' : null}
                   onSubmit={handleConfirm}
                   loading={bookingLoading}
                   error={bookingError}
@@ -1702,10 +1765,6 @@ function RdvPublicPage({ onBack, onNavigate }) {
                       : `Continuer vers le paiement des ${service.reservationPaymentLabel} d’arrhes →`)
                     : 'Confirmer la réservation →'}
                 />
-                <p className="mt-4 rounded-xl border border-gold/20 bg-white/65 px-4 py-3 font-georgia text-sm leading-relaxed text-mist">
-                  Après votre demande, pensez à vérifier la boîte de réception et les courriers indésirables
-                  (spams) : les e-mails de MediumIA peuvent parfois y être classés.
-                </p>
               </div>
             )}
 

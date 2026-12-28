@@ -121,7 +121,7 @@ test('réservation : préremplissage proposé, canal seulement à distance', () 
   assert.deepEqual(bookingPrefill(null), {})
   const form = read('src/components/rdv/RdvPublic.jsx')
   assert.match(form, /prefill=\{accountUser \? bookingPrefill\(accountProfile, selectedModality === 'video'\) : null\}/)
-  assert.match(form, /marketingOptIn: false, \.\.\.\(prefill \|\| \{\}\) \}\)/)
+  assert.match(form, /marketingOptIn: false, \.\.\.\(prefill \|\| \{\}\), \.\.\.\(draft \|\| \{\}\) \}\)/)
   // Le préremplissage ne touche jamais au consentement ni au choix de compte.
   assert.equal(/marketingOptIn|wantsAccount/.test(read('src/lib/accountProfile.js')), false)
 })

@@ -394,7 +394,10 @@ export function ConditionsRdv({ onBack, onNavigate }) {
       </Section>
       <Section title="4. Report et annulation par Sébastien">
         <p>
-          Un report de rendez-vous est soumis à la disponibilité et à l’accord des deux parties.
+          Jusqu’à 48 heures avant le rendez-vous, le client peut choisir une autre date disponible
+          depuis le lien personnel reçu par e-mail, deux fois au maximum, sans frais ; les sommes
+          déjà versées sont conservées pour la nouvelle date. Dans les autres cas, un report est
+          soumis à la disponibilité et à l’accord des deux parties.
           En cas d’annulation par le professionnel, les restitutions et éventuelles indemnités
           prévues par la loi s’appliquent. Pour des arrhes au sens de l’article 1590 du Code civil,
           le désistement du professionnel peut notamment entraîner la restitution du double

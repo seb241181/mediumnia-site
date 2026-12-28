@@ -121,7 +121,8 @@ function TodoRow({ item, onGo, reply }) {
         {item.group_id && <ReadyReply request={item} reply={false} archive={false} {...reply} />}
         {item.kind === 'offer_unanswered' && !item.group_id && <button type="button" className={btnMain} onClick={() => onGo('proposer')}>Voir</button>}
         {item.kind === 'waitlist' && <button type="button" className={btnMain} onClick={() => onGo('demandes', { category: 'waitlist' })}>Voir la liste</button>}
-        {(item.kind === 'payment_review' || item.kind === 'bank_review') && <button type="button" className={btnMain} onClick={() => onGo('demandes', { category: 'unfinished' })}>Vérifier</button>}
+        {item.kind === 'payment_review' && <button type="button" className={btnMain} onClick={() => onGo('demandes', { category: 'unfinished' })}>Vérifier</button>}
+        {item.kind === 'bank_review' && <button type="button" className={btnMain} onClick={() => onGo('virements')}>Voir le virement</button>}
         {item.kind === 'email_question' && <button type="button" className={btnMain} onClick={() => onGo('email')}>Ouvrir</button>}
         {item.kind === 'unfinished_payment' && item.phone && <FollowupSms key={item.id || item.title} phone={item.phone} kind={item.kind} />}
         {item.kind === 'review' && <a href="/avis/moderation" className={btnMain}>Valider</a>}

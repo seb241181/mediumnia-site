@@ -69,7 +69,7 @@ export default function IncompleteReservationsPanel({practitionerId,session}) {
               <p className="font-georgia text-base font-semibold text-deep">{row.name || 'Client non identifié'}</p>
               <p className="font-georgia text-sm text-amber-900">{labels[row.reason]}</p>
               <p className={help}>Créneau demandé : {dateLabel(row.starts_at)} · montant prévu : {money(row.amount_cents)} (non comptabilisé ici)</p>
-              <p className={help}>Expiration prévue : {dateLabel(row.expires_at)}{row.attempts > 1 ? ' · '+row.attempts+' tentatives regroupées' : ''}</p>
+              <p className={help}>{row.reason === 'bank_review' ? 'Créneau réservé jusqu’à votre décision' : 'Expiration prévue : '+dateLabel(row.expires_at)}{row.attempts > 1 ? ' · '+row.attempts+' tentatives regroupées' : ''}</p>
               {row.reference && <p className={`break-all ${help}`}>Référence virement : {row.reference}</p>}
               {row.recovered && <p className="font-georgia text-sm font-semibold text-deep">Autre réservation confirmée retrouvée : rapprocher séparément ce règlement.</p>}
               {row.email && <p className={`break-all ${help}`}>{row.email}</p>}
@@ -82,7 +82,8 @@ export default function IncompleteReservationsPanel({practitionerId,session}) {
                 <FollowupSms key={row.id} phone={row.phone} kind={row.reason} />
               </div>
             )}
-            <label className={label}>Suivi manuel
+            {row.reason === 'bank_review' && <p className={help}>Pour confirmer le rendez-vous : Règlements, puis « Virements bancaires », puis « Virement reçu : confirmer ».</p>}
+            <label className={label}>Suivi manuel (enregistré dès que vous choisissez)
               <select className={`${field} sm:max-w-xs`} value={row.state} disabled={saving || row.mail_state === 'claimed'} onChange={e=>change(row,e.target.value)}>
                 {Object.entries(states).map(([k,v])=><option key={k} value={k}>{k==='todo' && !row.contact_allowed ? 'À vérifier avant tout contact' : v}</option>)}
               </select>

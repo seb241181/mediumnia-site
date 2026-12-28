@@ -93,6 +93,8 @@ once(
                     }
                     // La bonne demande (ou la bonne rubrique) s'ouvre et s'affiche.
                     if (target === 'demandes' && detail) { window.dispatchEvent(new CustomEvent('mediumia:open-request', { detail })); return }
+                    // Un virement se confirme dans Règlements : la rubrique s'ouvre toute seule.
+                    if (target === 'virements') { const el = document.getElementById('secretariat-virements'); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return } }
                     if (target === 'proposer') window.dispatchEvent(new CustomEvent('mediumia:slot-offer'))
                     const anchor = { demandes: 'secretariat-demandes', encaisser: 'mediumia-accounting' }[target]
                     const element = anchor && document.getElementById(anchor)

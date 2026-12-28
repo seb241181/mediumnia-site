@@ -130,3 +130,15 @@ test('branchement : action serveur, onglet « Aujourd’hui » par défaut, stat
   assert.match(page, /action: 'secretariat-today'/)
   assert.doesNotMatch(page, /Date\.now\(\)/)
 })
+
+test('« Régularisé » retire le paiement de la liste, jamais un virement à confirmer', async () => {
+  const row = (id, reason, state) => ({ id, reason, state, name: id, reference: 'MDIA-1', created_at: at('2026-12-09T10:00:00Z'), starts_at: at('2026-12-12T09:00:00Z') })
+  const out = build({ incomplete: { rows: [row('p1', 'payment_review', 'resolved'), row('p2', 'payment_review', 'waiting'), row('b1', 'bank_review', 'resolved')] } })
+  assert.deepEqual(out.todo.filter((t) => /_review$/.test(t.kind)).map((t) => t.id), ['p2', 'b1'])
+  assert.match(out.todo.find((t) => t.id === 'b1').detail, /pas confirmé/)
+  const { readFileSync } = await import('node:fs')
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  assert.match(read('src/components/rdv/SecretariatToday.jsx'), /onGo\('virements'\)/)
+  assert.match(read('scripts/apply-secretariat-today.mjs'), /secretariat-virements/)
+  assert.match(read('src/components/rdv/BankTransferAdminPanel.jsx'), /id="secretariat-virements"/)
+})

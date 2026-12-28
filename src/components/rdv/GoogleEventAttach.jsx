@@ -8,6 +8,7 @@ const MESSAGES = {
   google_event_all_day: 'Un événement « journée entière » ne peut pas être rattaché.',
   google_event_not_found: 'Événement Google introuvable (supprimé ?).',
   google_event_already_linked: 'Cet événement est déjà rattaché à un autre rendez-vous.',
+  google_event_has_payment: 'Un règlement est déjà enregistré pour cet événement : il doit rester séparé.',
   booking_already_linked: 'Ce rendez-vous a déjà un événement Google.',
   booking_changed: 'Le rendez-vous a changé entre-temps : rechargez l’agenda.',
   google_sync_pending: 'Une synchronisation Google est en cours sur ce rendez-vous.',

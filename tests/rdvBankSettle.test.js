@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { settlePastBankRequest } from '../lib/rdvBankSettle.js'
+import { bankSettleInfo, settlePastBankRequest } from '../lib/rdvBankSettle.js'
 import { receivedDateToIso } from '../lib/rdvBankBooking.js'
 
 const REQ = '11111111-1111-4111-8111-111111111111', NOW = new Date('2026-12-28T16:00:00Z')
@@ -55,6 +55,20 @@ test('règlement déjà noté pour cette personne : prévenu avant, jamais compt
   const r = await db.go()
   assert.equal(r.status, 409); assert.equal(r.body.forceable, true); assert.equal(r.body.entries.length, 1); assert.equal(db.entries.length, 1)
   assert.equal((await db.go({ force: true })).status, 200); assert.equal(db.entries.length, 3)
+})
+
+test('formulaire : les règlements déjà comptés sont repris, ceux d’un autre rendez-vous seulement montrés', async () => {
+  const db = make()
+  db.entries.push({ id: 'pp', external_payment_ref: 'paypal:1', customer_email: 'M@exemple.test', occurred_at: '2026-12-04T10:00:00Z', gross_cents: 2000, payment_method: 'paypal', booking_id: null, appointment_starts_at: '2026-12-15T10:00:00+00:00' },
+    { id: 'autre', external_payment_ref: 'paypal:2', customer_email: 'm@exemple.test', occurred_at: '2026-12-10T10:00:00Z', gross_cents: 7000, payment_method: 'paypal', booking_id: 'b', appointment_starts_at: '2027-01-08T10:00:00+00:00' },
+    { id: 'vieux', external_payment_ref: 'paypal:3', customer_email: 'm@exemple.test', occurred_at: '2026-10-10T10:00:00Z', gross_cents: 7000, payment_method: 'paypal' })
+  const info = await bankSettleInfo({ supabase: db.supabase, userId: 'u', input: { request_id: REQ } })
+  assert.deepEqual(info.body.entries.map(e => [e.id, e.other_appointment]), [['pp', null], ['autre', '2027-01-08T10:00:00+00:00']])
+  assert.equal((await bankSettleInfo({ supabase: db.supabase, userId: 'autre', input: { request_id: REQ } })).status, 403)
+  const lines = [{ method: 'check', amount_cents: 6000, date: '2026-12-20' }]
+  // Un règlement arrivé après l'ouverture du formulaire bloque encore.
+  assert.equal((await db.go({ lines, seen: ['pp'] })).status, 409); assert.equal(db.entries.length, 3)
+  assert.equal((await db.go({ lines, seen: ['pp', 'autre'] })).status, 200); assert.equal(db.entries.length, 4)
 })
 
 test('refus avant toute écriture', async () => {

@@ -6,7 +6,9 @@ import NextSlots from './NextSlots.jsx'
 import NearbyDays from './NearbyDays.jsx'
 import SlotAlertForm from './SlotAlertForm.jsx'
 import SlotChoices from './SlotChoices.jsx'
-import { hourLabel, isSlotFree, parseResume, parseSession, slotLabel } from '../../lib/rdvNextSlots.js'
+import BankPendingDetails from './BankPendingDetails.jsx'
+import KeepBooking from './KeepBooking.jsx'
+import { hourLabel, isSlotFree, parseKeep, parseResume, parseSession, slotLabel } from '../../lib/rdvNextSlots.js'
 import { parsePlace } from '../../lib/homePlaces.js'
 import { clearCheckoutId, rdvCheckoutKey, readCheckoutId, writeCheckoutId } from './rdvCheckoutStorage.js'
 import { GoogleReviewCard, Stars, useGoogleReviews } from '../ReviewsPage'
@@ -918,7 +920,14 @@ function Summary({ practitioner, service, date, time }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function RdvPublic({ onBack, onNavigate }) {
+// Lien « Enregistrer mon rendez-vous » d'un e-mail : une page à part, sans rien ressaisir.
+export default function RdvPublic(props) {
+  const [kept, setKept] = useState(() => parseKeep(window.location.hash))
+  if (!kept) return <RdvPublicPage {...props} />
+  return <KeepBooking reference={kept} onBack={props.onBack} onChooseOther={() => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setKept(null); window.scrollTo(0, 0) }} />
+}
+
+function RdvPublicPage({ onBack, onNavigate }) {
   const slug = window.location.pathname.replace(/^\/rdv\//, '').replace(/\/$/, '')
 
   const [configData, setConfigData]     = useState(null)
@@ -1332,37 +1341,10 @@ export default function RdvPublic({ onBack, onNavigate }) {
   }
 
   if (step === 'bank-pending' && bookingResult?.pending) {
-    const noAutoExpiry = bookingResult.noAutoExpiry === true
-    const deadline = noAutoExpiry ? null : new Intl.DateTimeFormat('fr-FR', {
-      dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Paris',
-    }).format(new Date(bookingResult.expiresAt))
     return (
       <main className="cosmic-page cosmic-page--rdv min-h-screen bg-cream px-5 py-16 text-deep">
         <div className="mx-auto max-w-xl rounded-3xl border border-gold/30 bg-white/80 p-6 sm:p-10">
-          <p className="font-georgia text-xs uppercase tracking-[.16em] text-gold">Virement bancaire</p>
-          <h1 className="mt-3 font-georgia text-2xl font-semibold">{noAutoExpiry ? 'Votre rendez-vous est réservé' : 'Créneau bloqué provisoirement'}</h1>
-          <p className="mt-4 font-georgia text-sm leading-relaxed text-mist">
-            {noAutoExpiry ? <>Votre créneau est conservé. <strong>Votre virement reste à vérifier.</strong> Sébastien vérifiera sa réception sur son compte bancaire.</> : <>Votre rendez-vous n’est <strong>pas encore confirmé</strong>. Sébastien confirmera la réservation après avoir vérifié la réception du virement sur son compte.</>}
-          </p>
-          <div className="mt-5 space-y-2 rounded-xl border border-gold/20 bg-cream/70 p-5 text-sm">
-            <p><strong>Prestation :</strong> {service?.displayTitle || titreSansTiret(service?.title)}</p>
-            <p><strong>Date :</strong> {fmt(date)} à {time}</p>
-            <p><strong>Montant à virer :</strong> {(bookingResult.amountCents/100).toFixed(2).replace('.',',')} €</p>
-            <p><strong>Titulaire :</strong> {bookingResult.holder}</p>
-            <p className="break-all"><strong>IBAN :</strong> {bookingResult.iban}</p>
-            {bookingResult.bic && <p><strong>BIC :</strong> {bookingResult.bic}</p>}
-            <p className="break-all"><strong>Motif obligatoire :</strong> {bookingResult.reference}</p>
-          </div>
-          {bookingResult.instant && <p className="mt-5 rounded-xl bg-gold/10 px-4 py-3 font-georgia text-sm font-semibold leading-relaxed">
-            Votre séance est proche : choisissez « virement instantané » dans votre banque et faites-le aujourd’hui.
-          </p>}
-          <p className="mt-5 font-georgia text-sm leading-relaxed">
-            {noAutoExpiry ? <><strong>Aucune annulation automatique.</strong> Merci d’effectuer votre virement avant la séance. En cas de difficulté, contactez le secrétariat.</> : <><strong>Date limite de réception et validation : {deadline}.</strong> Passé ce délai, le créneau est automatiquement remis à disposition.</>}
-          </p>
-          <p className="mt-4 font-georgia text-sm leading-relaxed text-mist">
-            {['sent','already_sent'].includes(bookingResult.emailStatus) ? 'Le détail du virement a également été envoyé par e-mail. Vérifiez votre boîte de réception et les courriers indésirables (spams).' : 'Conservez les coordonnées et la référence ci-dessus : l’envoi de l’e-mail n’est pas encore confirmé.'} Si vous avez déjà effectué ce virement,
-            ne le faites pas une seconde fois.
-          </p>
+          <BankPendingDetails result={bookingResult} title={service?.displayTitle || titreSansTiret(service?.title)} when={<>{fmt(date)} à {time}</>} />
           <button type="button" className="mt-7 rounded-lg border border-gold/35 px-5 py-3 text-sm"
             onClick={onBack}>Retour à MediumIA</button>
         </div>

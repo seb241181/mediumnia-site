@@ -76,7 +76,7 @@ test('à faire : relance après trois jours, déjà réservé repéré, liste d�
     { ...base, id: 'liste', followup_state: 'waitlist', followup_at: '2026-12-15T10:00:00Z' },
     { ...base, id: 'reserve', customer_phone: '06 00 00 00 01' },
   ], recentBookings: [{ created_at: '2026-12-16T10:00:00Z', customer_phone: '+33600000001' }] })
-  assert.deepEqual(out.todo.map((t) => [t.id, t.kind]), [['neuf', 'request'], ['relance', 'request_followup'], ['reserve', 'request_booked']])
+  assert.deepEqual(out.todo.map((t) => [t.id, t.kind]), [['neuf', 'request'], ['relance', 'request_followup']], 'déjà réservée : plus rien à faire')
   assert.match(out.todo[1].title, /depuis 7 jours/)
   assert.equal(out.practitioner_slug, 'p')
 })

@@ -26,5 +26,7 @@ export function initialSecretariatWindow() {
 export function requestsToHandle(requests, serverPending) {
   const pending = (requests || []).filter(r => r.status === 'pending')
   const arrived = Math.max(0, (Number(serverPending) || 0) - pending.length)
-  return pending.filter(r => !r.followup_state).length + (pending.length < 100 ? arrived : 0)
+  return pending.filter(r => (r.secretariat_category
+    ? !['awaiting_reply', 'awaiting_booking', 'waitlist', 'replied', 'booked', 'archive'].includes(r.secretariat_category)
+    : !r.followup_state)).length + (pending.length < 100 ? arrived : 0)
 }

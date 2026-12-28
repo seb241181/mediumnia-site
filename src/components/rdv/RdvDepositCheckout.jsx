@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import GiftCardRedeem from './GiftCardRedeem.jsx'
 import PayPalGuestNotice from '../PayPalGuestNotice.jsx'
 import BankTransferOption from './BankTransferOption.jsx'
+import KeepWithoutPaying from './KeepWithoutPaying.jsx'
+import useBankRequest from './useBankRequest.js'
 import RdvBookingHelp from './RdvBookingHelp.jsx'
 import { CabinetAddressIfPresent } from './CabinetAddress.jsx'
 import { assertCurrentCheckout, createCheckoutOrderGate } from '../../lib/rdvCheckoutRetry.js'
@@ -81,6 +83,9 @@ export default function RdvDepositCheckout({
   }
   const [notice, setNotice] = useState('')
   const [holdUntil, setHoldUntil] = useState(null)
+  // Le paiement n'aboutit pas : « tried » (fenêtre ouverte), « failed » (fermeture, panne avant l'essai)
+  // ou « refused » (essai raté) : en visio, le rendez-vous s'enregistre alors tout seul et le RIB part par e-mail.
+  const [keepOffer, setKeepOffer] = useState(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [earlyPerformance, setEarlyPerformance] = useState(false)
   const [paymentChoice, setPaymentChoice] = useState('arrhes')
@@ -130,6 +135,10 @@ export default function RdvDepositCheckout({
   const paymentCents = (paymentChoice === 'full_payment' && fullOnlineAllowed) || fullPaymentRequired ? priceCents : depositCents
   const balanceCents = Math.max(0, priceCents - paymentCents)
   const consentsReady = termsAccepted && earlyPerformance
+  const bank = useBankRequest({
+    practitionerSlug, service, dateStr, time, customer, getCheckoutId: () => checkoutIdRef.current,
+    paymentChoice, consentsReady, offerToken, onBankPending, onUnavailable,
+  })
 
   useEffect(() => {
     const next = fullPaymentRequired ? 'full_payment' : !fullOnlineAllowed ? 'arrhes' : paymentChoice
@@ -171,7 +180,9 @@ export default function RdvDepositCheckout({
         if (active) setConfig(data)
       })
       .catch(error => {
-        if (active) setNotice(paymentMessage(error.message))
+        if (!active) return
+        setNotice(paymentMessage(error.message))
+        setKeepOffer('failed')
       })
     return () => { active = false }
   }, [])
@@ -231,6 +242,8 @@ export default function RdvDepositCheckout({
         throw new Error('already_converted')
       }
       if (result.expiresAt) setHoldUntil(result.expiresAt)
+      // Certaines fenêtres PayPal se ferment sans prévenir la page.
+      if (result.id) setKeepOffer(current => current || 'tried')
       if (result.id) emitOnce(paymentChoice === 'full_payment' ? 'rdv_funnel_full_order' : 'rdv_funnel_arrhes_order')
       if (!result.id) throw new Error('paypal_create_order_failed')
       return result.id
@@ -262,6 +275,8 @@ export default function RdvDepositCheckout({
       setNotice(paymentMessage('paypal_capture_uncertain'))
       if (await pollStatus(id) || disposed || id !== checkoutIdRef.current) return
       setNotice(paymentMessage(code || 'paypal_capture_uncertain'))
+      // Le serveur refuse si un encaissement est en cours ou fait.
+      setKeepOffer('refused')
       void pollStatus(id, 24, 30_000)
     }
 
@@ -300,6 +315,7 @@ export default function RdvDepositCheckout({
               lockPayment(false)
               reportClientEvent('paypal_restart')
               setNotice(paymentMessage(result.error))
+              setKeepOffer('failed')
               return actions.restart()
             }
             const refused = ['paypal_order_voided','paypal_capture_declined','paypal_transaction_refused','paypal_instrument_declined'].includes(result.error)
@@ -310,12 +326,14 @@ export default function RdvDepositCheckout({
             lockPayment(false)
             renewCheckoutId()
             setNotice(paymentMessage(result.error || 'paypal_capture_uncertain'))
+            setKeepOffer('refused')
           },
           onCancel: () => {
             if (disposed || paymentLocked.current || choiceRef.current !== paymentChoice) return
             emitOnce('rdv_funnel_paypal_cancel')
             reportClientEvent('paypal_cancelled')
             setNotice('Fenêtre PayPal fermée. Votre rendez-vous n’est pas confirmé. En cas de doute, contactez le secrétariat avant tout nouveau règlement.')
+            setKeepOffer('failed')
           },
           onError: error => {
             if (disposed || paymentLocked.current || choiceRef.current !== paymentChoice || ['already_converted', 'checkout_context_changed'].includes(error?.message)) return
@@ -335,6 +353,7 @@ export default function RdvDepositCheckout({
             } else {
               setNotice(paymentMessage(error?.message || 'paypal_capture_uncertain'))
             }
+            if (!['slot_unavailable', 'slot_held', 'daily_limit_reached'].includes(error?.message)) setKeepOffer('refused')
           },
         }
         // PayPal fournit les vrais boutons sécurisés : on les installe séparément
@@ -376,6 +395,7 @@ export default function RdvDepositCheckout({
           emitOnce('rdv_funnel_paypal_error')
           reportClientEvent('paypal_render_failed')
           setNotice(paymentMessage(error?.message))
+          setKeepOffer('failed')
         }
       }
     }
@@ -394,7 +414,7 @@ export default function RdvDepositCheckout({
       document.head.appendChild(script)
     }
     const onLoad = () => { void mountButtons() }
-    const onError = () => { if (!disposed) { emitOnce('rdv_funnel_paypal_error'); reportClientEvent('paypal_sdk_load_failed'); setNotice('Le paiement sécurisé est indisponible pour le moment.') } }
+    const onError = () => { if (!disposed) { emitOnce('rdv_funnel_paypal_error'); reportClientEvent('paypal_sdk_load_failed'); setNotice('Le paiement sécurisé est indisponible pour le moment.'); setKeepOffer('failed') } }
     script.addEventListener('load', onLoad, { once: true })
     script.addEventListener('error', onError, { once: true })
 
@@ -524,6 +544,7 @@ export default function RdvDepositCheckout({
         )}
         {holdUntil && <p className="font-georgia text-xs text-mist mb-3">Créneau protégé jusqu’à {new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(holdUntil))}.</p>}
         {notice && <p role="alert" className="font-georgia text-sm text-red-800 bg-red-50 rounded-xl px-3 py-2 mb-3">{notice}</p>}
+        {consentsReady && (['failed', 'refused'].includes(keepOffer) || (keepOffer && !checking)) && <KeepWithoutPaying bank={bank} focus={keepOffer !== 'tried'} auto={keepOffer === 'refused' && selectedModality !== 'in-person'} amount={money(paymentCents)} price={money(priceCents)} inPerson={selectedModality === 'in-person'} />}
         <details className="group mb-4 rounded-xl border border-gold/20 bg-white/60">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-georgia text-sm font-semibold text-deep">
             <span>Une difficulté pour réserver ?</span>
@@ -535,27 +556,15 @@ export default function RdvDepositCheckout({
         </details>
         {!consentsReady && (
           <p className="font-georgia text-sm text-mist text-center py-3">
-            Cochez les deux cases ci-dessus pour activer le paiement sécurisé et le virement bancaire.
+            Cochez les deux cases ci-dessus pour activer le paiement sécurisé{selectedModality === 'in-person' ? '' : ' et le virement bancaire'}.
           </p>
         )}
         {checking && <p role="status">Règlement en vérification. Ne payez pas à nouveau. Sans confirmation, ne vous déplacez pas.</p>}
-        <div hidden={checking} className="space-y-3">
+        <div hidden={checking || bank.busy} className="space-y-3">
           <div ref={containerRef}>{consentsReady && !config && !notice && <p className="font-georgia text-sm text-mist">Chargement du paiement sécurisé…</p>}</div>
           <div ref={payLaterContainerRef} />
-          <BankTransferOption
-            practitionerSlug={practitionerSlug}
-            service={service}
-            dateStr={dateStr}
-            time={time}
-            customer={customer}
-            selectedModality={selectedModality}
-            checkoutId={checkoutId}
-            paymentChoice={paymentChoice}
-            consentsReady={consentsReady}
-            offerToken={offerToken}
-            onBankPending={onBankPending}
-            onUnavailable={onUnavailable}
-          />
+          {/* En présence, pas de RIB : la séance se règle en ligne ou le jour même. */}
+          {selectedModality !== 'in-person' && <BankTransferOption bank={bank} consentsReady={consentsReady} />}
           <div ref={cardContainerRef} />
         </div>
       </div>

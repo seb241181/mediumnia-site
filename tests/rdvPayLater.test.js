@@ -91,7 +91,8 @@ test('moyens de paiement : PayPal, paiement en plusieurs fois, virement, carte b
   assert.match(checkout, /createCheckoutOrderGate/)
   assert.match(bank, /aria-expanded=\{expanded\}/)
   assert.match(bank, /Bloquer mon créneau et recevoir le RIB/)
-  assert.match(bank, /!config\.enabled \|\| offerToken \|\| !enoughTime/)
+  assert.match(bank, /!enabled \|\| !enoughTime/)
+  assert.match(read('src/components/rdv/useBankRequest.js'), /enabled: config\.enabled && !offerToken/)
 })
 
 test('actualités : statut vérifié du compte, pas de demande répétée ou de réabonnement automatique', () => {

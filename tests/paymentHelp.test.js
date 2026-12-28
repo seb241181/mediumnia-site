@@ -62,10 +62,16 @@ test('envoi incertain : jamais relancé ; refus franc de la messagerie : repris 
 })
 
 test('rendez-vous : le créneau n’est jamais annoncé comme réservé', () => {
-  const mail = buildPaymentHelpEmail(row({ source: 'rdv', label: 'Guidance — Visio', starts_at: '2027-01-10T10:00:00Z' }), bank)
-  assert.match(mail.text, /créneau n’est pas réservé/)
-  assert.match(mail.text, /Avant de faire le virement, répondez/)
-  assert.match(mail.text, /10 janvier 2027/)
+  const at = (h) => new Date(Date.now() + h * 3_600_000).toISOString()
+  const near = buildPaymentHelpEmail(row({ source: 'rdv', label: 'Guidance — Visio', starts_at: at(10) }), bank)
+  assert.match(near.text, /créneau n’est pas réservé/)
+  assert.match(near.text, /Avant de faire le virement, répondez/)
+  assert.doesNotMatch(near.text, /#garder/, 'trop proche pour un virement')
+  const mail = buildPaymentHelpEmail(row({ source: 'rdv', label: 'Guidance — Visio', starts_at: at(200) }), bank)
+  assert.match(mail.text, /n’est pas encore enregistré[\s\S]*Enregistrez-le d’abord/)
+  assert.match(mail.html, /#garder=a1"[^>]*>Enregistrer mon rendez-vous</)
+  assert.ok(mail.text.indexOf('#garder=a1') < mail.text.indexOf('FR76'), 'enregistrer d’abord, virement ensuite')
+  assert.doesNotMatch(buildPaymentHelpEmail(row(), bank).text, /#garder/, 'seulement pour un rendez-vous')
 })
 
 test('aucun tiret long et saisie échappée', () => {
@@ -109,7 +115,7 @@ test('migration : éteinte par défaut, fermée au public', () => {
   assert.doesNotMatch(sql, /update public\.(rdv_|bookings|gift_cards|mediumia_|lumia_)/)
 })
 
-const unfinished = (over = {}) => row({ source: 'rdv', reason: 'unfinished', label: 'Guidance de chemin de vie — Visio', service_slug: 'guidance-de-chemin-de-vie-visio', starts_at: '2027-01-19T08:30:00Z', ...over })
+const unfinished = (over = {}) => row({ source: 'rdv', reason: 'unfinished', label: 'Guidance de chemin de vie — Visio', service_slug: 'guidance-de-chemin-de-vie-visio', starts_at: '2099-01-19T08:30:00Z', ...over })
 
 test('réservation laissée au paiement : un rappel sans RIB, avec un lien vers le même horaire', async () => {
   const db = fakeDb([unfinished()]); const mails = []
@@ -117,7 +123,8 @@ test('réservation laissée au paiement : un rappel sans RIB, avec un lien vers 
   assert.deepEqual(counts, { sent: 1 })
   assert.equal(mails.length, 2)
   for (const mail of mails) assert.doesNotMatch(mail.text + mail.html, /IBAN|FR76|MIA-/)
-  assert.match(mails[0].text, /#reprise=guidance-de-chemin-de-vie-visio,2027-01-19,09:30/)
+  assert.match(mails[0].text, /#reprise=guidance-de-chemin-de-vie-visio,2099-01-19,09:30/)
+  assert.match(mails[0].html, /#garder=a1"[^>]*>Enregistrer mon rendez-vous</)
   assert.match(mails[0].text, /l’horaire n’est pas gardé/)
   assert.doesNotMatch(mails[0].text, /claire@example/)
   assert.match(mails[1].subject, /Rappel envoyé/)

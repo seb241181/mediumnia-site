@@ -65,10 +65,10 @@ test('à faire : le plus urgent d’abord ; la liste d’attente n’est pas une
     ] },
     emailPending: 1, emailOldestDueAt: at('2026-12-12T17:00:00Z'), reviewsPending: 2, deliveryIssues: 1,
   })
-  assert.deepEqual(out.todo.map((t) => t.kind), ['payment_review', 'request', 'email_question', 'email_delivery', 'unfinished_payment', 'review'])
+  assert.deepEqual(out.todo.map((t) => t.kind), ['payment_review', 'unfinished_payment', 'request', 'email_question', 'email_delivery', 'review'])
   assert.ok(!out.todo.some((t) => t.title.includes('Liste')), 'liste d’attente exclue')
   assert.ok(!out.todo.some((t) => t.title.includes('Ancien')), 'paiement non terminé de plus de 7 jours exclu')
-  assert.match(out.todo.find((t) => t.kind === 'unfinished_payment').detail, /aucun encaissement confirmé dans MediumIA/)
+  assert.match(out.todo.find((t) => t.kind === 'unfinished_payment').detail, /approche et rien n’est réservé/)
   assert.equal(out.summary.todo_count, 6)
 })
 

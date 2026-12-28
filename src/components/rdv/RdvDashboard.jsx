@@ -1,5 +1,6 @@
 import './gestion.css'
 import { alertBox, btn, btnMain, card, field, foldTitle, heading, help, label as fieldLabel, tag } from './gestionUi.js'
+import IgnoredContacts from './IgnoredContacts.jsx'
 import { requestsToHandle } from '../../lib/secretariatWindows.js'
 import IncompleteReservationsPanel from './IncompleteReservationsPanel.jsx'
 import { useState, useEffect, useCallback, useRef } from 'react'
@@ -815,6 +816,7 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
   const [savingWaitlist, setSavingWaitlist] = useState(false)
   const [freeSlot, setFreeSlot] = useState('')
   const [openCategories, setOpenCategories] = useState({})
+  const [ignoredVersion, setIgnoredVersion] = useState(0)
 
   async function saveContact(req) {
     setSavingContact(true)
@@ -869,6 +871,43 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
       else { const d = await res.json(); setError(d.error || 'Erreur') }
     } catch { setError('Erreur réseau') }
     finally { setUpdating(null) }
+  }
+
+  // Équipe, amis, famille : leurs messages n'arrivent plus dans les demandes (réversible).
+  async function setAside(req) {
+    const who = requestDisplayName(req)
+    if (!window.confirm(`Mettre ${who} de côté ?\n\nSes prochains messages n’arriveront plus dans les demandes. Rien n’est supprimé : vous pourrez revenir en arrière en bas de cette page.`)) return
+    setUpdating(req.id)
+    setError(null)
+    try {
+      const res = await fetch('/api/rdv-admin?action=ignored-contacts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeader(session) },
+        body: JSON.stringify({ request_id: req.id, practitioner_id: practitionerId }),
+      })
+      if (!res.ok) throw new Error('unavailable')
+      setIgnoredVersion(v => v + 1)
+      onChanged()
+    } catch { setError('Cette personne n’a pas été mise de côté. Réessayez dans un instant.') }
+    finally { setUpdating(null) }
+  }
+
+  // Personnes qui ont réservé depuis leur demande : rangées ensemble dans les archives.
+  async function archiveAll(list) {
+    setUpdating('all')
+    setError(null)
+    let failed = 0
+    for (const req of list) {
+      try {
+        const res = await fetch('/api/rdv-admin?action=requests', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeader(session) },
+          body: JSON.stringify({ id: req.id, practitioner_id: practitionerId, status: 'handled' }),
+        })
+        if (!res.ok) failed++
+      } catch { failed++ }
+    }
+    if (failed) setError(`${failed} demande${failed > 1 ? 's n’ont pas été rangées' : ' n’a pas été rangée'}. Réessayez.`)
+    setUpdating(null)
+    onChanged()
   }
 
   // Étiquette de suivi : ne crée aucun rendez-vous et n'envoie aucun message.
@@ -953,14 +992,17 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
 
   // Ce qui demande une action d'abord, puis ce qui attend le client.
   const categories = [
+    { key: 'believes_booked', label: 'Pensent avoir un rendez-vous', urgent: true, hint: 'Aucune réservation à leur nom sur le site. Regardez l’agenda avant de répondre.' },
     { key: 'urgent', label: 'Urgences', urgent: true },
     { key: 'new', label: 'Nouvelles demandes à contacter', toDo: true },
     { key: 'reschedule', label: 'Demandes de report', toDo: true },
+    { key: 'has_booking', label: 'Messages de personnes déjà réservées', toDo: true, hint: 'Elles ont un rendez-vous à venir : une question, un retard, une précision.' },
     { key: 'verify', label: 'À vérifier', hint: 'Historique incomplet ou identité incertaine : lisez la fiche avant de contacter.' },
     { key: 'replied', label: 'Réponse déjà envoyée', hint: 'Une réponse est visible dans les messages. Vérifiez à part que le rendez-vous a bien changé.' },
     { key: 'awaiting_reply', label: 'En attente de réponse du client' },
     { key: 'awaiting_booking', label: 'En attente de prise de rendez-vous' },
     { key: 'waitlist', label: 'Liste d’attente' },
+    { key: 'booked', label: 'Ont réservé depuis', hint: 'Leur rendez-vous est pris : plus rien à faire.', archiveAll: true },
     { key: 'archive', label: 'Archives' },
   ]
   const byCategory = Object.fromEntries(categories.map(({ key }) => [key, (requests || []).filter(r => (r.secretariat_category || 'verify') === key)]))
@@ -1043,7 +1085,11 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
                   {appointment.label} : {new Date(appointment.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
                 </p>
               )}
-              {req.customer_message && !isExpanded && <p className="mt-1 line-clamp-2 font-georgia text-sm italic leading-relaxed text-deep">« {req.customer_message} »</p>}
+              {req.upcoming_booking_at && <p className="mt-1 font-georgia text-sm font-semibold text-deep">A rendez-vous {new Date(req.upcoming_booking_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>}
+              {open && req.handled_before_at && <p className={help}>Déjà une demande traitée, reçue le {new Date(req.handled_before_at).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' })}.</p>}
+              {req.wrote_back && req.last_received_text
+                ? <p className="mt-1 line-clamp-3 font-georgia text-sm leading-relaxed text-deep"><strong>Nouveau message{req.last_received_at ? ` du ${new Date(req.last_received_at).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' })}` : ''} :</strong> <em>« {req.last_received_text} »</em></p>
+                : req.customer_message && !isExpanded && <p className="mt-1 line-clamp-2 font-georgia text-sm italic leading-relaxed text-deep">« {req.customer_message} »</p>}
               {((req.request_kind && req.request_kind !== 'new' && LUMIA_REQUEST_KIND_LABELS[req.request_kind]) || req.status !== 'pending') && (
                 <p className="mt-2 flex flex-wrap gap-1.5">
                   {req.request_kind && req.request_kind !== 'new' && LUMIA_REQUEST_KIND_LABELS[req.request_kind] && <span className={tag}>{LUMIA_REQUEST_KIND_LABELS[req.request_kind]}, à vérifier</span>}
@@ -1093,6 +1139,12 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
                   title="Déplacer dans les archives, sans annuler de rendez-vous ni envoyer de message">
                   Déjà traité
                 </button>
+                {req.intake_agent && req.intake_agent !== 'waitlist' && (req.customer_phone || req.customer_email) && (
+                  <button type="button" disabled={updating === req.id} onClick={() => setAside(req)} className={btn}
+                    title="Équipe, amis, famille : leurs messages n’arriveront plus dans les demandes">
+                    Mettre de côté
+                  </button>
+                )}
               </div>
             )}
 
@@ -1296,6 +1348,7 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
             <h3 className={`min-w-0 ${heading} ${category.urgent ? '!text-red-800' : ''}`}>{category.label} <span className="font-normal text-mist">({byCategory[category.key].length})</span></h3>
           </summary>
           {category.hint && <p className={`mt-1 ${help}`}>{category.hint}</p>}
+          {category.archiveAll && <button type="button" className={`mt-2 ${btn}`} disabled={updating === 'all'} onClick={() => archiveAll(byCategory[category.key])}>{updating === 'all' ? 'Rangement…' : 'Tout ranger dans les archives'}</button>}
           <div className="mt-1">{byCategory[category.key].map(renderRequestCard)}</div>
         </details>
       ))}
@@ -1338,7 +1391,7 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
                   <p className={help}>
                     {INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel || 'Formulaire'}
                     {' · '}{new Date(req.created_at).toLocaleDateString('fr-FR')}
-                    {' · '}{STATUS_LABELS[req.status] || req.status}
+                    {' · '}{req.auto_archived_at ? 'Rangé tout seul : simple remerciement' : STATUS_LABELS[req.status] || req.status}
                   </p>
                 </div>
                 {req.status === 'handled' && <button type="button" disabled={updating === req.id} onClick={() => updateStatus(req, 'pending')} className={btn}>Remettre à traiter</button>}
@@ -1352,6 +1405,7 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
           </div>
         </details>
       )}
+      <IgnoredContacts practitionerId={practitionerId} session={session} version={ignoredVersion} />
     </div>
   )
 }

@@ -1,6 +1,8 @@
 // Ticket 347 : tous les rendez-vous à encaisser au même endroit (MediumIA,
 // Google Agenda, Reservio). Conçu d'abord pour l'iPhone.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import ServiceSwitch from './ServiceSwitch.jsx'
+import { minutesOf } from '../../lib/serviceChange.js'
 import { ACTION_LABELS, IGNORED_LABELS, ORIGIN_LABELS, TABS, METHOD_LABELS, amountLabel, checkForm, dateTime, day, errorLabel, filterRows, firstTab, initialForm, money, noteLines, paymentLines, stableRequestId } from './collectionView.js'
 
 const PAGE = 25
@@ -22,7 +24,7 @@ async function call(url, options) {
   return body
 }
 
-function PayForm({ row, services, session, practitionerId, onBack, onPaid }) {
+function PayForm({ row, services, session, practitionerId, onBack, onPaid, onChanged }) {
   const [form, setForm] = useState(() => initialForm(row))
   const [occurredAt, setOccurredAt] = useState(() => localValue(new Date()))
   const [cheque, setCheque] = useState({ number: '', bank: '', drawer: '', deposit_planned_on: '' })
@@ -39,6 +41,15 @@ function PayForm({ row, services, session, practitionerId, onBack, onPaid }) {
   })
   const check = checkForm(form, row)
   const upcoming = row.starts_at && Date.parse(row.starts_at) > Date.now()
+
+  // Séance corrigée : tarif et reste à payer suivent, le moyen de paiement choisi reste.
+  function changed({ total, remaining, over, ...service }) {
+    const next = { ...row, ...service, total_cents: total, remaining_cents: remaining, travel_cents: 0 }
+    const { total: price, amount } = initialForm(next)
+    setForm(current => ({ ...current, service_id: service.service_id, total: price, travel: '', amount }))
+    setError(null)
+    onChanged(next, over)
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -75,6 +86,7 @@ function PayForm({ row, services, session, practitionerId, onBack, onPaid }) {
         <p className="font-georgia text-lg text-deep [overflow-wrap:anywhere]">{row.customer_name || row.title}</p>
         <p className="font-georgia text-sm text-mist">{dateTime(row.starts_at)} · {ORIGIN_LABELS[row.origin]}</p>
         {row.service_title && <p className="font-georgia text-sm text-mist">{row.service_title}</p>}
+        {row.booking_id && <ServiceSwitch bookingId={row.booking_id} updatedAt={row.updated_at} origin={row.origin} current={row.service_id} minutes={minutesOf(row.starts_at, row.ends_at)} paidCents={row.paid_cents} services={services} session={session} onChanged={changed} />}
         {noteLines(row).map(line => <p key={line} className="mt-2 font-georgia text-sm text-deep">{line}</p>)}
         {paymentLines(row).map((line, index) => <p key={index} className="mt-1 font-georgia text-sm text-emerald-800">{line}</p>)}
       </div>
@@ -245,6 +257,14 @@ export default function CollectionPanel({ practitionerId, session, notice = null
     } finally { setBusy(false) }
   }
 
+  // Plus rien à encaisser après le changement : retour à la liste, avec l'explication.
+  function serviceChanged(row, over) {
+    if (row.remaining_cents > 0) { setPaying(row); return }
+    setPaying(null)
+    setMessage({ ok: true, text: `Séance changée pour ${row.customer_name || 'ce rendez-vous'} : ${over ? `${money(over)} ont été réglés en trop, à voir avec le client.` : 'tout est déjà réglé.'}` })
+    load()
+  }
+
   async function paid(row, result) {
     window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
     onSaved?.()
@@ -259,7 +279,7 @@ export default function CollectionPanel({ practitionerId, session, notice = null
     ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 font-georgia text-sm text-red-900"><p>La liste n’a pas pu être chargée. Cela ne veut pas dire qu’il n’y a rien à encaisser.</p><button type="button" onClick={reload} className={`${soft} mt-3`}>Réessayer</button></div>
     : <p role="status" className="py-8 text-center font-georgia text-sm text-mist">Lecture des rendez-vous, de Google Agenda et du registre…</p>
 
-  if (paying) return <PayForm key={paying.key} row={paying} services={data.services} session={session} practitionerId={practitionerId} onBack={() => { setPaying(null); load() }} onPaid={paid} />
+  if (paying) return <PayForm key={paying.key} row={paying} services={data.services} session={session} practitionerId={practitionerId} onBack={() => { setPaying(null); load() }} onPaid={paid} onChanged={serviceChanged} />
 
   const googleDown = data.sources.google !== 'ready'
   const rows = tab === 'verify' ? [...data.verify, ...older.verify] : data[tab] || []

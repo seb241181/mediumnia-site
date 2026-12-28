@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CollectionPanel from './CollectionPanel.jsx'
+import ServiceSwitch from './ServiceSwitch.jsx'
+import { minutesOf } from '../../lib/serviceChange.js'
 import { stableRequestId } from './collectionView.js'
 import { groupPaymentBookings } from './manualPaymentBookingOptions.js'
 import { canConfirmStartedSession } from '../../../lib/rdvSessionConfirmation.js'
@@ -340,6 +342,8 @@ export default function ManualPaymentModal({ practitionerId, session, services =
                 <div className="mt-3 rounded-xl border border-gold/20 bg-gold/[.06] px-4 py-3">
                   <p className="font-georgia text-xs font-semibold text-deep">{context.customer_name} · {context.service_title}</p>
                   <p className="mt-1 font-georgia text-xs text-mist">Prix : {money(context.total_cents)} · déjà encaissé : {money(context.paid_cents)} · <strong className="text-deep">reste : {money(context.remaining_cents)}</strong></p>
+                  <ServiceSwitch key={context.id} bookingId={context.id} updatedAt={context.updated_at} origin={context.source} current={context.service_id} minutes={minutesOf(context.starts_at, context.ends_at)} paidCents={context.paid_cents} services={services} session={session}
+                    onChanged={({ total, remaining, over, ...service }) => { setContext({ ...context, ...service, total_cents: total, remaining_cents: remaining }); setAmount((remaining / 100).toFixed(2)) }} />
                 </div>
               )}
             </div>

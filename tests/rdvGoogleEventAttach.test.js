@@ -11,13 +11,14 @@ const booking = { id: BOOK, practitioner_id: PRACT, starts_at: '2027-03-10T13:00
 const ev = (id, s, e, extra = {}) => ({ id, summary: 'Consultation Ada', start: { dateTime: s }, end: { dateTime: e }, ...extra })
 const exact = ev('abc12345', '2027-03-10T14:00:00+01:00', '2027-03-10T15:00:00+01:00')
 
-function fakeDb({ row = booking, prior = null, linked = [], rpc } = {}) {
+function fakeDb({ row = booking, prior = null, linked = [], paid = [], rpc } = {}) {
   const calls = { rpc: [] }
   return {
     calls,
     rpc: async (name, args) => { calls.rpc.push([name, args]); return rpc ? rpc(args) : { data: { ok: true, booking_id: BOOK, google_event_id: args.p_google_event_id }, error: null } },
     from(table) {
       const q = { select() { return q }, eq() { return q },
+        limit() { return Promise.resolve({ data: paid, error: null }) },
         in() { return Promise.resolve({ data: linked.map(id => ({ google_event_id: id })), error: null }) },
         async maybeSingle() { return { data: table === 'bookings' ? row : prior, error: null } } }
       return q
@@ -67,6 +68,12 @@ test('conflits en base renvoyés en 409', async () => {
     const r = await attachGoogleEvent({ supabase: fakeDb({ rpc: () => ({ data: { ok: false, error: code }, error: null }) }), userId: USER, input: input(), list: list([exact]) })
     assert.equal(r.status, 409); assert.equal(r.body.error, code)
   }
+})
+
+test('événement déjà réglé : jamais rattaché, le règlement ne suivrait pas', async () => {
+  const db = fakeDb({ paid: [{ id: 'entry-1' }] })
+  const r = await attachGoogleEvent({ supabase: db, userId: USER, input: input(), list: list([exact]) })
+  assert.equal(r.status, 409); assert.equal(r.body.error, 'google_event_has_payment'); assert.equal(db.calls.rpc.length, 0)
 })
 
 test('rejeu de la même clé : pas de relecture Google', async () => {

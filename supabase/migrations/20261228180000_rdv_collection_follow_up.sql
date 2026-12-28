@@ -16,7 +16,7 @@ create table if not exists public.rdv_collection_items (
   id uuid primary key default gen_random_uuid(),
   practitioner_id uuid not null references public.booking_practitioners(id),
   -- Même forme que rdv_financial_entries.external_booking_ref.
-  event_ref text check (event_ref ~ '^google-calendar:[A-Za-z0-9_-]{5,1024}$'),
+  event_ref text check (event_ref ~ '^google-calendar:[A-Za-z0-9_-]+$' and char_length(event_ref) between 21 and 1040),
   booking_id uuid unique references public.bookings(id),
   decision text check (decision in ('appointment', 'offered', 'not_done', 'not_appointment', 'settled_elsewhere')),
   linked_entry_id uuid unique references public.rdv_financial_entries(id),
@@ -86,7 +86,7 @@ declare
 begin
   if p_owner_id is null or p_practitioner_id is null
      or (p_event_ref is null) = (p_booking_id is null)
-     or (p_event_ref is not null and p_event_ref !~ '^google-calendar:[A-Za-z0-9_-]{5,1024}$')
+     or (p_event_ref is not null and (p_event_ref !~ '^google-calendar:[A-Za-z0-9_-]+$' or char_length(p_event_ref) not between 21 and 1040))
      or coalesce(p_payment_ref, '') !~ '^manual:.{16,120}$'
      or p_gross_cents is null or p_gross_cents <= 0 or p_gross_cents > 10000000
      or p_occurred_at is null
@@ -230,7 +230,7 @@ declare
 begin
   if p_owner_id is null or p_practitioner_id is null
      or (p_event_ref is null) = (p_booking_id is null)
-     or (p_event_ref is not null and p_event_ref !~ '^google-calendar:[A-Za-z0-9_-]{5,1024}$')
+     or (p_event_ref is not null and (p_event_ref !~ '^google-calendar:[A-Za-z0-9_-]+$' or char_length(p_event_ref) not between 21 and 1040))
      or p_decision is null or p_decision not in ('open', 'appointment', 'offered', 'not_done', 'not_appointment', 'settled_elsewhere', 'link', 'unlink') then
     return jsonb_build_object('ok', false, 'error', 'invalid_request');
   end if;

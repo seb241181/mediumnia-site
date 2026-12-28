@@ -27,6 +27,7 @@ import { handleDefi } from '../lib/defiIntuitionServer.js'
 import { handleCspReport } from '../lib/cspReport.js'
 import { handleEmailQuestions } from '../lib/emailQuestions.js'
 import { handlePaymentHelp } from '../lib/paymentHelp.js'
+import { handleKeepBooking } from '../lib/rdvKeepBooking.js'
 import { handleAccountApi } from '../lib/accountApiHandler.js'
 import { handleAvailabilityCalendarSync } from '../lib/availabilityCalendarSyncHandler.js'
 
@@ -52,6 +53,7 @@ export default async function handler(req, res) {
   if (req.query?.cspReport) return handleCspReport(req, res)
 
   if (req.query?.paymentHelpAction === 'run') return handlePaymentHelp(req, res)
+  if (req.query?.keepBookingAction) return handleKeepBooking(req, res)
 
   const questionAction = req.query?.questionAction
   if (questionAction) return handleEmailQuestions(req, res, questionAction)

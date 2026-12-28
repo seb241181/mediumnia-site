@@ -52,6 +52,12 @@ export function parseResume(hash) {
   return { service, date, time }
 }
 
+// Lien « Enregistrer mon rendez-vous » d'un e-mail : #garder=<identifiant>
+export function parseKeep(hash) {
+  const id = new URLSearchParams(String(hash || '').replace(/^#/, '')).get('garder') || ''
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : null
+}
+
 // Lien d'une réponse du secrétariat : #seance=<prestation>
 export function parseSession(hash) {
   const service = new URLSearchParams(String(hash || '').replace(/^#/, '')).get('seance') || ''

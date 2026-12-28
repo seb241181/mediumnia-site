@@ -76,7 +76,7 @@ export default function IncompleteReservationsPanel({practitionerId,session}) {
           <FollowupSms key={row.id} phone={row.phone} kind={row.reason} />
         </div>
       )}
-      {row.reason === 'bank_review' && <p className={help}>Pour confirmer le rendez-vous : Règlements, puis « Virements bancaires », puis « Virement reçu : confirmer ».</p>}
+      {row.reason === 'bank_review' && <p className={help}>Pour noter ce règlement : Règlements, puis « Virements bancaires ».</p>}
       <label className={label}>Suivi manuel (enregistré dès que vous choisissez)
         <select className={`${field} sm:max-w-xs`} value={row.state} disabled={saving || row.mail_state === 'claimed'} onChange={e=>change(row,e.target.value)}>
           {Object.entries(states).map(([k,v])=><option key={k} value={k}>{k==='todo' && !row.contact_allowed ? 'À vérifier avant tout contact' : v}</option>)}

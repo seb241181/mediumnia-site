@@ -4,7 +4,7 @@ import { DAYS_SHOWN, dayAfter, loadFreeDays, moveRanges } from '../../lib/rdvMov
 
 // Choisir une autre date : les jours libres avec leurs heures, un seul geste.
 // Rien n'est changé ici : la personne confirme ensuite.
-export default function MoveDatePicker({ practitionerSlug, serviceSlug, horizonDays, picked, onPick }) {
+export default function MoveDatePicker({ practitionerSlug, serviceSlug, horizonDays, onPick }) {
   const [today] = useState(() => new Date())
   const [moment, setMoment] = useState('any')
   const [from, setFrom] = useState(() => dayAfter(today, 1))
@@ -56,16 +56,13 @@ export default function MoveDatePicker({ practitionerSlug, serviceSlug, horizonD
           <div key={date} className="rounded-xl border border-gold/25 bg-white p-3">
             <p className="font-georgia text-sm font-semibold text-deep first-letter:uppercase">{slotLabel({ date, time: times[0] }).day}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {times.map(time => {
-                const on = picked?.date === date && picked?.time === time
-                return (
-                  <button key={time} type="button" aria-pressed={on} onClick={() => onPick({ date, time })}
-                    aria-label={`${slotLabel({ date, time }).day} à ${hourLabel(time)}`}
-                    className={`min-h-11 rounded-xl border px-4 font-georgia text-base text-deep transition-colors ${on ? 'border-gold bg-gold font-semibold' : 'border-gold/40 bg-gold/10 hover:border-gold'}`}>
-                    {hourLabel(time)}
-                  </button>
-                )
-              })}
+              {times.map(time => (
+                <button key={time} type="button" onClick={() => onPick({ date, time })}
+                  aria-label={`${slotLabel({ date, time }).day} à ${hourLabel(time)}`}
+                  className="min-h-11 rounded-xl border border-gold/40 bg-gold/10 px-4 font-georgia text-base text-deep transition-colors hover:border-gold">
+                  {hourLabel(time)}
+                </button>
+              ))}
             </div>
           </div>
         ))}

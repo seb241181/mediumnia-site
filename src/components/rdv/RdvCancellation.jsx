@@ -1,8 +1,10 @@
 import { titreSansTiret } from '../../lib/titreSansTiret.js'
 import { useEffect, useState } from 'react'
 import MoveDatePicker from './MoveDatePicker.jsx'
-import { hourLabel, slotLabel } from '../../lib/rdvNextSlots.js'
+import { hourLabel as plainHour, slotLabel } from '../../lib/rdvNextSlots.js'
 
+// L'heure ne se coupe jamais en fin de ligne.
+const hourLabel = (time) => plainHour(time).replaceAll(' ', '\u00a0')
 const CONTACT = 'contact@mediumia.fr'
 
 function formatWhen(startsAt, timezone = 'Europe/Paris') {
@@ -29,10 +31,9 @@ export default function RdvCancellation({ onBack }) {
   const [booking, setBooking] = useState(null)
   const [loading, setLoading] = useState(() => Boolean(token))
   const [error, setError] = useState(() => token ? null : 'Ce lien est incomplet ou invalide.')
-  const [view, setView] = useState('home') // home, move, cancel, moved
+  const [view, setView] = useState('home') // home, move, confirm, cancel, moved
   const [picked, setPicked] = useState(null)
   const [moving, setMoving] = useState(false)
-  const [refresh, setRefresh] = useState(0)
   const [cancelling, setCancelling] = useState(false)
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function RdvCancellation({ onBack }) {
       })
       const data = await response.json().catch(() => null)
       if (!response.ok || !data?.moved) {
-        if (data?.code === 'slot_taken') { setPicked(null); setRefresh(n => n + 1) }
+        if (data?.code === 'slot_taken') show('move')
         throw new Error(data?.error || 'Nous n’avons pas pu vérifier le changement. Rechargez cette page : la date affichée sera la bonne.')
       }
       setBooking(current => ({ ...current, starts_at: data.starts_at, moved_email: data.email_status }))
@@ -109,6 +110,7 @@ export default function RdvCancellation({ onBack }) {
   const when = formatWhen(booking?.starts_at, booking?.timezone)
   const isCancelled = booking?.status === 'cancelled'
   const move = booking?.move
+  const bookedDay = booking ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(booking.starts_at)) : ''
   const summary = (
     <div className="rounded-2xl bg-cream border border-gold/20 p-5 text-left mb-6 space-y-2">
       <p className="font-georgia text-sm"><span className="text-mist">Prestation :</span> <strong>{titreSansTiret(booking?.service)}</strong></p>
@@ -171,20 +173,22 @@ export default function RdvCancellation({ onBack }) {
               <button type="button" onClick={() => show('home')} className="min-h-11 font-georgia text-sm text-mist hover:text-deep">← Garder ma date</button>
               <h1 className="font-georgia text-2xl font-medium mt-2 mb-2">Choisissez votre nouvelle date</h1>
               <p className="font-georgia text-sm text-mist leading-relaxed mb-5">Date actuelle : {when.date} à {hourLabel(when.time)}. Elle reste à vous tant que vous n’avez pas confirmé.</p>
-              <MoveDatePicker key={refresh} practitionerSlug={move.practitioner} serviceSlug={move.service} horizonDays={move.horizon_days} picked={picked} onPick={(slot) => { setPicked(slot); setError(null) }} />
-              {(picked || error) && (
-                <div className="sticky bottom-3 mt-5 rounded-2xl border border-gold bg-cream p-4 shadow-lg">
-                  {error && <p role="alert" className="font-georgia text-sm text-red-800 mb-3">{error}</p>}
-                  {picked && (
-                    <>
-                      <p className="font-georgia text-sm text-deep mb-3">Nouvelle date : <strong>{slotLabel(picked).day} à {hourLabel(picked.time)}</strong></p>
-                      <button type="button" onClick={moveBooking} disabled={moving} className="w-full font-georgia py-4 rounded-xl bg-gold text-deep font-bold disabled:opacity-60">
-                        {moving ? 'Changement en cours…' : 'Confirmer cette date'}
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+              {error && <p role="alert" className="font-georgia text-sm text-red-800 mb-4">{error}</p>}
+              <MoveDatePicker practitionerSlug={move.practitioner} serviceSlug={move.service} horizonDays={move.horizon_days} onPick={(slot) => { show('confirm'); setPicked(slot) }} />
+            </div>
+          ) : view === 'confirm' && picked ? (
+            <div>
+              <h1 className="font-georgia text-2xl font-medium mb-5">Confirmer cette date ?</h1>
+              <div className="rounded-2xl border border-gold/20 bg-cream p-5 mb-6">
+                <p className="font-georgia text-sm text-mist">Nouvelle date</p>
+                <p className="mt-1 font-georgia text-xl font-semibold first-letter:uppercase">{slotLabel(picked).day} à {hourLabel(picked.time)}</p>
+                <p className="mt-3 font-georgia text-sm text-mist">À la place du {slotLabel({ date: bookedDay, time: when.time }).day} à {hourLabel(when.time)}</p>
+              </div>
+              {error && <p role="alert" className="font-georgia text-sm text-red-800 mb-4">{error}</p>}
+              <button type="button" onClick={moveBooking} disabled={moving} className="w-full font-georgia py-4 rounded-xl bg-gold text-deep font-bold disabled:opacity-60">
+                {moving ? 'Changement en cours…' : 'Confirmer cette date'}
+              </button>
+              <button type="button" onClick={() => show('move')} disabled={moving} className="mt-3 min-h-11 w-full font-georgia text-sm text-mist underline underline-offset-4 hover:text-deep">Voir les autres dates</button>
             </div>
           ) : view === 'cancel' ? (
             <>

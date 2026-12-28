@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import CollectionPanel from './CollectionPanel.jsx'
+import { stableRequestId } from './collectionView.js'
 import { groupPaymentBookings } from './manualPaymentBookingOptions.js'
 import { canConfirmStartedSession } from '../../../lib/rdvSessionConfirmation.js'
 
@@ -41,6 +43,9 @@ function clearShortcutHash(hash) {
 export default function ManualPaymentModal({ practitionerId, session, services = [], initialBookingId = null, onClose, onSaved }) {
   const closeModal = () => { clearShortcutHash('#encaisser'); onClose?.() }
   const [mode, setMode] = useState('booking')
+  // Ouverture directe sur un rendez-vous précis, sinon liste unifiée (ticket 347).
+  const listing = mode === 'booking' && !initialBookingId
+  const requestRef = useRef(null)
   const [bookingId, setBookingId] = useState(initialBookingId || '')
   const [serviceId, setServiceId] = useState('')
   const [customerName, setCustomerName] = useState('')
@@ -68,7 +73,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
   const canConfirmSettled = settledBooking && canConfirmStartedSession(context)
 
   useEffect(() => {
-    if (mode !== 'booking' || !practitionerId || !session) return
+    if (mode !== 'booking' || listing || !practitionerId || !session) return
     const controller = new AbortController()
     setBookingOptions(null)
     const params = new URLSearchParams({ action: 'collection-bookings', practitioner_id: practitionerId })
@@ -83,7 +88,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         if (!controller.signal.aborted) setBookingOptions({ error: true })
       })
     return () => controller.abort()
-  }, [mode, practitionerId, session])
+  }, [mode, listing, practitionerId, session])
 
   useEffect(() => {
     if (mode !== 'booking' || !bookingId || !practitionerId || !session) {
@@ -172,8 +177,9 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         occurred_at: occurredIso,
         appointment_starts_at: mode === 'booking' ? undefined : toIso(appointmentAt),
         note: note.trim(),
-        client_request_id: crypto.randomUUID(),
       }
+      // Reprise réseau : même saisie, même identifiant, donc jamais deux recettes.
+      payload.client_request_id = stableRequestId(requestRef, JSON.stringify(payload))
       const response = await fetch('/api/rdv-admin?action=finance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeader(session) },
@@ -249,8 +255,8 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="font-georgia text-[10px] uppercase tracking-[0.18em] text-gold">Comptabilité</p>
-            <h3 className="mt-1 font-georgia text-xl font-medium text-deep">Ajouter un encaissement</h3>
-            <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">Pour un règlement sur place ou un rendez-vous encore géré dans Reservio.</p>
+            <h3 className="mt-1 font-georgia text-xl font-medium text-deep">{listing ? 'Rendez-vous à encaisser' : 'Ajouter un encaissement'}</h3>
+            {!listing && <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">{mode === 'booking' ? 'Règlement de ce rendez-vous.' : 'Pour un règlement sans rendez-vous dans la liste.'}</p>}
             <button
               type="button"
               onClick={() => { closeModal(); window.dispatchEvent(new CustomEvent('mediumia:slot-offer')) }}
@@ -264,7 +270,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
 
         <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl border border-gold/20 bg-white/50 p-1.5">
           {[
-            ['booking', 'RDV MediumIA'],
+            ['booking', 'Rendez-vous'],
             ['reservio', 'Reservio'],
             ['manual', 'Autre'],
           ].map(([value, label]) => (
@@ -279,7 +285,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
           ))}
         </div>
 
-        <form onSubmit={submit} className="mt-5 space-y-4">
+        {listing ? <div className="mt-5"><CollectionPanel practitionerId={practitionerId} session={session} onSaved={onSaved} onConfirmSession={(id, settled) => { setConfirmationOnly(settled); setOutcomeError(null); setPaidBookingId(id) }} /></div> : <form onSubmit={submit} className="mt-5 space-y-4">
           {mode === 'booking' ? (
             <div>
               <label className="mb-1.5 block font-georgia text-xs text-mist">Rendez-vous</label>
@@ -391,7 +397,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
             </button>}
             <button type="button" onClick={closeModal} className="rounded-xl border border-gold/25 px-5 py-3 font-georgia text-sm text-mist hover:text-deep">Annuler</button>
           </div>
-        </form>
+        </form>}
       </div>
     </div>
   )

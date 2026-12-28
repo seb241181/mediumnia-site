@@ -2,6 +2,7 @@ import { titreSansTiret } from '../lib/sansTiretsLongs.js'
 import { getIncompleteReservations, setIncompleteFollowup } from '../lib/rdvIncompleteReservations.js'
 import { getBookingBalances, getDayPayments } from '../lib/rdvDayPayments.js'
 import { getManualPaymentBookings } from '../lib/rdvManualPaymentsAdmin.js'
+import { handleCollectionList } from '../lib/rdvCollectionList.js'
 import { handleBankBookingAdmin } from '../lib/rdvBankBooking.js'
 import { handlePaymentTransferAdmin } from '../lib/paymentTransfer.js'
 import { listChequeDeposits, trackChequeEntry, updateChequeDeposit } from '../lib/rdvChequeDeposits.js'
@@ -1005,6 +1006,10 @@ export default async function handler(req, res) {
     case 'collection-bookings': {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await getManualPaymentBookings({ supabase, userId, practitionerId: String(req.query.practitioner_id || '') })
+      return res.status(result.status).json(result.body)
+    }
+    case 'collection-list': {
+      const result = await handleCollectionList({ supabase, userId, method: req.method, query: req.query || {}, body: req.body || {} })
       return res.status(result.status).json(result.body)
     }
     case 'booking-balances': {

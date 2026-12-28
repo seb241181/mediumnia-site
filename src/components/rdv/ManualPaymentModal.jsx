@@ -42,6 +42,8 @@ function clearShortcutHash(hash) {
 
 export default function ManualPaymentModal({ practitionerId, session, services = [], initialBookingId = null, onClose, onSaved }) {
   const closeModal = () => { clearShortcutHash('#encaisser'); onClose?.() }
+  // Fermeture ordinaire : la page « Aujourd'hui », si l'on en vient, se rouvre.
+  const leave = () => { closeModal(); window.dispatchEvent(new CustomEvent('mediumia:payment-closed')) }
   const [mode, setMode] = useState('booking')
   // Ouverture directe sur un rendez-vous précis, sinon liste unifiée (ticket 347).
   const listing = mode === 'booking' && !initialBookingId
@@ -66,6 +68,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
   const [savingOutcome, setSavingOutcome] = useState(false)
   const [outcomeError, setOutcomeError] = useState(null)
   const [error, setError] = useState(null)
+  const [notice, setNotice] = useState(null)
 
   const selectedService = useMemo(() => services.find(service => service.id === serviceId) || null, [services, serviceId])
   const bookingGroups = useMemo(() => groupPaymentBookings(bookingOptions?.bookings), [bookingOptions])
@@ -127,8 +130,15 @@ export default function ManualPaymentModal({ practitionerId, session, services =
     if (selectedService.price_cents != null) setAmount((Number(selectedService.price_cents) / 100).toFixed(2))
   }, [mode, selectedService])
 
+  // Retour à la liste, au même endroit, pour encaisser le suivant.
+  function backToList(text, append = false) {
+    setPaidBookingId(null)
+    setNotice(text ? { text, append } : null)
+  }
+
   function resetExternalFields(nextMode) {
     setMode(nextMode)
+    setNotice(null)
     setBookingId('')
     setContext(null)
     setError(null)
@@ -200,7 +210,13 @@ export default function ManualPaymentModal({ practitionerId, session, services =
       const canConfirmSession = mode === 'booking' && context?.id === bookingId && canConfirmStartedSession(context)
       onSaved?.(body)
       if (canConfirmSession) { setConfirmationOnly(false); setPaidBookingId(bookingId) }
-      else closeModal()
+      else if (mode !== 'booking' && !initialBookingId) {
+        setCustomerName(''); setCustomerEmail(''); setAmount(''); setAppointmentAt(''); setNote('')
+        setCheque({ number: '', bank: '', drawer: '', deposit_planned_on: '' })
+        requestRef.current = null
+        resetExternalFields('booking')
+        backToList(`${money(grossCents)} enregistrés${customerName.trim() ? ` pour ${customerName.trim()}` : ''}.`)
+      } else leave()
     } catch (err) {
       setError(err.message || 'encaissement_impossible')
     } finally {
@@ -228,13 +244,14 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         if (!result.ok || !body.ok || body.outcome !== 'completed') throw new Error('confirmation impossible')
       }
       window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
-      closeModal()
+      if (listing) backToList('Séance confirmée.', !confirmationOnly)
+      else leave()
     } catch {
       setOutcomeError('Impossible de confirmer la séance : réessayez ou vérifiez dans l’agenda. Aucun nouveau paiement ne doit être saisi.')
     } finally { setSavingOutcome(false) }
   }
 
-  if (paidBookingId) return (
+  const confirmation = paidBookingId && (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-deep/55 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="rdv-confirm-after-payment" className="w-full max-w-md rounded-2xl border border-gold/25 bg-cream p-6 shadow-2xl">
         <p className="text-sm font-bold text-emerald-800">{confirmationOnly ? '✓ Rendez-vous déjà réglé' : '✓ Encaissement enregistré'}</p>
@@ -243,13 +260,14 @@ export default function ManualPaymentModal({ practitionerId, session, services =
         {outcomeError && <p role="alert" className="mt-3 text-sm text-red-800">{outcomeError}</p>}
         <div className="mt-5 grid gap-2">
           <button type="button" disabled={savingOutcome} onClick={confirmCompletedSession} className="min-h-[44px] rounded-xl bg-deep px-4 py-3 font-georgia text-gold disabled:opacity-50">{savingOutcome ? 'Confirmation…' : 'Oui, séance effectuée'}</button>
-          <button type="button" disabled={savingOutcome} onClick={closeModal} className="min-h-[44px] rounded-xl border border-gold/35 px-4 py-3 text-sm text-deep">Pas maintenant</button>
+          <button type="button" disabled={savingOutcome} onClick={() => { if (listing) backToList(null); else leave() }} className="min-h-[44px] rounded-xl border border-gold/35 px-4 py-3 text-sm text-deep">Pas maintenant</button>
         </div>
       </section>
     </div>
   )
+  if (confirmation && !listing) return confirmation
 
-  return (
+  return (<>
     <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-x-hidden bg-deep/55 px-2 pt-6 sm:items-center sm:px-4 sm:py-6">
       <div className="w-full min-w-0 max-w-2xl max-h-[92dvh] overflow-y-auto overflow-x-hidden rounded-t-2xl border border-gold/25 bg-cream p-4 shadow-2xl sm:rounded-2xl sm:p-6">
         <div className="flex items-start justify-between gap-4">
@@ -259,13 +277,13 @@ export default function ManualPaymentModal({ practitionerId, session, services =
             {!listing && <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">{mode === 'booking' ? 'Règlement de ce rendez-vous.' : 'Pour un règlement sans rendez-vous dans la liste.'}</p>}
             <button
               type="button"
-              onClick={() => { closeModal(); window.dispatchEvent(new CustomEvent('mediumia:slot-offer')) }}
+              onClick={() => { closeModal(); window.dispatchEvent(new CustomEvent('mediumia:payment-closed', { detail: { stay: true } })); window.dispatchEvent(new CustomEvent('mediumia:slot-offer')) }}
               className="mt-2 font-georgia text-xs font-semibold text-deep underline decoration-gold/50 underline-offset-4"
             >
               Proposer un créneau d’urgence (lien + acompte) →
             </button>
           </div>
-          <button type="button" onClick={closeModal} className="text-mist hover:text-deep">✕</button>
+          <button type="button" aria-label="Fermer" onClick={leave} className="text-mist hover:text-deep">✕</button>
         </div>
 
         <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl border border-gold/20 bg-white/50 p-1.5">
@@ -285,7 +303,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
           ))}
         </div>
 
-        {listing ? <div className="mt-5"><CollectionPanel practitionerId={practitionerId} session={session} onSaved={onSaved} onConfirmSession={(id, settled) => { setConfirmationOnly(settled); setOutcomeError(null); setPaidBookingId(id) }} /></div> : <form onSubmit={submit} className="mt-5 space-y-4">
+        {listing ? <div className="mt-5"><CollectionPanel practitionerId={practitionerId} session={session} notice={notice} onSaved={onSaved} onConfirmSession={(id, settled) => { setConfirmationOnly(settled); setOutcomeError(null); setPaidBookingId(id) }} /></div> : <form onSubmit={submit} className="mt-5 space-y-4">
           {mode === 'booking' ? (
             <div>
               <label className="mb-1.5 block font-georgia text-xs text-mist">Rendez-vous</label>
@@ -395,10 +413,11 @@ export default function ManualPaymentModal({ practitionerId, session, services =
             {settledBooking ? <button type="button" disabled={!canConfirmSettled || saving || loadingContext} onClick={() => { setConfirmationOnly(true); setOutcomeError(null); setPaidBookingId(bookingId) }} className="flex-1 rounded-xl bg-deep px-4 py-3 font-georgia text-sm text-gold disabled:opacity-50">Confirmer la séance</button> : <button type="submit" disabled={saving || loadingContext || (mode === 'booking' && context?.id !== bookingId)} className="flex-1 rounded-xl bg-deep px-4 py-3 font-georgia text-sm text-gold hover:bg-deep/90 disabled:opacity-50">
               {saving ? 'Enregistrement…' : 'Enregistrer l’encaissement'}
             </button>}
-            <button type="button" onClick={closeModal} className="rounded-xl border border-gold/25 px-5 py-3 font-georgia text-sm text-mist hover:text-deep">Annuler</button>
+            <button type="button" onClick={leave} className="rounded-xl border border-gold/25 px-5 py-3 font-georgia text-sm text-mist hover:text-deep">Annuler</button>
           </div>
         </form>}
       </div>
     </div>
-  )
+    {confirmation}
+  </>)
 }

@@ -82,7 +82,15 @@ once(
                   setWorkspace('rdv')
                   setActivePanel(target === 'email' ? 'email' : 'rdv')
                   window.setTimeout(() => {
-                    if (target === 'encaisser' && detail?.bookingId) window.dispatchEvent(new CustomEvent('mediumia:manual-payment', { detail: { bookingId: detail.bookingId } }))
+                    if (target === 'encaisser' && detail?.bookingId) {
+                      window.dispatchEvent(new CustomEvent('mediumia:manual-payment', { detail: { bookingId: detail.bookingId } }))
+                      // Encaissement terminé ou annulé : retour à « Aujourd'hui ».
+                      window.addEventListener('mediumia:payment-closed', event => {
+                        if (event.detail?.stay) return
+                        setWorkspace('pilotage')
+                        window.scrollTo({ top: 0 })
+                      }, { once: true })
+                    }
                     if (target === 'proposer') window.dispatchEvent(new CustomEvent('mediumia:slot-offer'))
                     const anchor = { demandes: 'secretariat-demandes', encaisser: 'mediumia-accounting' }[target]
                     const element = anchor && document.getElementById(anchor)

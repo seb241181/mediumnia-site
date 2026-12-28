@@ -10,7 +10,7 @@ test('payment UI offers a separate confirmation only for a started, pending, mat
   assert.match(ui,/if \(canConfirmSession\) \{ setConfirmationOnly\(false\); setPaidBookingId\(bookingId\) \}/)
   assert.match(ui,/settledBooking\) return/)
   assert.match(ui,/confirmation_only/)
-  const confirmation = ui.slice(ui.indexOf('async function confirmCompletedSession'),ui.indexOf('if (paidBookingId) return'))
+  const confirmation = ui.slice(ui.indexOf('async function confirmCompletedSession'),ui.indexOf('const confirmation = paidBookingId'))
   assert.match(confirmation,/expected_updated_at: booking\.updated_at/)
   assert.match(confirmation,/outcome: 'completed'/)
   assert.doesNotMatch(confirmation,/action=finance.*POST/)

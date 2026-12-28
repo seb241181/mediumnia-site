@@ -174,7 +174,7 @@ function Card({ row, busy, selecting, selected, onSelect, onPay, onDecide, onCon
   )
 }
 
-export default function CollectionPanel({ practitionerId, session, onSaved, onConfirmSession }) {
+export default function CollectionPanel({ practitionerId, session, notice = null, onSaved, onConfirmSession }) {
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
   const [tab, setTab] = useState(null)
@@ -187,20 +187,30 @@ export default function CollectionPanel({ practitionerId, session, onSaved, onCo
   const [selected, setSelected] = useState(() => new Set())
   const [older, setOlder] = useState({ verify: [], ignored: [], since: null, state: 'idle' })
   const top = useRef(null)
+  const reading = useRef(0)
 
   const load = useCallback(async signal => {
+    // Deux lectures en même temps : seule la dernière demandée s'affiche.
+    const turn = ++reading.current
     try {
       const body = await call(`/api/rdv-admin?${new URLSearchParams({ action: 'collection-list', practitioner_id: practitionerId })}`, { headers: headers(session), signal })
-      if (signal?.aborted) return
+      if (signal?.aborted || turn !== reading.current) return
       setData(body); setFailed(false)
       setTab(current => current || firstTab(body.counts))
-    } catch { if (!signal?.aborted) setFailed(true) }
+    } catch { if (!signal?.aborted && turn === reading.current) setFailed(true) }
   }, [practitionerId, session])
   useEffect(() => {
     const controller = new AbortController()
     load(controller.signal)
     return () => controller.abort()
   }, [load])
+
+  // Séance confirmée ou règlement saisi à côté : la liste se met à jour sans bouger.
+  useEffect(() => {
+    if (!notice) return
+    setMessage(current => ({ ok: true, text: notice.append && current?.ok ? `${current.text} ${notice.text}` : notice.text }))
+    load()
+  }, [notice, load])
 
   const reload = () => { setFailed(false); return load() }
   const show = id => { setTab(id); setMessage(null); setLimit(PAGE); setSelecting(false); setSelected(new Set()) }
@@ -238,10 +248,10 @@ export default function CollectionPanel({ practitionerId, session, onSaved, onCo
   async function paid(row, result) {
     window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))
     onSaved?.()
-    if (row.can_confirm_session && result.left === 0) { onConfirmSession(row.booking_id, false); return }
     setPaying(null)
     setMessage({ ok: true, text: `${money(result.amount)} en ${METHOD_LABELS[result.method]} enregistrés pour ${row.customer_name || 'ce rendez-vous'}.${result.left > 0 ? ` Reste ${money(result.left)}.` : ''}` })
     setOlder(current => ({ ...current, verify: current.verify.filter(item => item.key !== row.key) }))
+    if (row.can_confirm_session && result.left === 0) onConfirmSession(row.booking_id, false)
     await load(); toTop()
   }
 
@@ -266,7 +276,7 @@ export default function CollectionPanel({ practitionerId, session, onSaved, onCo
       </div>}
       {data.sources.cheques !== 'ready' && <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 font-georgia text-sm text-amber-900">Le suivi des chèques est indisponible : l’état des remises en banque n’est pas affiché.</p>}
       {failed && <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 font-georgia text-sm text-amber-900">Actualisation impossible : la liste affichée peut dater.</p>}
-      {message && <div role={message.ok ? 'status' : 'alert'} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 font-georgia text-sm ${message.ok ? 'bg-emerald-50 text-emerald-900' : 'border border-red-200 bg-red-50 text-red-800'}`}>
+      {message && <div role={message.ok ? 'status' : 'alert'} className={`sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 shadow-sm font-georgia text-sm ${message.ok ? 'bg-emerald-50 text-emerald-900' : 'border border-red-200 bg-red-50 text-red-800'}`}>
         <span className="min-w-0 flex-1">{message.text}</span>
         {message.undo && <button type="button" disabled={busy} onClick={() => decide(message.undo, 'open')} className="min-h-[44px] px-2 underline underline-offset-4">Annuler</button>}
       </div>}

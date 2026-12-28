@@ -3,6 +3,7 @@ import OracleSalesGuard from './OracleSalesGuard.jsx'
 import PlacesLibres from './PlacesLibres.jsx'
 import ReadyReply from './ReadyReply.jsx'
 import SessionsToConfirm from './SessionsToConfirm.jsx'
+import { foldTitle } from './gestionUi.js'
 import { useEffect, useState } from 'react'
 
 // Page « Aujourd'hui » du pilotage : la journée, ce qui attend une réponse, la
@@ -92,11 +93,11 @@ function TodayRow({ row, listed, onGo, next }) {
   )
 }
 
-const REQUESTS = ['request', 'request_followup', 'request_booked']
+const REQUESTS = ['request', 'request_followup', 'request_booked', 'request_unbooked']
 
 function TodoRow({ item, onGo, reply }) {
-  const icons = { payment_review: '!', request: '✉', request_followup: '↻', request_booked: '✓', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', waitlist: '⏳', offer_unanswered: '⏳', review: '★' }
-  const urgent = item.kind === 'payment_review'
+  const icons = { payment_review: '!', request: '✉', request_followup: '↻', request_booked: '✉', request_unbooked: '!', email_question: '✍', bank_review: '€', unfinished_payment: '☎', email_delivery: '@', waitlist: '⏳', offer_unanswered: '⏳', review: '★' }
+  const urgent = ['payment_review', 'request_unbooked'].includes(item.kind)
   const detail = REQUESTS.includes(item.kind)
     ? [item.at && item.kind !== 'request_followup' ? `Reçue ${when(item.at)}` : null, item.detail].filter(Boolean).join(' · ')
     : item.kind === 'unfinished_payment'
@@ -116,6 +117,7 @@ function TodoRow({ item, onGo, reply }) {
       </div>
       <div className="col-start-2 min-w-0 flex flex-wrap items-start gap-2">
         {item.phone && <a href={telHref(item.phone)} className={btn}>Appeler</a>}
+        {item.phone && item.kind === 'request_booked' && <a href={telHref(item.phone).replace('tel:', 'sms:')} className={btn}>Message</a>}
         {REQUESTS.includes(item.kind) && <button type="button" className={btn} onClick={() => onGo('demandes', { requestId: item.id })}>Voir la demande</button>}
         {REQUESTS.includes(item.kind) && <ReadyReply request={item} initialKind={item.kind === 'request_followup' ? 'relance' : 'places'} reply={item.kind !== 'request_booked'} {...reply} />}
         {item.group_id && <ReadyReply request={item} reply={false} archive={false} {...reply} />}
@@ -162,7 +164,10 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
     )
   }
 
-  const { summary, today_bookings: today, todo, week, money: cash, online_payments: online, site, to_confirm: toConfirm = [] } = data
+  const { summary, today_bookings: today, todo: everything, week, money: cash, online_payments: online, site, to_confirm: toConfirm = [] } = data
+  // Personnes déjà relancées ou répondues : à part, pour ne pas les mêler à ce qui attend une réponse.
+  const followups = everything.filter((item) => item.kind === 'request_followup')
+  const toDoNow = everything.filter((item) => item.kind !== 'request_followup')
   const nextHour = summary.next_at ? hour(summary.next_at) : null
   const paymentsOk = online.status === 'ok'
 
@@ -232,9 +237,15 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
           <section className={`${card} order-2 md:order-none`} aria-labelledby="sec-todo">
             <h3 id="sec-todo" className="font-georgia text-xl font-medium text-deep">À faire</h3>
             <p className="mb-2 font-georgia text-xs text-mist">Ce qui attend une réponse de votre part, le plus urgent en premier.</p>
-            {todo.length
-              ? <ul>{todo.map((item, i) => <TodoRow key={`${item.kind}-${item.id || i}`} item={item} onGo={onGo} reply={{ practitionerId, practitionerSlug: data.practitioner_slug, session, demo: Boolean(demoData), onDone: () => { if (!demoData) setReload((n) => n + 1) } }} />)}</ul>
+            {toDoNow.length
+              ? <ul>{toDoNow.map((item, i) => <TodoRow key={`${item.kind}-${item.id || i}`} item={item} onGo={onGo} reply={{ practitionerId, practitionerSlug: data.practitioner_slug, session, demo: Boolean(demoData), onDone: () => { if (!demoData) setReload((n) => n + 1) } }} />)}</ul>
               : <p className="py-3 font-georgia text-sm text-emerald-800">Tout est à jour. ✓</p>}
+            {followups.length > 0 && (
+              <details className="mt-2 border-t border-gold/25 pt-1">
+                <summary className={foldTitle}><span className="text-base">À relancer : pas de nouvelle depuis votre réponse <span className="text-mist">({followups.length})</span></span></summary>
+                <ul>{followups.map((item, i) => <TodoRow key={`${item.kind}-${item.id || i}`} item={item} onGo={onGo} reply={{ practitionerId, practitionerSlug: data.practitioner_slug, session, demo: Boolean(demoData), onDone: () => { if (!demoData) setReload((n) => n + 1) } }} />)}</ul>
+              </details>
+            )}
           </section>
 
           <section className={`${card} order-4 md:order-none`} aria-labelledby="sec-cash">

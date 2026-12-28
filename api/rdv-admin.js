@@ -1,3 +1,4 @@
+import { handleIgnoredContacts } from '../lib/rdvRequestTriage.js'
 import { titreSansTiret } from '../lib/sansTiretsLongs.js'
 import { getIncompleteReservations, setIncompleteFollowup } from '../lib/rdvIncompleteReservations.js'
 import { getBookingBalances, getDayPayments } from '../lib/rdvDayPayments.js'
@@ -1029,6 +1030,10 @@ export default async function handler(req, res) {
     case 'phone-search': {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await searchByPhone({ db: supabase, userId, query: req.query })
+      return res.status(result.status).json(result.body)
+    }
+    case 'ignored-contacts': {
+      const result = await handleIgnoredContacts({ db: supabase, userId, method: req.method, query: req.query, body: req.body || {} })
       return res.status(result.status).json(result.body)
     }
     case 'request-followup': {

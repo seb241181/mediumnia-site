@@ -9,7 +9,7 @@ export default function BankPendingDetails({ result, title, when }) {
   return (
     <>
       <p className="font-georgia text-xs uppercase tracking-[.16em] text-gold">Virement bancaire</p>
-      <h1 className="mt-3 font-georgia text-2xl font-semibold">{noAutoExpiry ? 'Votre rendez-vous est réservé' : 'Créneau bloqué provisoirement'}</h1>
+      <h1 className="mt-3 font-georgia text-2xl font-semibold">{noAutoExpiry ? <>Votre <span className="whitespace-nowrap">rendez-vous</span> est réservé</> : 'Créneau bloqué provisoirement'}</h1>
       {result.afterFailure && (
         <div className="mt-4 rounded-xl border-2 border-gold bg-white p-4 font-georgia leading-relaxed">
           <p className="text-base font-semibold">Le paiement n’est pas passé, mais votre <span className="whitespace-nowrap">rendez-vous</span> est bien enregistré.</p>

@@ -16,7 +16,7 @@ export default function KeepWithoutPaying({ bank, focus, amount }) {
       {bank.error && <p role="alert" className="mt-3 font-georgia text-sm text-red-800">{bank.error}</p>}
       <button type="button" disabled={bank.busy} onClick={bank.submit}
         className="mt-4 min-h-12 w-full rounded-xl bg-gold px-4 py-3 font-georgia text-base font-semibold text-deep hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40 disabled:opacity-60">
-        {bank.busy ? 'Enregistrement en cours…' : 'Enregistrer mon rendez-vous quand même'}
+        {bank.busy ? 'Enregistrement en cours…' : <>Enregistrer mon <span className="whitespace-nowrap">rendez-vous</span> quand même</>}
       </button>
     </section>
   )

@@ -75,6 +75,7 @@ const LABELS = {
   rdv_next_slot_chosen: 'RDV · prochains créneaux choisis en un geste',
   rdv_resume_opened: 'RDV · réservations reprises depuis le rappel',
   rdv_moment_chosen: 'RDV · moment de la journée choisi',
+  rdv_nearby_chosen: 'RDV · heure choisie un jour voisin',
   rdv_waitlist_joined: 'RDV · inscriptions « Prévenez-moi »',
 }
 

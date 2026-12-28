@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import LegalFooter from '../LegalFooter'
 import RdvDepositCheckout from './RdvDepositCheckout'
 import NextSlots from './NextSlots.jsx'
+import NearbyDays from './NearbyDays.jsx'
 import SlotAlertForm from './SlotAlertForm.jsx'
 import SlotChoices from './SlotChoices.jsx'
 import { hourLabel, isSlotFree, parseResume, parseSession } from '../../lib/rdvNextSlots.js'
@@ -976,11 +977,21 @@ export default function RdvPublic({ onBack, onNavigate }) {
 
   const flowRef = useRef(null)
   const slotsRef = useRef(null)
+  const dayTouchedAt = useRef(0)
   const alertRef = useRef(null)
   const [moment, setMoment] = useState('any')
   const [alertOpen, setAlertOpen] = useState(false)
   useEffect(() => { if (flowRef.current && flowRef.current.getBoundingClientRect().top < 0) revealSoftly(flowRef.current, 'start') }, [step])
-  useEffect(() => { if (date) revealSoftly(slotsRef.current, 'start') }, [date])
+  useEffect(() => {
+    dayTouchedAt.current = Date.now()
+    if (date) revealSoftly(slotsRef.current, 'start')
+  }, [date])
+  // Les heures arrivent après le toucher : la page se place sur le jour choisi,
+  // sauf si la personne a déjà continué plus bas ou est passée à autre chose.
+  function showDayTimes() {
+    const el = slotsRef.current
+    if (el && Date.now() - dayTouchedAt.current < 4000 && el.getBoundingClientRect().top >= 72) revealSoftly(el, 'start')
+  }
   useEffect(() => { trackMediumiaMetric('rdv_view', metricSource) }, [metricSource])
 
   useEffect(() => {
@@ -1150,8 +1161,8 @@ export default function RdvPublic({ onBack, onNavigate }) {
     setTime(t); setBookingError(null)
   }
   // Un des prochains créneaux libres : jour et heure choisis d'un seul geste.
-  function pickNextSlot(slot) {
-    trackMediumiaMetric('rdv_next_slot_chosen', metricSource)
+  function pickNextSlot(slot, metric = 'rdv_next_slot_chosen') {
+    trackMediumiaMetric(metric, metricSource)
     setDate(new Date(`${slot.date}T12:00:00`))
     selectTime(slot.time)
     setStep(2)
@@ -1556,7 +1567,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   moment={moment}
                   onMoment={chooseMoment}
                   onEarlier={openAlert}
-                  onPick={pickNextSlot}
+                  onPick={slot => pickNextSlot(slot)}
                   onShown={noteDatesShown}
                   fallback={!date && nextAvailableDate && (
                     <button
@@ -1583,13 +1594,23 @@ export default function RdvPublic({ onBack, onNavigate }) {
                 />
                 {date && (
                   <div ref={slotsRef} className="mt-6 scroll-mt-24">
-                    <p className="font-georgia text-sm font-semibold text-deep capitalize mb-3">{fmt(date)}</p>
+                    <p className="font-georgia text-sm font-semibold text-deep first-letter:uppercase mb-3">{fmt(date)}</p>
                     <TimeSlots
                       practitionerSlug={slug}
                       date={date}
                       service={service}
                       selected={time}
                       onSelect={pickDayTime}
+                    />
+                    <NearbyDays
+                      practitionerSlug={slug}
+                      serviceSlug={service.slug}
+                      horizonDays={configData.horizonDays}
+                      date={date}
+                      dateKey={toDateStr(date)}
+                      moment={moment}
+                      onReady={showDayTimes}
+                      onPick={slot => pickNextSlot(slot, 'rdv_nearby_chosen')}
                     />
                     {time && (
                       <button

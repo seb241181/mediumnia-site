@@ -644,7 +644,7 @@ function TimeSlots({ practitionerSlug, date, service, selected, onSelect }) {
                     : 'border-gold/30 text-deep hover:border-gold hover:bg-gold/10'
                 }`}
               >
-                {slot.time}
+                {hourLabel(slot.time)}
               </button>
             ))}
           </div>
@@ -976,10 +976,11 @@ export default function RdvPublic({ onBack, onNavigate }) {
 
   const flowRef = useRef(null)
   const slotsRef = useRef(null)
-  const continueRef = useRef(null)
+  const alertRef = useRef(null)
+  const [moment, setMoment] = useState('any')
+  const [alertOpen, setAlertOpen] = useState(false)
   useEffect(() => { if (flowRef.current && flowRef.current.getBoundingClientRect().top < 0) revealSoftly(flowRef.current, 'start') }, [step])
   useEffect(() => { if (date) revealSoftly(slotsRef.current, 'start') }, [date])
-  useEffect(() => { if (time) revealSoftly(continueRef.current) }, [time])
   useEffect(() => { trackMediumiaMetric('rdv_view', metricSource) }, [metricSource])
 
   useEffect(() => {
@@ -1157,6 +1158,22 @@ export default function RdvPublic({ onBack, onNavigate }) {
   }
   const nextAvailableKey = Object.keys(dayAvail).filter(key => dayAvail[key] === true).sort()[0]
   const nextAvailableDate = nextAvailableKey ? new Date(`${nextAvailableKey}T12:00:00`) : null
+  // Une heure touchée suffit : on passe aux coordonnées, le retour reste possible.
+  function pickDayTime(t) {
+    selectTime(t)
+    setStep(2)
+  }
+  function chooseMoment(value) {
+    setMoment(value)
+    if (!funnelSent.current.has('moment')) {
+      funnelSent.current.add('moment')
+      trackMediumiaMetric('rdv_moment_chosen', metricSource)
+    }
+  }
+  function openAlert() {
+    setAlertOpen(true)
+    requestAnimationFrame(() => revealSoftly(alertRef.current, 'start'))
+  }
   function noteDatesShown() { if (requiresDeposit) trackFunnel('rdv_funnel_dates') }
 
   async function handleSubmitRequest(requestForm) {
@@ -1438,7 +1455,7 @@ export default function RdvPublic({ onBack, onNavigate }) {
   }
 
   return (
-    <div className="cosmic-page cosmic-page--rdv min-h-screen bg-cream text-deep">
+    <div data-gardien={step === 0 ? undefined : 'haut'} className="cosmic-page cosmic-page--rdv min-h-screen bg-cream text-deep">
       <header className="cosmic-page__header sticky top-0 z-50 bg-cream/95 backdrop-blur-sm border-b border-gold/20">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
           <button onClick={onBack} className="font-georgia text-deep tracking-[0.18em] text-sm font-semibold">✦ MEDIUMIA</button>
@@ -1536,6 +1553,9 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   practitionerSlug={slug}
                   serviceSlug={service.slug}
                   horizonDays={configData.horizonDays}
+                  moment={moment}
+                  onMoment={chooseMoment}
+                  onEarlier={openAlert}
                   onPick={pickNextSlot}
                   onShown={noteDatesShown}
                   fallback={!date && nextAvailableDate && (
@@ -1569,27 +1589,31 @@ export default function RdvPublic({ onBack, onNavigate }) {
                       date={date}
                       service={service}
                       selected={time}
-                      onSelect={selectTime}
+                      onSelect={pickDayTime}
                     />
                     {time && (
                       <button
-                        ref={continueRef}
                         onClick={() => setStep(2)}
                         className="mt-6 w-full font-georgia py-4 rounded-xl bg-gold text-deep font-bold hover:bg-gold/90 transition-colors"
                       >
-                        Continuer : {time} →
+                        Continuer : {hourLabel(time)} →
                       </button>
                     )}
                   </div>
                 )}
+                <div ref={alertRef} className="scroll-mt-24">
                 <SlotAlertForm
                   key={`${service.slug}:${accountUser && accountProfile ? 'profil' : ''}`}
                   practitionerSlug={slug}
                   practitionerFirstName={practitioner?.name?.split(' ')[0]}
                   serviceSlug={service.slug}
                   prefill={accountUser ? { ...bookingPrefill(accountProfile), email: accountUser.email } : null}
+                  moment={moment}
+                  open={alertOpen}
+                  onToggle={() => setAlertOpen(value => !value)}
                   onJoined={() => trackMediumiaMetric('rdv_waitlist_joined', metricSource)}
                 />
+                </div>
               </div>
             )}
 

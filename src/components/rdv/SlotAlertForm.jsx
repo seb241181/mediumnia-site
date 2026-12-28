@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react'
 // « Prévenez-moi si une place se libère » : la personne rejoint la liste
 // d'attente du secrétariat. Aucun message automatique : Sébastien la contacte.
 
-const PERIODS = [['any', 'Peu importe'], ['morning', 'Le matin'], ['afternoon', 'L’après-midi']]
+const PERIODS = [['any', 'Peu importe'], ['morning', 'Le matin'], ['afternoon', 'L’après-midi'], ['late', 'Dès 16 h']]
 
 const ERRORS = {
   first_name_required: 'Indiquez votre prénom.',
@@ -16,13 +16,14 @@ const ERRORS = {
 const inputClass = 'w-full rounded-xl border border-gold/30 bg-white px-4 py-3 font-georgia text-base text-deep focus:border-gold/70 focus:outline-none'
 const labelClass = 'mb-1 block font-georgia text-xs text-mist'
 
-export default function SlotAlertForm({ practitionerSlug, practitionerFirstName = 'Sébastien', serviceSlug, prefill = null, onJoined }) {
+export default function SlotAlertForm({ practitionerSlug, practitionerFirstName = 'Sébastien', serviceSlug, prefill = null, moment = 'any', open, onToggle, onJoined }) {
   const id = useId()
   const key = useRef(null)
-  const [open, setOpen] = useState(false)
-  const [form, setForm] = useState({ firstName: prefill?.firstName || '', phone: prefill?.phone || '', email: prefill?.email || '', period: 'any', website: '' })
+  const [form, setForm] = useState({ firstName: prefill?.firstName || '', phone: prefill?.phone || '', email: prefill?.email || '', period: null, website: '' })
   const [state, setState] = useState('idle')
   const [error, setError] = useState('')
+  // Tant que la personne n'a rien coché, on reprend le moment choisi plus haut.
+  const period = form.period ?? moment
   const set = (field) => (event) => { key.current = null; setError(''); setForm(current => ({ ...current, [field]: event.target.value })) }
 
   async function submit(event) {
@@ -39,7 +40,7 @@ export default function SlotAlertForm({ practitionerSlug, practitionerFirstName 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           practitioner_slug: practitionerSlug, service_slug: serviceSlug, idempotency_key: key.current,
-          first_name: form.firstName.trim(), phone: form.phone.trim(), email: form.email.trim(), period: form.period, website: form.website,
+          first_name: form.firstName.trim(), phone: form.phone.trim(), email: form.email.trim(), period, website: form.website,
         }),
       })
       const body = await response.json().catch(() => ({}))
@@ -67,7 +68,7 @@ export default function SlotAlertForm({ practitionerSlug, practitionerFirstName 
 
   return (
     <div className="mt-6 rounded-2xl border border-gold/30 bg-white/60">
-      <button type="button" aria-expanded={open} aria-controls={`${id}-form`} onClick={() => setOpen(value => !value)}
+      <button type="button" aria-expanded={open} aria-controls={`${id}-form`} onClick={onToggle}
         className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left font-georgia text-sm text-deep">
         <span><span className="block text-mist">Aucune date ne vous convient ?</span><span className="font-semibold">Prévenez-moi si une place se libère</span></span>
         <span aria-hidden="true" className="text-gold">{open ? '−' : '+'}</span>
@@ -92,8 +93,8 @@ export default function SlotAlertForm({ practitionerSlug, practitionerFirstName 
             <legend className={labelClass}>Vous préférez</legend>
             <div className="flex flex-wrap gap-2">
               {PERIODS.map(([value, label]) => (
-                <label key={value} className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 font-georgia text-sm text-deep focus-within:outline focus-within:outline-2 focus-within:outline-gold ${form.period === value ? 'border-gold bg-gold/20 font-semibold' : 'border-gold/30 bg-white'}`}>
-                  <input type="radio" name={`${id}-period`} value={value} checked={form.period === value} onChange={set('period')} className="sr-only" />
+                <label key={value} className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 font-georgia text-sm text-deep focus-within:outline focus-within:outline-2 focus-within:outline-gold ${period === value ? 'border-gold bg-gold/20 font-semibold' : 'border-gold/30 bg-white'}`}>
+                  <input type="radio" name={`${id}-period`} value={value} checked={period === value} onChange={set('period')} className="sr-only" />
                   {label}
                 </label>
               ))}

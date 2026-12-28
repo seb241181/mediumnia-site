@@ -97,18 +97,25 @@ function holdsStartingIn(holds, startMs, endMs) {
  *
  * Avec &next=N (6 au plus), la réponse contient aussi les N premiers créneaux
  * libres de la période, deux par jour au maximum : next: [{ date, time }].
+ * &moment=morning|afternoon|late limite ces créneaux au matin, à l'après-midi ou
+ * aux heures dès 16 h ; « days » dit toujours si le jour a une place.
  */
 const NEXT_PER_DAY = 2
+const MOMENTS = { any: () => true, morning: (t) => t < '12:00', afternoon: (t) => t >= '12:00', late: (t) => t >= '16:00' }
 
 async function handleRange(req, res, slug) {
   const { from, service_slug: serviceSlug } = req.query
   const days = Number(req.query.days)
   const nextWanted = req.query.next === undefined ? 0 : Number(req.query.next)
 
+  const moment = req.query.moment ?? 'any'
+
   if (!DATE_RE.test(from) || !Number.isInteger(days) || days < 1 || days > 31)
     return res.status(400).json({ error: 'Paramètres from/days invalides (31 jours maximum)' })
   if (!Number.isInteger(nextWanted) || nextWanted < 0 || nextWanted > 6)
     return res.status(400).json({ error: 'Paramètre next invalide (6 maximum)' })
+  if (!Object.hasOwn(MOMENTS, moment))
+    return res.status(400).json({ error: 'Paramètre moment invalide' })
   if (!serviceSlug || !SERVICE_SLUG_RE.test(serviceSlug))
     return res.status(400).json({ error: 'Paramètre service_slug manquant ou invalide' })
 
@@ -248,7 +255,7 @@ async function handleRange(req, res, slug) {
     const free = generateSlots(date, rules, googleBusy, existingBusy, offsetMs, svc.duration_min, bufBeforeMs, bufAfterMs)
       .filter(slot => slot.available && parisTimeToUTC(date, slot.time, offsetMs).getTime() >= earliestBookableAt)
     result[date] = free.length > 0
-    for (const slot of free.slice(0, NEXT_PER_DAY)) {
+    for (const slot of free.filter(s => MOMENTS[moment](s.time)).slice(0, NEXT_PER_DAY)) {
       if (next.length < nextWanted) next.push({ date, time: slot.time })
     }
   }

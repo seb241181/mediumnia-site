@@ -148,6 +148,23 @@ test('payments in progress count in the daily maximum, exactly as at payment tim
   assert.equal(open.body.slots.some((s) => s.available), true)
 })
 
+test('moment of the day filters the next slots only, never the calendar days', async () => {
+  const query = { practitioner: 'sebastien-seguin', service_slug: 'consultation', from: '2031-03-03', days: '14', next: '6' }
+  const all = (await call(query)).body
+  for (const [moment, fits] of [['morning', (t) => t < '12:00'], ['afternoon', (t) => t >= '12:00'], ['late', (t) => t >= '16:00']]) {
+    const { body } = await call({ ...query, moment })
+    assert.ok(body.next.every((s) => fits(s.time)), moment)
+    assert.deepEqual(body.days, all.days)
+    for (const slot of body.next) {
+      const day = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date: slot.date })
+      assert.ok(day.body.slots.some((s) => s.time === slot.time && s.available))
+    }
+  }
+  assert.ok((await call({ ...query, moment: 'afternoon' })).body.next.length > 0)
+  assert.deepEqual((await call({ ...query, moment: 'any' })).body.next, all.next)
+  for (const moment of ['soir', 'toString', ['late']]) assert.equal((await call({ ...query, moment })).status, moment[0] === 'late' ? 200 : 400)
+})
+
 test('next free slots come from the same engine: chronological, two per day at most, all bookable in the day view', async () => {
   const query = { practitioner: 'sebastien-seguin', service_slug: 'consultation', from: '2031-03-03', days: '14' }
   const { body } = await call({ ...query, next: '3' })

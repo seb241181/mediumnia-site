@@ -45,3 +45,5 @@
 .agenda-calendar-toolbar button,.agenda-day-note button,.agenda-phone-search button,.agenda-move-form button,.agenda-secondary-action{font-family:Georgia,'Times New Roman',serif;font-size:14px}
 .agenda-calendar-toolbar button{min-width:44px}
 @media(max-width:700px){.unified-agenda{padding:12px}.agenda-event{font-size:11px}.unified-agenda .fc{font-size:12px}}
+/* Tablette : la date au-dessus, les commandes dessous, sans se toucher. */
+@media(max-width:900px){.agenda-calendar-toolbar{grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px}.agenda-calendar-toolbar h3{grid-row:1}.agenda-calendar-navigation{grid-row:2;justify-content:center}.agenda-calendar-views{grid-row:3;justify-content:center}}

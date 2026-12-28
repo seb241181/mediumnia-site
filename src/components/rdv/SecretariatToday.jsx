@@ -208,7 +208,7 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
               <a href="/rdv?vue=agenda" className="font-georgia text-sm text-deep underline decoration-gold/50 underline-offset-4">Ouvrir l’agenda</a>
             </div>
             <p className="mb-3 font-georgia text-xs text-mist">Rendez-vous pris{week[0]?.max != null ? `, sur ${week[0].max} maximum par jour` : ''}.</p>
-            <ol className="grid grid-cols-7 gap-1.5">
+            <ol className="grid grid-cols-4 gap-1.5 lg:grid-cols-7">
               {week.map((d, i) => (
                 <li key={d.day} className={`rounded-xl border px-0.5 py-2 text-center ${i === 0 ? 'border-deep' : 'border-gold/25'}`}>
                   <p className="font-georgia text-[11px] text-mist">{dayShort(d.day)}</p>

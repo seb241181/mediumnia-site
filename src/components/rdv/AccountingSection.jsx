@@ -106,9 +106,9 @@ const ARTIST_AUTHOR_EFFECTIVE_RATE =
 
 function SummaryCard({ label, value, note, wide = false }) {
   return (
-    <div className={`rounded-xl border border-gold/20 bg-white/55 px-4 py-4${wide ? ' col-span-2' : ''}`}>
+    <div className={`rounded-xl border border-gold/20 bg-white/55 px-3 py-4 sm:px-4${wide ? ' col-span-2' : ''}`}>
       <p className="font-georgia text-[10px] uppercase tracking-[0.15em] text-gold">{label}</p>
-      <p className="mt-1 whitespace-nowrap font-georgia text-2xl font-medium text-deep" style={{ fontVariantNumeric: 'tabular-nums' }}>{value}</p>
+      <p className="mt-1 whitespace-nowrap font-georgia text-lg font-medium text-deep sm:text-2xl" style={{ fontVariantNumeric: 'tabular-nums' }}>{value}</p>
       {note && <p className="mt-1 font-georgia text-[11px] text-mist">{note}</p>}
     </div>
   )

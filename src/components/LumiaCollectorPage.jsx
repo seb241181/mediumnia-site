@@ -1,5 +1,6 @@
 import { sansTiretsLongs } from '../../lib/sansTiretsLongs.js'
 import LumiaMemory from './LumiaMemory.jsx'
+import LumiaGive from './LumiaGive.jsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { lumiaHistoryFromTurns } from '../../lib/lumiaConversation.js'
 import { extractLumiaCards, lumiaDraftCards, LUMIA_MAX_CARDS } from '../../lib/lumiaCards.js'
@@ -398,10 +399,15 @@ function CollectorSpace({session,user,signOut}) {
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5E5874]"><span className="break-all">Compte MediumIA : {user.email}</span><button className={secondary} disabled={busy} onClick={()=>signOut()}>Déconnexion</button></div>
     {status&&<p role="status" className="rounded-xl border border-[#C9A84C]/45 p-3 text-sm text-[#8A6514]">{status}</p>}
     {!access&&<section className={panel}><p>{busy?'Ouverture de ton espace…':'Impossible de vérifier ton accès.'}</p>{!busy&&<button className={primary+' mt-3'} onClick={refresh}>Réessayer</button>}</section>}
-    {access&&!access.active&&<section className={panel}>
+    {access?.given&&<section className={panel} role="status">
+      <h2 className="font-georgia text-2xl text-[#8A6514]">C’est transmis</h2>
+      <p className="mt-2 text-sm [overflow-wrap:anywhere]">L’accès à Lumïa est maintenant rattaché à {access.given}. Préviens cette personne : il lui suffit d’ouvrir mediumia.fr/lumia et de se connecter, ou de créer son compte gratuit, avec cette adresse.</p>
+    </section>}
+    {access&&!access.active&&!access.given&&<section className={panel}>
       <h2 className="font-georgia text-2xl text-[#8A6514]">Retrouvons ton oracle</h2>
       <p className="mt-2 text-sm">Ton compte MediumIA est bien connecté. Lumïa est réservée à ceux qui ont acheté le jeu : l’accès est associé à l’adresse e-mail de ton achat. Aucun code à conserver.</p>
       <p className="mt-3 text-sm">Si tu as déjà acheté l’oracle, vérifie que tu utilises la même adresse e-mail. Si ton accès n’apparaît pas encore, contacte MediumIA : nous retrouverons ta commande.</p>
+      <p className="mt-3 text-sm"><strong>On t’a offert l’oracle ?</strong> La personne qui l’a acheté peut te transmettre l’accès : elle se connecte sur mediumia.fr/lumia avec son adresse d’achat, ouvre le menu et choisit « J’offre mon oracle ».</p>
       <div className="mt-4 flex flex-wrap gap-2"><button className={primary} onClick={refresh} disabled={busy}>Actualiser mon espace</button><a className={secondary} href="/oracle">Découvrir l’oracle</a></div>
     </section>}
   </Shell>
@@ -516,6 +522,7 @@ function CollectorSpace({session,user,signOut}) {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
           <button type="button" className={menuItem+' text-[#8A6514]'} onClick={newConversation} disabled={busy}>{Icon.compose}<span>Nouvelle conversation</span></button>
           <LumiaMemory call={call} disabled={busy} onChange={setMemoryOn}/>
+          {!archive.length&&!turns.length&&!memoryOn&&<LumiaGive call={call} disabled={busy} email={user.email} onGiven={to=>{setMenuOpen(false);setAccess({active:false,given:to})}}/>}
           {archiveError&&<p role="alert" className="px-3 py-2 text-sm">{archiveError} <button className="underline" disabled={busy} onClick={loadArchive}>Réessayer</button></p>}
           {!conversations.length&&!archiveError&&<p className="px-3 py-3 text-sm leading-snug text-[#5E5874]">Aucune conversation conservée. Coche « Conserver » au début d’un échange pour la retrouver ici.</p>}
           <ul className="mt-1 space-y-1">

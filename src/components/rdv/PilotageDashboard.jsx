@@ -44,6 +44,8 @@ const LABELS = {
   rdv_funnel_dates: 'RDV payants · dates libres affichées',
   rdv_funnel_day: 'RDV payants · jour ouvert dans le calendrier',
   rdv_funnel_slot: 'RDV payants · créneaux choisis',
+  rdv_funnel_contact_started: 'RDV payants · coordonnées commencées',
+  rdv_funnel_contact_missing: 'RDV payants · coordonnées incomplètes au moment de valider',
   rdv_funnel_contact: 'RDV payants · coordonnées validées',
   rdv_funnel_paypal_buttons: 'RDV payants · boutons PayPal affichés',
   rdv_funnel_arrhes_order: 'RDV · commandes arrhes PayPal',

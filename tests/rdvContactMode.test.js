@@ -121,7 +121,8 @@ test('compte : proposé, jamais imposé ni créé avant le paiement', () => {
   const choices = read('src/components/rdv/RdvContactChoices.jsx')
   const invite = read('src/components/account/AccountInvite.jsx')
   assert.match(choices, /Créer mon espace MediumIA gratuitement/)
-  assert.match(choices, /Continuer sans créer de compte/)
+  assert.match(choices, /type="checkbox" name="rdv-account-choice"/)
+  assert.match(form, /wantsAccount: ''/)
   assert.match(choices, /Déjà un espace \? Se connecter/)
   // Le choix n'est pas une condition de validation et ne déclenche rien.
   assert.ok(form.indexOf('function validate() {') > form.indexOf('function ContactForm('))

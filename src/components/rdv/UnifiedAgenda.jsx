@@ -1,3 +1,4 @@
+import { SERVICE_CHANGE_ERRORS } from '../../lib/serviceChange.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
@@ -160,15 +161,6 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
       .catch(() => { if (!controller.signal.aborted) setNoteState({ body: '', saved: '', loading: false, saving: false, message: 'Note indisponible.' }) })
     return () => controller.abort()
   }, [noteKey, noteDate, practitionerId, session?.access_token])
-
-  const SERVICE_CHANGE_ERRORS = {
-    booking_changed: 'Ce rendez-vous a été modifié entre-temps. Actualisez l’agenda puis réessayez.',
-    booking_not_movable: 'Seul un rendez-vous MediumIA confirmé peut changer de prestation.',
-    same_service: 'C’est déjà la prestation de ce rendez-vous.',
-    service_not_available: 'Cette prestation n’est plus proposée.',
-    service_duration_mismatch: 'Cette prestation n’a pas la même durée : le rendez-vous ne peut pas en changer.',
-    payment_busy: 'Un paiement PayPal du solde est en cours pour ce rendez-vous. Réessayez une fois le paiement terminé.',
-  }
 
   async function changeService(event) {
     event.preventDefault()

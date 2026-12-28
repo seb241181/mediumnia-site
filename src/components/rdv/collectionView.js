@@ -25,6 +25,7 @@ export function amountLabel(row) {
 }
 
 export function noteLines(row) {
+  if (row.status === 'closed') return []
   const notes = new Set(row.notes || [])
   const lines = []
   if (notes.has('payment_noted') && row.noted_payment) {
@@ -55,7 +56,7 @@ export function paymentLines(row) {
   })
 }
 
-const euros = cents => cents === null || cents === undefined ? '' : (cents / 100).toFixed(2)
+const euros = cents => cents === null || cents === undefined ? '' : (cents / 100).toFixed(2).replace('.', ',')
 export const toCents = value => {
   const text = String(value ?? '').trim().replace(/\s|€/g, '').replace(',', '.')
   if (!/^\d{1,6}(\.\d{1,2})?$/.test(text)) return null

@@ -30,10 +30,12 @@ function PayForm({ row, services, session, practitionerId, onBack, onPaid }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const request = useRef(null)
+  const start = useRef(null)
+  useEffect(() => { start.current?.scrollIntoView({ block: 'start' }) }, [])
   const set = name => event => setForm(current => ({ ...current, [name]: event.target.value }))
   const setTotal = value => setForm(current => {
     const cents = Number(String(value).replace(',', '.'))
-    return { ...current, total: value, amount: Number.isFinite(cents) && value !== '' ? Math.max(0, cents - row.paid_cents / 100).toFixed(2) : '' }
+    return { ...current, total: value, amount: Number.isFinite(cents) && value !== '' ? Math.max(0, cents - row.paid_cents / 100).toFixed(2).replace('.', ',') : '' }
   })
   const check = checkForm(form, row)
   const upcoming = row.starts_at && Date.parse(row.starts_at) > Date.now()
@@ -67,7 +69,7 @@ function PayForm({ row, services, session, practitionerId, onBack, onPaid }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form ref={start} onSubmit={submit} className="space-y-4 scroll-mt-4">
       <button type="button" onClick={onBack} className="min-h-[44px] font-georgia text-sm text-deep underline decoration-gold/50 underline-offset-4">← Retour à la liste</button>
       <div className="rounded-xl border border-gold/25 bg-white p-4">
         <p className="font-georgia text-lg text-deep [overflow-wrap:anywhere]">{row.customer_name || row.title}</p>
@@ -93,7 +95,7 @@ function PayForm({ row, services, session, practitionerId, onBack, onPaid }) {
           <input inputMode="decimal" value={form.travel} onChange={set('travel')} className={`mt-1 ${field}`} placeholder="facultatif" />
         </label>
       </div>
-      {row.usual_cents && !form.total && <button type="button" onClick={() => setTotal((row.usual_cents / 100).toFixed(2))} className={soft}>Utiliser le tarif habituel : {money(row.usual_cents)}</button>}
+      {row.usual_cents && !form.total && <button type="button" onClick={() => setTotal((row.usual_cents / 100).toFixed(2).replace('.', ','))} className={soft}>Utiliser le tarif habituel : {money(row.usual_cents)}</button>}
       <label className="block font-georgia text-sm text-mist">Montant reçu maintenant (€)
         <input inputMode="decimal" value={form.amount} onChange={set('amount')} required className={`mt-1 ${field} text-xl`} />
       </label>
@@ -201,7 +203,7 @@ export default function CollectionPanel({ practitionerId, session, onSaved, onCo
   }, [load])
 
   const reload = () => { setFailed(false); return load() }
-  const show = id => { setTab(id); setLimit(PAGE); setSelecting(false); setSelected(new Set()) }
+  const show = id => { setTab(id); setMessage(null); setLimit(PAGE); setSelecting(false); setSelected(new Set()) }
   const toTop = () => top.current?.scrollIntoView({ block: 'start' })
 
   async function loadOlder() {
@@ -254,7 +256,7 @@ export default function CollectionPanel({ practitionerId, session, onSaved, onCo
   const visible = filterRows(rows, search)
   const chosen = rows.filter(row => selected.has(row.key))
   const ignored = [...data.ignored, ...older.ignored]
-  const cardProps = { busy, onPay: row => { setMessage(null); setPaying(row); setTimeout(toTop) }, onDecide: decide, onConfirmSession: id => onConfirmSession(id, true) }
+  const cardProps = { busy, onPay: row => { setMessage(null); setPaying(row) }, onDecide: decide, onConfirmSession: id => onConfirmSession(id, true) }
 
   return (
     <div ref={top} className="space-y-4 scroll-mt-4">
@@ -281,7 +283,7 @@ export default function CollectionPanel({ practitionerId, session, onSaved, onCo
         ))}
       </div>
       {rows.length > 8 && <input type="search" value={search} onChange={event => { setSearch(event.target.value); setLimit(PAGE) }} aria-label="Chercher un client" placeholder="Chercher un client" className={field} />}
-      {tab === 'verify' && rows.length > 1 && <button type="button" onClick={() => { setSelecting(!selecting); setSelected(new Set()) }} className={`${soft} w-full`}>{selecting ? 'Terminer la sélection' : 'En classer plusieurs d’un coup'}</button>}
+      {['due', 'verify'].includes(tab) && rows.length > 1 && <button type="button" onClick={() => { setSelecting(!selecting); setSelected(new Set()) }} className={`${soft} w-full`}>{selecting ? 'Terminer la sélection' : 'En classer plusieurs d’un coup'}</button>}
       {visible.length === 0
         ? <p className="rounded-xl border border-dashed border-gold/30 p-5 text-center font-georgia text-sm text-mist">{search ? 'Aucun rendez-vous à ce nom ici.' : googleDown ? 'Rien côté MediumIA. Google Agenda reste à vérifier.' : 'Rien dans cette rubrique.'}</p>
         : <ul className="space-y-3">{visible.slice(0, limit).map(row => <Card key={row.key} row={row} {...cardProps} selecting={selecting} selected={selected.has(row.key)} onSelect={key => setSelected(current => { const next = new Set(current); if (!next.delete(key) && next.size < 60) next.add(key); return next })} />)}</ul>}

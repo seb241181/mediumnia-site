@@ -49,6 +49,7 @@ test('un événement Google sans règlement est visible, sans montant inventé',
   assert.equal(amountLabel(usual), 'Montant à préciser')
   assert.equal(result.known_remaining_cents, 14000)
   assert.equal(result.unknown_count, 1)
+  assert.equal(stated.customer_name, 'Client Fictif')
   assert.equal(result.verify[0].notes.includes('unclear_event'), true)
 })
 
@@ -115,7 +116,7 @@ test('paiement noté dans le titre : proposé, jamais compté comme encaissé', 
   const row = only(build({ google: { status: 'ready', events: [ev('evt00001', '2026-10-09T08:00:00Z', 'Agathe 20€ chèque 50€ espèce')] } }))
   assert.equal(row.status, 'verify'); assert.equal(row.paid_cents, 0)
   assert.match(noteLines(row)[0], /20,00.*chèque \+ 50,00.*espèces.*Absent du registre/)
-  assert.deepEqual([initialForm(row).total, initialForm(row).amount, initialForm(row).method], ['70.00', '20.00', 'check'])
+  assert.deepEqual([initialForm(row).total, initialForm(row).amount, initialForm(row).method], ['70,00', '20,00', 'check'])
 })
 
 test('décisions : offerte, non effectuée, ailleurs → historique ; chèque impayé reste à vérifier', () => {

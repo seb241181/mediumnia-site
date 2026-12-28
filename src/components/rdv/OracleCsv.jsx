@@ -34,7 +34,7 @@ export default function OracleCsv({request}){
   }
   return <details className="mt-4"><summary>Anciens acheteurs · aperçu CSV</summary>
     <p>email;nom;reference;date;origine · 500 lignes maximum · {test?'TEST · @example.invalid uniquement.':''} Aperçu avant confirmation, sans envoi.</p>
-    <input type="file" aria-label="Fichier CSV" accept=".csv" disabled={busy} onChange={preview}/>
+    <input type="file" className="max-w-full" aria-label="Fichier CSV" accept=".csv" disabled={busy} onChange={preview}/>
     <p role="status">{busy?'Vérification…':status}</p>
     {pending&&<button type="button" disabled={busy} onClick={commit}>Confirmer l’import vérifié</button>}
     <ol className="max-h-72 overflow-auto break-words">{rows.map(r=><li key={r.line}>{r.line} · {r.email} · {r.name} · {r.origin} · {r.ref} · {r.date} — <strong>{r.status}</strong></li>)}</ol>

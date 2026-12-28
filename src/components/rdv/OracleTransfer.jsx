@@ -51,7 +51,7 @@ export default function OracleTransfer({request}) {
         <li>{check.activated?'Accès ouvert par l’acheteur, mais jamais utilisé.':'Accès pas encore ouvert par l’acheteur.'}</li>
         <li>{check.account?'La personne qui reçoit a déjà un compte MediumIA : Lumïa s’ouvrira à sa prochaine visite.':'La personne qui reçoit devra créer son compte gratuit avec cette adresse.'}</li>
       </ul>
-      <label className="flex items-start gap-3 font-georgia text-sm text-deep"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>L’acheteur m’a confirmé ce transfert depuis son adresse d’achat.</span></label>
+      <label className="flex items-start gap-3 font-georgia text-sm text-deep"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-gold" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>L’acheteur m’a confirmé ce transfert depuis son adresse d’achat.</span></label>
       <div className="flex flex-wrap gap-2"><button type="button" className={btnMain} disabled={busy||!confirmed} onClick={()=>run(true)}>{busy?'Un instant…':'Transmettre l’accès'}</button><button type="button" className={btn} disabled={busy} onClick={()=>{setCheck(null);setConfirmed(false)}}>Annuler</button></div>
     </div>}
     {error&&<p role="alert" className={'mt-3 '+alertBox}>{error}</p>}

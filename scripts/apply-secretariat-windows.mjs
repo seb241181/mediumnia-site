@@ -122,7 +122,7 @@ source = once(source, `  const canSeePilotage = practitioners.some(p => p.slug =
 
 // Les raccourcis de la page « Aujourd'hui » ouvrent la bonne fenêtre.
 source = once(source, `                  setActivePanel(target === 'email' ? 'email' : 'rdv')`,
-  `                  setActivePanel(target === 'email' ? 'email' : 'rdv')\n                  setRdvWindow({ agenda: 'planning', demandes: 'demandes', encaisser: 'reglements' }[target] || 'demandes')`,
+  `                  setActivePanel(target === 'email' ? 'email' : 'rdv')\n                  setRdvWindow({ agenda: 'planning', demandes: 'demandes', encaisser: 'reglements', virements: 'reglements' }[target] || 'demandes')`,
   'raccourcis Aujourd’hui')
 
 const original = `                    {activePanel === 'rdv' && (

@@ -56,7 +56,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
   const googleAlerts=rows.filter(r=>r.google_alert&&!pending.includes(r))
   return (<>
     <PaymentTransfersPanel session={session} onChanged={()=>{void load();onChanged?.()}}/>
-    <Fold title="Virements bancaires" count={loading && !rows.length ? null : pending.length} open={Boolean(error || googleAlerts.length || refundRows.length)}>
+    <Fold id="secretariat-virements" title="Virements bancaires" count={loading && !rows.length ? null : pending.length} open={Boolean(error || googleAlerts.length || refundRows.length)}>
       <p className={help}>
         Un créneau réservé par virement reste bloqué jusqu’à votre décision.
         Cliquez sur « Virement reçu » uniquement après l’avoir constaté sur votre relevé bancaire.

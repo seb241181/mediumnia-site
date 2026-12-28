@@ -116,12 +116,12 @@ function TodoRow({ item, onGo, reply }) {
       </div>
       <div className="col-start-2 min-w-0 flex flex-wrap items-start gap-2">
         {item.phone && <a href={telHref(item.phone)} className={btn}>Appeler</a>}
-        {REQUESTS.includes(item.kind) && <button type="button" className={btn} onClick={() => onGo('demandes')}>Voir la demande</button>}
+        {REQUESTS.includes(item.kind) && <button type="button" className={btn} onClick={() => onGo('demandes', { requestId: item.id })}>Voir la demande</button>}
         {REQUESTS.includes(item.kind) && <ReadyReply request={item} initialKind={item.kind === 'request_followup' ? 'relance' : 'places'} reply={item.kind !== 'request_booked'} {...reply} />}
         {item.group_id && <ReadyReply request={item} reply={false} archive={false} {...reply} />}
         {item.kind === 'offer_unanswered' && !item.group_id && <button type="button" className={btnMain} onClick={() => onGo('proposer')}>Voir</button>}
-        {item.kind === 'waitlist' && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Voir la liste</button>}
-        {(item.kind === 'payment_review' || item.kind === 'bank_review') && <button type="button" className={btnMain} onClick={() => onGo('demandes')}>Vérifier</button>}
+        {item.kind === 'waitlist' && <button type="button" className={btnMain} onClick={() => onGo('demandes', { category: 'waitlist' })}>Voir la liste</button>}
+        {(item.kind === 'payment_review' || item.kind === 'bank_review') && <button type="button" className={btnMain} onClick={() => onGo('demandes', { category: 'unfinished' })}>Vérifier</button>}
         {item.kind === 'email_question' && <button type="button" className={btnMain} onClick={() => onGo('email')}>Ouvrir</button>}
         {item.kind === 'unfinished_payment' && item.phone && <FollowupSms key={item.id || item.title} phone={item.phone} kind={item.kind} />}
         {item.kind === 'review' && <a href="/avis/moderation" className={btnMain}>Valider</a>}
@@ -210,10 +210,10 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
             <p className="mb-3 font-georgia text-xs text-mist">Rendez-vous pris{week[0]?.max != null ? `, sur ${week[0].max} maximum par jour` : ''}.</p>
             <ol className="grid grid-cols-7 gap-1.5">
               {week.map((d, i) => (
-                <li key={d.day} className={`rounded-xl border px-1 py-2 text-center ${i === 0 ? 'border-deep' : 'border-gold/25'}`}>
+                <li key={d.day} className={`rounded-xl border px-0.5 py-2 text-center ${i === 0 ? 'border-deep' : 'border-gold/25'}`}>
                   <p className="font-georgia text-[11px] text-mist">{dayShort(d.day)}</p>
                   <p className="font-georgia text-xl text-deep">{d.count}</p>
-                  <p className={`font-georgia text-[10px] ${!d.open ? 'text-mist' : d.full ? 'text-amber-800' : 'text-emerald-700'}`}>
+                  <p className={`gestion-serre font-georgia ${!d.open ? 'text-mist' : d.full ? 'text-amber-800' : 'text-emerald-700'}`}>
                     {!d.open ? 'fermé' : d.full ? 'complet' : d.places_left != null ? `${d.places_left} place${d.places_left > 1 ? 's' : ''}` : 'ouvert'}
                   </p>
                 </li>

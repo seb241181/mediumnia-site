@@ -121,18 +121,18 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
   }
 
   return (
-    <li className={`rounded-xl border px-4 py-4 ${settled ? 'border-emerald-200 bg-emerald-50/50' : 'border-gold/20 bg-white/60'}`}>
+    <li className="border-t border-gold/20 py-4 first:border-t-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-georgia text-sm font-semibold text-deep">
+          <p className="font-georgia text-base font-semibold text-deep">
             {time(booking.starts_at)} · {booking.customer_name || 'Client'}
             {booking.status !== 'confirmed' && <span className="ml-2 text-xs font-normal text-mist">({booking.status})</span>}
           </p>
           <p className="font-georgia text-xs text-mist">{booking.service_title || 'Prestation'} · {money(booking.total_cents)}</p>
         </div>
         {settled
-          ? <span className="rounded-full bg-emerald-100 px-3 py-1 font-georgia text-xs font-semibold text-emerald-800">Réglé ✓</span>
-          : booking.remaining_cents > 0 && <span className="rounded-full bg-gold/15 px-3 py-1 font-georgia text-xs font-semibold text-deep">Reste {money(booking.remaining_cents)}</span>}
+          ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-georgia text-sm text-emerald-800">Réglé ✓</span>
+          : booking.remaining_cents > 0 && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-georgia text-sm text-amber-900">Reste {money(booking.remaining_cents)}</span>}
       </div>
 
       {booking.payments.length > 0 && (
@@ -193,7 +193,7 @@ function BookingRow({ booking, practitionerId, session, onSaved }) {
               {saving ? 'Enregistrement…' : 'Encaisser'}
             </button>
           </div>
-          <p className="font-georgia text-[10px] text-mist/70">Pour un règlement en deux fois (ex. carte + espèces), encaissez la première partie : le reste se met à jour.</p>
+          <p className="font-georgia text-[10px] text-mist">Pour un règlement en deux fois (ex. carte + espèces), encaissez la première partie : le reste se met à jour.</p>
           {error && <p role="alert" className="font-georgia text-xs text-red-700">{error}</p>}
         </div>
       )}
@@ -237,16 +237,16 @@ export default function DailyPayments({ practitionerId, session, onSaved }) {
   const methodRows = collected ? Object.entries(collected.by_method).filter(([, v]) => v.count > 0) : []
 
   return (
-    <div className="mt-6 rounded-2xl border border-gold/25 bg-gold/[.04] p-4 sm:p-5">
+    <div className="rounded-2xl border border-gold/25 bg-white/80 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-gold">{day === todayValue() ? 'Vos rendez-vous aujourd’hui' : 'Vos rendez-vous'}</p>
-          <h3 className="font-georgia text-lg font-medium capitalize text-deep">{dayLabel}</h3>
+          <h3 className="font-georgia text-xl font-medium text-deep first-letter:uppercase">{dayLabel}</h3>
+          <p className="font-georgia text-sm text-mist">{day === todayValue() ? 'Vos rendez-vous aujourd’hui' : 'Vos rendez-vous'}, réglés ou non.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setDay(d => shiftDay(d, -1))} aria-label="Jour précédent" className="h-10 w-10 rounded-lg border border-gold/25 bg-white/70 text-deep">‹</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setDay(d => shiftDay(d, -1))} aria-label="Jour précédent" className="h-11 w-11 rounded-lg border border-gold/25 bg-white/70 text-deep">‹</button>
           <input type="date" value={day} onChange={e => e.target.value && setDay(e.target.value)} className="rounded-lg border border-gold/25 bg-white/80 px-2 py-2 font-georgia text-xs text-deep" />
-          <button type="button" onClick={() => setDay(d => shiftDay(d, 1))} aria-label="Jour suivant" className="h-10 w-10 rounded-lg border border-gold/25 bg-white/70 text-deep">›</button>
+          <button type="button" onClick={() => setDay(d => shiftDay(d, 1))} aria-label="Jour suivant" className="h-11 w-11 rounded-lg border border-gold/25 bg-white/70 text-deep">›</button>
           <button type="button" onClick={load} className="rounded-lg px-2 py-2 font-georgia text-xs text-deep">Actualiser</button>
           {day !== todayValue() && <button type="button" onClick={() => setDay(todayValue())} className="rounded-lg px-2 py-2 font-georgia text-xs text-gold">Aujourd’hui</button>}
         </div>
@@ -257,24 +257,24 @@ export default function DailyPayments({ practitionerId, session, onSaved }) {
 
       {dayData && (
         <>
-          <p className="mt-3 font-georgia text-xs text-mist">{dayData.bookings.length} rendez-vous MediumIA non annulé(s) · du matin au soir · réglés ou non. Les événements Google seuls sont visibles dans l’agenda.</p>
+          <p className="mt-3 font-georgia text-xs text-mist">{dayData.bookings.length} rendez-vous MediumIA non annulé(s), du matin au soir. Les événements Google seuls sont visibles dans l’agenda.</p>
           {dayData.bookings.length === 0
             ? <p className="mt-4 rounded-xl border border-dashed border-gold/25 px-4 py-6 text-center font-georgia text-sm text-mist">Aucun rendez-vous ce jour-là.</p>
             : (
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-2">
                 {dayData.bookings.map(b => (
                   <BookingRow key={b.id} booking={b} practitionerId={practitionerId} session={session} onSaved={() => { window.dispatchEvent(new CustomEvent('mediumia:finance-saved')); onSaved?.() }} />
                 ))}
               </ul>
             )}
 
-          <div className="mt-5 rounded-xl border border-gold/20 bg-white/70 p-4">
-            <p className="font-georgia text-[10px] uppercase tracking-[0.16em] text-mist">Encaissé ce jour</p>
+          <div className="mt-3 rounded-2xl border border-gold/30 bg-cream p-3 sm:p-4">
+            <p className="font-georgia text-base font-semibold text-deep">Encaissé ce jour</p>
             {methodRows.length === 0
               ? <p className="mt-2 font-georgia text-sm text-mist">Aucun encaissement enregistré à cette date.</p>
               : (
                 <div className="mt-2 overflow-x-auto">
-                  <table className="w-full border-collapse text-left font-georgia text-[11px] sm:text-xs" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                  <table className="w-full border-collapse text-left font-georgia text-sm" style={{ fontVariantNumeric: 'tabular-nums' }}>
                     <thead>
                       <tr className="text-mist">
                         <th className="py-1.5 font-normal">Moyen</th>
@@ -305,7 +305,7 @@ export default function DailyPayments({ practitionerId, session, onSaved }) {
             {dayData.remaining_cents > 0 && (
               <p className="mt-3 font-georgia text-xs text-deep">Reste à encaisser sur les RDV du jour : <strong>{money(dayData.remaining_cents)}</strong></p>
             )}
-            <p className="mt-2 font-georgia text-[10px] leading-relaxed text-mist/75">
+            <p className="mt-2 font-georgia text-[10px] leading-relaxed text-mist">
               Chaque règlement est enregistré dans la comptabilité du mois avec son HT et sa TVA (taux de la prestation) et figure dans l’export CSV.
             </p>
           </div>

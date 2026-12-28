@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import Fold from './Fold.jsx'
+import { btn, btnMain, help } from './gestionUi.js'
 import BankRequestSecretariatTools from './BankRequestSecretariatTools.jsx'
 import PaymentTransfersPanel from './PaymentTransfersPanel.jsx'
 
@@ -54,26 +56,18 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
   const googleAlerts=rows.filter(r=>r.google_alert&&!pending.includes(r))
   return (<>
     <PaymentTransfersPanel session={session} onChanged={()=>{void load();onChanged?.()}}/>
-    <section className="rounded-2xl border border-gold/25 bg-white/60 p-4 sm:p-6">
-      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-        <div>
-          <p className="font-georgia text-[11px] uppercase tracking-[.18em] text-gold">Paiements en attente</p>
-          <h2 className="font-georgia text-lg font-medium">Virements bancaires</h2>
-        </div>
-        <button onClick={load} disabled={loading} className="rounded-lg border border-gold/30 px-3 py-2 text-sm text-deep">
-          {loading?'Actualisation…':'Actualiser'}
-        </button>
-      </div>
-      <p className="font-georgia text-sm text-mist mb-4">
-        Un créneau réservé par virement reste bloqué jusqu’à une décision manuelle. Le virement n’est pas réputé reçu tant que vous ne l’avez pas vérifié.
-        Cliquez sur « Virement reçu » uniquement après l'avoir constaté sur votre relevé bancaire.
+    <Fold title="Virements bancaires" count={loading && !rows.length ? null : pending.length} open={Boolean(error || googleAlerts.length || refundRows.length)}>
+      <p className={help}>
+        Un créneau réservé par virement reste bloqué jusqu’à votre décision.
+        Cliquez sur « Virement reçu » uniquement après l’avoir constaté sur votre relevé bancaire.
       </p>
+      <button type="button" onClick={load} disabled={loading} className={btn}>{loading?'Actualisation…':'Actualiser'}</button>
       {error&&<p role="alert" className="text-red-800 text-sm mb-3">{error}</p>}
       {notice&&<p role="status" className="text-emerald-800 text-sm mb-3">{notice}</p>}
       {!loading&&!pending.length&&<p className="text-sm text-mist">Aucun virement en attente de validation.</p>}
       {refundRows.length>0&&(
-        <div className="my-5 rounded-xl border border-amber-300 bg-amber-50/80 p-4">
-          <h3 className="font-georgia font-semibold text-deep">Virements de rendez-vous annulés — à examiner</h3>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <h3 className="font-georgia font-semibold text-deep">Virements de rendez-vous annulés : à examiner</h3>
           <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">
             Le remboursement d'un virement n'est jamais automatique. Vérifiez les droits du client et
             demandez au payeur les coordonnées bancaires nécessaires. Après le virement de remboursement,
@@ -97,8 +91,8 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
         </div>
       )}
       {googleAlerts.length>0&&(
-        <div role="alert" className="my-5 rounded-xl border border-amber-300 bg-amber-50/80 p-4">
-          <h3 className="font-georgia font-semibold text-deep">Google Agenda — événements à vérifier à la main</h3>
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <h3 className="font-georgia font-semibold text-deep">Google Agenda : événements à vérifier à la main</h3>
           <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">
             La suppression automatique d’un événement jaune « Virement en attente » a échoué plusieurs fois. Ouvrez Google Agenda à ce créneau et supprimez l’événement jaune s’il est encore présent.
           </p>
@@ -112,23 +106,23 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
           </ul>
         </div>
       )}
-      <div className="space-y-3">
-        {pending.map(row=><article key={row.id} className="rounded-xl border border-gold/20 bg-white/75 p-4">
+      <div>
+        {pending.map(row=><article key={row.id} className="border-t border-gold/20 py-4">
           <div className="flex flex-wrap justify-between gap-3">
             <div>
-              <p className="font-georgia font-semibold">{row.customer_name}</p>
+              <p className="font-georgia text-base font-semibold text-deep">{row.customer_name}</p>
               <p className="font-georgia text-sm text-mist">Rendez-vous : {when(row.starts_at)}</p>
               <p className="font-georgia text-xs text-mist">{row.customer_email}</p>
               {row.customer_phone&&<a href={'tel:'+row.customer_phone.replace(/[^+0-9]/g,'')} className="text-sm underline">{row.customer_phone}</a>}
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className="font-georgia font-semibold">{money(row.amount_cents)}</p>
               <p className="font-georgia text-xs">{row.payment_choice==='arrhes'?'Arrhes':'Totalité'}</p>
               <p className="font-georgia text-xs text-mist">Réf. {row.reference}</p>
             </div>
           </div>
           <p className="my-3 text-sm text-mist">
-            {row.status==='expired'?'Ancien dossier expiré : créneau libéré, à régulariser manuellement':row.no_auto_expiry?'Créneau réservé — virement à vérifier (pas d’annulation automatique)':'Bloqué jusqu’au '+when(row.expires_at)}
+            {row.status==='expired'?'Ancien dossier expiré : créneau libéré, à régulariser manuellement':row.no_auto_expiry?'Créneau réservé, virement à vérifier (pas d’annulation automatique)':'Bloqué jusqu’au '+when(row.expires_at)}
           </p>
           {row.google_alert&&<p role="alert" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {String(row.google_alert).startsWith('orphan')
@@ -137,14 +131,14 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
           </p>}
           {row.status==='pending'&&<div className="flex flex-wrap gap-2">
             <button onClick={()=>act(row,'confirm')} disabled={busy===row.id}
-              className="rounded-lg bg-deep px-3 py-2 text-sm text-cream disabled:opacity-50">Virement reçu : confirmer</button>
+              className={btnMain}>Virement reçu : confirmer</button>
             <button onClick={()=>act(row,'cancel')} disabled={busy===row.id}
-              className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 disabled:opacity-50">Libérer le créneau</button>
+              className={`${btn} text-red-800`}>Libérer le créneau</button>
           </div>}
           {row.status==='pending'&&<BankRequestSecretariatTools row={row} token={token} practitionerId={practitionerId}
             onDone={()=>{void load();onChanged?.();window.dispatchEvent(new Event('mediumia:finance-saved'))}}/>}
         </article>)}
       </div>
-    </section>
+    </Fold>
   </>)
 }

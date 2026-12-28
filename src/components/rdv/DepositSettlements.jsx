@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { parseAmount } from './dailyPaymentsHelpers.js'
+import Fold from './Fold.jsx'
 import { groupDepositSettlements } from './depositSettlementGroups.js'
 
 // Arrhes des rendez-vous annulés : chaque paiement PayPal d'un RDV annulé
@@ -159,38 +160,38 @@ function SettlementCard({ item, practitionerId, session, refundsEnabled, onChang
       : `Conserver définitivement les ${money(item.amount_cents)} d’arrhes de ${item.customer_name} ? Plus aucun remboursement ni transfert ne sera possible.`
 
   return (
-    <li className="rounded-xl border border-gold/20 bg-white/70 px-4 py-4">
+    <li className="border-t border-gold/20 py-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-georgia text-sm font-semibold text-deep">{item.customer_name || 'Client'}</p>
-          <p className="font-georgia text-xs text-mist">
+          <p className="font-georgia text-base font-semibold text-deep">{item.customer_name || 'Client'}</p>
+          <p className="font-georgia text-sm text-mist">
             {item.service_title || 'Rendez-vous'} · {dayTime(item.starts_at)}
             {item.cancel_reason && CANCEL_REASONS[item.cancel_reason] ? ` · ${CANCEL_REASONS[item.cancel_reason]}` : ' · annulé'}
           </p>
           <p className="mt-1 font-georgia text-sm text-deep">Annulation enregistrée : {item.cancelled_at ? dayTime(item.cancelled_at) : 'date indisponible'}</p>
         </div>
-        <span className={`rounded-full border px-3 py-1 font-georgia text-[11px] ${TONES[status.tone]}`}>{status.label}</span>
+        <span className={`rounded-full border px-2.5 py-0.5 font-georgia text-sm ${TONES[status.tone]}`}>{status.label}</span>
       </div>
 
-      <dl className="mt-3 grid gap-x-6 gap-y-1 font-georgia text-xs text-deep sm:grid-cols-3">
+      <dl className="mt-3 grid gap-x-6 gap-y-1 font-georgia text-sm text-deep sm:grid-cols-3">
         <div><dt className="inline text-mist">Arrhes : </dt><dd className="inline font-semibold">{money(item.amount_cents)}</dd></div>
         <div><dt className="inline text-mist">Paiement : </dt><dd className="inline">encaissé le {day(item.captured_at)}{item.paypal_env === 'sandbox' ? ' (test sandbox)' : ''}</dd></div>
         <div className="min-w-0"><dt className="inline text-mist">Réf. PayPal : </dt><dd className="inline break-all">{item.paypal_capture_id}</dd></div>
       </dl>
 
       {lastFailed && (
-        <p className="mt-2 font-georgia text-xs text-red-800">
+        <p className="mt-2 font-georgia text-sm text-red-800">
           Dernier essai de remboursement refusé{lastFailed.error_code ? ` (${lastFailed.error_code})` : ''}. Aucun argent n’a été rendu.
         </p>
       )}
       {item.refunds.filter((r) => r.status === 'completed').map((r) => (
-        <p key={r.id} className="mt-1 font-georgia text-xs text-mist">
+        <p key={r.id} className="mt-1 font-georgia text-sm text-mist">
           Remboursé {money(r.amount_cents)} le {dayTime(r.completed_at)} · réf. {r.paypal_refund_id}{r.adopted_external ? ' (fait directement dans PayPal)' : ''}
         </p>
       ))}
 
       {!item.allowed.refund && ['open', 'partially_refunded'].includes(item.settlement_status) && (
-        <p className="mt-2 font-georgia text-xs text-mist">
+        <p className="mt-2 font-georgia text-sm text-mist">
           {!refundsEnabled
             ? 'Remboursements PayPal non activés sur ce site.'
             : 'Paiement réel : remboursable uniquement depuis mediumia.fr.'}
@@ -198,7 +199,7 @@ function SettlementCard({ item, practitionerId, session, refundsEnabled, onChang
       )}
 
       {item.new_terms && (
-        <p className="mt-3 rounded-lg border border-gold/25 bg-gold/5 px-3 py-3 font-georgia text-xs leading-relaxed text-deep">
+        <p className="mt-3 rounded-lg border border-gold/25 bg-gold/5 px-3 py-3 font-georgia text-sm leading-relaxed text-deep">
           {guidance.code === 'early_full_refund'
             ? `Annulation au moins 48 h avant : remboursement intégral prévu (${money(item.amount_cents)}), à effectuer et vérifier séparément.`
             : guidance.code === 'late_arrhes_review'
@@ -209,22 +210,22 @@ function SettlementCard({ item, practitionerId, session, refundsEnabled, onChang
       {!action && (item.allowed.refund || item.allowed.transfer || canRetain || item.allowed.reconcile) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {item.allowed.reconcile && (
-            <button type="button" disabled={busy} onClick={() => { const k = newKey(); setKey(k); send({ op: 'refund', idempotency_key: k }) }} className="rounded-lg bg-deep px-3 py-2 font-georgia text-xs text-gold disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => { const k = newKey(); setKey(k); send({ op: 'refund', idempotency_key: k }) }} className="rounded-lg bg-deep px-3 py-2 font-georgia text-sm text-gold disabled:opacity-50">
               {busy ? 'Vérification…' : 'Vérifier le remboursement'}
             </button>
           )}
           {item.allowed.refund && (
-            <button type="button" onClick={() => open('refund')} className="rounded-lg bg-deep px-3 py-2 font-georgia text-xs text-gold">
+            <button type="button" onClick={() => open('refund')} className="rounded-lg bg-deep px-3 py-2 font-georgia text-sm text-gold">
               Rembourser {money(due != null && due > 0 ? Math.min(remaining, due) : remaining)}
             </button>
           )}
           {item.allowed.transfer && (
-            <button type="button" onClick={() => open('transfer')} className="rounded-lg border border-gold/40 px-3 py-2 font-georgia text-xs text-deep hover:bg-gold/10">
+            <button type="button" onClick={() => open('transfer')} className="rounded-lg border border-gold/40 px-3 py-2 font-georgia text-sm text-deep hover:bg-gold/10">
               Transférer vers un autre rendez-vous
             </button>
           )}
           {canRetain && (
-            <button type="button" onClick={() => open('retain')} className="rounded-lg border border-gold/25 px-3 py-2 font-georgia text-xs text-mist hover:text-deep">
+            <button type="button" onClick={() => open('retain')} className="rounded-lg border border-gold/25 px-3 py-2 font-georgia text-sm text-mist hover:text-deep">
               Conserver les arrhes
             </button>
           )}
@@ -234,7 +235,7 @@ function SettlementCard({ item, practitionerId, session, refundsEnabled, onChang
       {action && (
         <div className="mt-3 rounded-xl border border-gold/30 bg-cream/70 px-4 py-3">
           {action === 'refund' && (
-            <label className="block font-georgia text-xs text-deep">
+            <label className="block font-georgia text-sm text-deep">
               Montant à rembourser (au plus {money(remaining)})
               <input
                 inputMode="decimal"
@@ -245,7 +246,7 @@ function SettlementCard({ item, practitionerId, session, refundsEnabled, onChang
             </label>
           )}
           {action === 'transfer' && (
-            <label className="block font-georgia text-xs text-deep">
+            <label className="block font-georgia text-sm text-deep">
               Rendez-vous qui reçoit les arrhes
               <select value={target} onChange={(e) => setTarget(e.target.value)} className="mt-1 block w-full rounded-lg border border-gold/30 bg-white px-3 py-2 text-base sm:text-sm">
                 {item.targets.map((t) => (
@@ -258,10 +259,10 @@ function SettlementCard({ item, practitionerId, session, refundsEnabled, onChang
           )}
           <p className="mt-3 font-georgia text-sm font-semibold text-deep">{confirmText}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={confirm} className="rounded-lg bg-deep px-4 py-2 font-georgia text-xs text-gold disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={confirm} className="rounded-lg bg-deep px-4 py-2 font-georgia text-sm text-gold disabled:opacity-50">
               {busy ? 'En cours…' : 'Confirmer'}
             </button>
-            <button type="button" disabled={busy} onClick={() => setAction(null)} className="rounded-lg border border-gold/25 px-4 py-2 font-georgia text-xs text-mist hover:text-deep">
+            <button type="button" disabled={busy} onClick={() => setAction(null)} className="rounded-lg border border-gold/25 px-4 py-2 font-georgia text-sm text-mist hover:text-deep">
               Annuler
             </button>
           </div>
@@ -269,7 +270,7 @@ function SettlementCard({ item, practitionerId, session, refundsEnabled, onChang
       )}
 
       {message && (
-        <p role="status" className={`mt-3 font-georgia text-xs ${message.ok ? 'text-deep' : 'text-red-800'}`}>{message.text}</p>
+        <p role="status" className={`mt-3 font-georgia text-sm ${message.ok ? 'text-deep' : 'text-red-800'}`}>{message.text}</p>
       )}
     </li>
   )
@@ -313,34 +314,30 @@ export default function DepositSettlements({ practitionerId, session, onChanged 
   )
 
   return (
-    <div className="mt-6 rounded-2xl border border-gold/25 bg-white/55 p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-georgia text-base font-medium text-deep">Paiements PayPal des rendez-vous annulés</h3>
-        <p className="font-georgia text-xs text-mist">{todo ? `${todo} à traiter` : 'Tout est traité ✓'}</p>
-      </div>
-      <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">
-        L'annulation ne déclenche pas de remboursement automatique. Vérifiez les droits du client et les conditions
+    <Fold title="Paiements PayPal des rendez-vous annulés" count={todo ? `${todo} à traiter` : 'tout est traité ✓'}>
+      <p className="font-georgia text-sm leading-relaxed text-mist">
+        L’annulation ne déclenche pas de remboursement automatique. Vérifiez les droits du client et les conditions
         acceptées lors de sa réservation, puis remboursez via PayPal avec le montant adapté.
         Pour les réservations soumises aux nouvelles conditions des 48 h, le montant à rembourser est proposé ci-dessous,
         sous réserve des droits légaux. Les paiements par virement se remboursent séparément par voie bancaire.
       </p>
 
       {active.length ? (
-        <ul className="mt-4 space-y-3">
+        <ul>
           {active.map(renderSettlementCard)}
         </ul>
       ) : (
-        <p className="mt-4 rounded-xl border border-gold/15 bg-cream/40 px-4 py-4 text-center font-georgia text-sm text-mist">
+        <p className="font-georgia text-sm text-mist">
           Aucune arrhe en attente de décision ou de vérification.
         </p>
       )}
 
       {archived.length > 0 && (
-        <details className="mt-4 rounded-xl border border-gold/20 bg-white/50 px-3 py-3 sm:px-4">
-          <summary className="cursor-pointer font-georgia text-sm font-medium text-deep">
+        <details className="border-t border-gold/20 pt-2">
+          <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 font-georgia text-base text-deep">
             Archives · Arrhes déjà réglées ({archived.length})
           </summary>
-          <p className="mt-2 font-georgia text-xs leading-relaxed text-mist">
+          <p className="mt-2 font-georgia text-sm leading-relaxed text-mist">
             Remboursements terminés, arrhes transférées ou conservées. Les opérations et leurs justificatifs restent consultables, sans aucune suppression.
           </p>
           <ul className="mt-3 space-y-3">
@@ -348,6 +345,6 @@ export default function DepositSettlements({ practitionerId, session, onChanged 
           </ul>
         </details>
       )}
-    </div>
+    </Fold>
   )
 }

@@ -252,7 +252,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
   }
 
   const confirmation = paidBookingId && (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-deep/55 p-4">
+    <div data-gestion="v1" className="fixed inset-0 z-[70] flex items-center justify-center bg-deep/55 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="rdv-confirm-after-payment" className="w-full max-w-md rounded-2xl border border-gold/25 bg-cream p-6 shadow-2xl">
         <p className="text-sm font-bold text-emerald-800">{confirmationOnly ? '✓ Rendez-vous déjà réglé' : '✓ Encaissement enregistré'}</p>
         <h3 id="rdv-confirm-after-payment" className="mt-3 font-georgia text-xl text-deep">La séance a-t-elle eu lieu ?</h3>
@@ -268,7 +268,7 @@ export default function ManualPaymentModal({ practitionerId, session, services =
   if (confirmation && !listing) return confirmation
 
   return (<>
-    <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-x-hidden bg-deep/55 px-2 pt-6 sm:items-center sm:px-4 sm:py-6">
+    <div data-gestion="v1" className="fixed inset-0 z-[70] flex items-end justify-center overflow-x-hidden bg-deep/55 px-2 pt-6 sm:items-center sm:px-4 sm:py-6">
       <div className="w-full min-w-0 max-w-2xl max-h-[92dvh] overflow-y-auto overflow-x-hidden rounded-t-2xl border border-gold/25 bg-cream p-4 shadow-2xl sm:rounded-2xl sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>

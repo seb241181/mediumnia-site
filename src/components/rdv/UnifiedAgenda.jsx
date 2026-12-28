@@ -79,6 +79,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   const [phoneResults, setPhoneResults] = useState(null)
   const [noteState, setNoteState] = useState({ body: '', saved: '', loading: true, saving: false, message: '' })
   const [today] = useState(() => parisDateValue(new Date().toISOString()))
+  const [noteOpen, setNoteOpen] = useState(false)
   useEffect(() => {
     window.addEventListener('mediumia:finance-saved', refreshAgenda)
     window.addEventListener('focus', refreshAgenda)
@@ -431,13 +432,6 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
   const resetFilters = () => { setOrigin('all'); setStatus('all'); setPayment('all'); setSearch('') }
 
   return <section className="unified-agenda" aria-label="Agenda unifié">
-    <header className="agenda-heading"><h2>Agenda</h2><span>Heure de Paris</span></header>
-    <div className="agenda-filters">
-      <label>Origine<select value={origin} onChange={e => setOrigin(e.target.value)}><option value="all">Toutes</option><option value="mediumia">MediumIA</option><option value="google">Google uniquement</option><option value="offer">Créneaux proposés</option><option value="bank">Virements à vérifier</option></select></label>
-      <label>Statut<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">Tous</option>{Object.entries(statusLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <label>Paiement<select value={payment} onChange={e => setPayment(e.target.value)}><option value="all">Tous</option><option value="due">Reste à régler</option><option value="settled">Réglé</option><option value="unknown">Inconnu</option><option value="review">À vérifier</option></select></label>
-      <label>Client, événement ou téléphone<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
-    </div>
     {snapshot.error && <p role="alert">{snapshot.error}</p>}
     {snapshot.sources?.bank==='unavailable'&&<p role="alert">Les virements en attente sont indisponibles. Consultez la rubrique Virements bancaires.</p>}
     {!current && !snapshot.error && <p role="status">Chargement de la période…</p>}
@@ -445,9 +439,11 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
     {snapshot.sources.finance === 'unavailable' && <p role="status">Paiements indisponibles : les montants restent inconnus.</p>}
     <ManualBookingForm practitionerId={practitionerId} session={session} services={snapshot.services || []} onCreated={() => setRefreshKey(value => value + 1)} />
     <div className="agenda-tools">
+      <details className="agenda-fold" open={noteOpen} onToggle={event => setNoteOpen(event.currentTarget.open)}>
+        <summary className="gestion-fold"><span className="agenda-fold-title">Note du {new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(noteDate + 'T12:00:00Z'))}{!noteOpen && noteState.saved && <small>{noteState.saved}</small>}</span></summary>
       <section className="agenda-day-note" aria-label="Note du jour">
-        <label htmlFor="agenda-day-note"><strong>Note du {new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(noteDate + 'T12:00:00Z'))}</strong> <small>(visible par vous seul)</small></label>
-        <textarea id="agenda-day-note" rows={3} maxLength={2000} value={noteState.body} disabled={noteState.loading}
+        <p className="agenda-hint">Visible par vous seul.</p>
+        <textarea id="agenda-day-note" aria-label="Note du jour" rows={3} maxLength={2000} value={noteState.body} disabled={noteState.loading}
           placeholder="Rappels pour la journée : appeler Mme X, matériel à préparer, absence…"
           onChange={event => setNoteState(state => ({ ...state, body: event.target.value, message: '' }))} />
         <div className="agenda-day-note-actions">
@@ -455,10 +451,12 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
           {noteState.message && <span role="status">{noteState.message}</span>}
         </div>
       </section>
+      </details>
+      <details className="agenda-fold">
+        <summary className="gestion-fold"><span className="agenda-fold-title">Rechercher un client par téléphone</span></summary>
       <form className="agenda-phone-search" onSubmit={runPhoneSearch} aria-label="Recherche par téléphone">
-        <label htmlFor="agenda-phone-search"><strong>Rechercher un client par téléphone</strong></label>
         <div>
-          <input id="agenda-phone-search" type="tel" inputMode="tel" value={phoneQuery} onChange={event => setPhoneQuery(event.target.value)} placeholder="06 12 34 56 78" />
+          <input id="agenda-phone-search" aria-label="Numéro de téléphone du client" type="tel" inputMode="tel" value={phoneQuery} onChange={event => setPhoneQuery(event.target.value)} placeholder="06 12 34 56 78" />
           <button type="submit" disabled={phoneResults?.loading}>{phoneResults?.loading ? 'Recherche…' : 'Rechercher'}</button>
         </div>
         {phoneResults?.error && <p role="alert">{phoneResults.error}</p>}
@@ -473,6 +471,16 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
           {phoneResults.requests.length > 0 && <p>{phoneResults.requests.length} demande{phoneResults.requests.length > 1 ? 's' : ''} à ce numéro dans « Demandes » : {phoneResults.requests.map(r => r.customer_name || 'sans nom').join(', ')}.</p>}
         </div>}
       </form>
+      </details>
+      <details className="agenda-fold">
+        <summary className="gestion-fold"><span className="agenda-fold-title">Filtrer l’agenda{filtersActive && <small>Filtres actifs</small>}</span></summary>
+    <div className="agenda-filters">
+      <label>Origine<select value={origin} onChange={e => setOrigin(e.target.value)}><option value="all">Toutes</option><option value="mediumia">MediumIA</option><option value="google">Google uniquement</option><option value="offer">Créneaux proposés</option><option value="bank">Virements à vérifier</option></select></label>
+      <label>Statut<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">Tous</option>{Object.entries(statusLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <label>Paiement<select value={payment} onChange={e => setPayment(e.target.value)}><option value="all">Tous</option><option value="due">Reste à régler</option><option value="settled">Réglé</option><option value="unknown">Inconnu</option><option value="review">À vérifier</option></select></label>
+      <label>Client, événement ou téléphone<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
+    </div>
+      </details>
     </div>
     <div className="agenda-layout">
       <div className="agenda-calendar">
@@ -507,7 +515,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
                   <button type="button" className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-gold/15 px-3 py-2 text-left hover:bg-gold/10" onClick={() => selectAgendaEvent(record)}>
                     <strong className="text-sm text-deep">{event.allDay ? 'Journée entière' : parisInputValue(event.start).slice(11) + ' – ' + parisInputValue(event.end).slice(11)}</strong>
                     <span className="min-w-0 flex-1 break-words text-sm text-deep">{event.title}</span>
-                    <span className="text-xs text-mist">{record.source === 'offer' ? 'Lien envoyé, en attente de réservation : ne pas reproposer' : <>{statusLabel[record.status] || record.status} · {record.source === 'google' ? 'Google' : 'MediumIA'}{record.status === 'cancelled' || record.status === 'no_show' ? '' : ' · ' + paymentLabel}{record.session_outcome === 'completed' ? ' · Séance effectuée' : ''}{record.customer_message ? ' · Note client' : ''}</>}</span>
+                    <span className="basis-full text-xs text-mist sm:basis-auto">{record.source === 'offer' ? 'Lien envoyé, en attente de réservation : ne pas reproposer' : <>{statusLabel[record.status] || record.status} · {record.source === 'google' ? 'Google' : 'MediumIA'}{record.status === 'cancelled' || record.status === 'no_show' ? '' : ' · ' + paymentLabel}{record.session_outcome === 'completed' ? ' · Séance effectuée' : ''}{record.customer_message ? ' · Note client' : ''}</>}</span>
                   </button>
                 </li>
               })}
@@ -525,7 +533,7 @@ export default function UnifiedAgenda({ practitionerId, session, onOpenLumia }) 
               {info.event.extendedProps.record.customer_message && <small className="agenda-event-mode">Note client</small>}
             </button>} />
         </div>
-        <p className="agenda-legend"><span>MediumIA</span><span>Google uniquement</span><span className="agenda-legend-offer">⚠ Créneau déjà proposé</span><span>Glissez un rendez-vous MediumIA pour le décaler</span><span>{events.length} événement{events.length > 1 ? 's' : ''}</span></p>
+        <p className="agenda-legend"><span>MediumIA</span><span>Google uniquement</span><span className="agenda-legend-offer">⚠ Créneau déjà proposé</span><span>Glissez un rendez-vous MediumIA pour le décaler</span><span>{events.length} événement{events.length > 1 ? 's' : ''} · heure de Paris</span></p>
       </div>
       {selected && <aside ref={detailRef} className="agenda-detail scroll-mt-24" aria-label="Détail du rendez-vous">
         <button className="agenda-close" aria-label="Fermer le détail" title="Fermer" onClick={() => { selectedRef.current = null; setSelected(null) }}>×</button>

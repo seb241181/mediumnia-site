@@ -1,4 +1,5 @@
 import FollowupSms from './FollowupSms.jsx'
+import { btn, card, field, foldTitle, heading, help, label } from './gestionUi.js'
 import { useState, useEffect, useCallback } from 'react'
 
 const states = {todo:'À contacter', contacted:'Contacté', waiting:'En attente de réponse', resolved:'Régularisé', stop:'Ne plus relancer'}
@@ -15,6 +16,7 @@ export default function IncompleteReservationsPanel({practitionerId,session}) {
   const [data,setData] = useState(null)
   const [error,setError] = useState(false)
   const [loading,setLoading] = useState(false)
+  const [open,setOpen] = useState(false)
   const load = useCallback(async (signal) => {
     if (!session?.access_token || !practitionerId) return
     setLoading(true); setError(false); setData(null)
@@ -44,44 +46,51 @@ export default function IncompleteReservationsPanel({practitionerId,session}) {
     finally { setSaving(false) }
   }
   useEffect(() => {const ctrl = new AbortController(); load(ctrl.signal);return ()=>ctrl.abort()},[load])
+  // « Vérifier » depuis Aujourd'hui ouvre directement ce panneau.
+  useEffect(() => {
+    const listen = event => { if (event.detail?.category === 'unfinished') setOpen(true) }
+    window.addEventListener('mediumia:open-request', listen)
+    return () => window.removeEventListener('mediumia:open-request', listen)
+  }, [])
   return (
-    <section className="rounded-xl border border-amber-300 bg-amber-50/60 p-4 space-y-3" aria-label="Réservations non finalisées">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-georgia text-lg font-semibold text-deep">Réservations non finalisées {data ? '· '+data.rows.length : ''}</h3>
-        <button type="button" disabled={loading || saving} onClick={()=>load()} className="min-h-11 rounded-lg border border-gold/40 bg-white px-3 py-2 text-sm">Actualiser</button>
-      </div>
-      <p className="text-sm text-mist">Depuis le 1er septembre 2026. Vérifiez le paiement avant de rappeler. Les tentatives PayPal répétées sont regroupées ; les virements et captures incertaines restent séparés. Aucun rendez-vous ni paiement n’est modifié ici.</p>
-      {data?.report && <p>Nouveaux dossiers sur 24 h : {data.report.new_24h.length} · Créneaux souhaités sous 48 h : {data.report.upcoming_48h.length} (à contacter)</p>}
-      {loading && <p role="status" className="text-sm">Chargement…</p>}
-      {error && <p role="alert" className="text-red-700 text-sm">Suivi non vérifié. Actualisez avant de réessayer.</p>}
-      {data && !data.rows.length && <p className="text-sm">Aucun dossier à vérifier.</p>}
-      {data && !!data.rows.length && <details>
-        <summary className="cursor-pointer font-semibold text-sm text-deep">Ouvrir les dossiers ({data.rows.length})</summary>
-        <div className="mt-3 space-y-2">{data.rows.map(row => (
-          <article key={row.id} className="rounded-lg border border-gold/25 bg-white p-3 space-y-1">
-            <p className="font-semibold text-deep">{row.name || 'Client non identifié'}</p>
-            <p className="text-sm font-semibold text-amber-900">{labels[row.reason]}</p>
-            <p className="text-xs text-mist">Créneau demandé : {dateLabel(row.starts_at)} · montant prévu : {money(row.amount_cents)} (non comptabilisé ici)</p>
-            <p className="text-xs text-mist">Expiration prévue : {dateLabel(row.expires_at)}{row.attempts > 1 ? ' · '+row.attempts+' tentatives regroupées' : ''}</p>
-            {row.reference && <p className="break-all text-xs">Référence virement : {row.reference}</p>}
-            {row.recovered && <p className="text-xs font-semibold">Autre réservation confirmée retrouvée : rapprocher séparément ce règlement.</p>}
-            <div className="flex flex-wrap gap-2 items-center pt-2">
-              {row.contact_allowed && row.phone && <a className="rounded border border-gold/30 px-3 py-2 text-sm" href={'tel:'+row.phone.replace(/[^+0-9]/g,'')}>{row.phone}</a>}
-              {row.email && <span className="break-all text-xs">{row.email}</span>}
-              {row.contact_allowed && <FollowupSms key={row.id} phone={row.phone} kind={row.reason} />}
+    <details id="secretariat-unfinished" open={open} onToggle={event => setOpen(event.currentTarget.open)} className={`scroll-mt-24 ${card} !py-2`} aria-label="Réservations non finalisées">
+      <summary className={foldTitle}><h3 className={heading}>Réservations non finalisées {data && <span className="font-normal text-mist">({data.rows.length})</span>}</h3></summary>
+      <div className="space-y-3 pb-3 pt-1">
+      <p className={help}>Depuis le 1er septembre 2026. Vérifiez le paiement avant de rappeler. Aucun rendez-vous ni paiement n’est modifié ici.</p>
+      {data?.report && <p className={help}>Nouveaux sur 24 h : {data.report.new_24h.length} · Créneaux souhaités sous 48 h : {data.report.upcoming_48h.length}</p>}
+      <button type="button" disabled={loading || saving} onClick={()=>load()} className={btn}>Actualiser</button>
+      {loading && <p role="status" className={help}>Chargement…</p>}
+      {error && <p role="alert" className="font-georgia text-sm text-red-800">Suivi non vérifié. Actualisez avant de réessayer.</p>}
+      {data && !data.rows.length && <p className={help}>Aucun dossier à vérifier.</p>}
+      {data && !!data.rows.length && (
+        <div>{data.rows.map(row => (
+          <article key={row.id} className="space-y-2 border-t border-gold/20 py-4">
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              <p className="font-georgia text-base font-semibold text-deep">{row.name || 'Client non identifié'}</p>
+              <p className="font-georgia text-sm text-amber-900">{labels[row.reason]}</p>
+              <p className={help}>Créneau demandé : {dateLabel(row.starts_at)} · montant prévu : {money(row.amount_cents)} (non comptabilisé ici)</p>
+              <p className={help}>Expiration prévue : {dateLabel(row.expires_at)}{row.attempts > 1 ? ' · '+row.attempts+' tentatives regroupées' : ''}</p>
+              {row.reference && <p className={`break-all ${help}`}>Référence virement : {row.reference}</p>}
+              {row.recovered && <p className="font-georgia text-sm font-semibold text-deep">Autre réservation confirmée retrouvée : rapprocher séparément ce règlement.</p>}
+              {row.email && <p className={`break-all ${help}`}>{row.email}</p>}
+              {row.changed_at && <p className={help}>Dernière décision : {dateLabel(row.changed_at)}</p>}
+              {row.mail_state && <p className={help}>{row.mail_state==='sent' ? 'Avis envoyé' : 'Envoi à vérifier : ne pas relancer'}</p>}
             </div>
-            <div className="space-y-1">
-              <label>Suivi manuel
-                <select className="block min-h-11 w-full rounded border p-2" value={row.state} disabled={saving || row.mail_state === 'claimed'} onChange={e=>change(row,e.target.value)}>
-                  {Object.entries(states).map(([k,v])=><option key={k} value={k}>{k==='todo' && !row.contact_allowed ? 'À vérifier avant tout contact' : v}</option>)}
-                </select>
-              </label>
-              {row.changed_at && <p>Dernière décision : {dateLabel(row.changed_at)}</p>}
-              {row.mail_state && <p>{row.mail_state==='sent' ? 'Avis envoyé' : 'Envoi à vérifier — ne pas relancer'}</p>}
-            </div>
+            {row.contact_allowed && (
+              <div className="flex flex-wrap gap-2">
+                {row.phone && <a className={btn} href={'tel:'+row.phone.replace(/[^+0-9]/g,'')}>Appeler {row.phone}</a>}
+                <FollowupSms key={row.id} phone={row.phone} kind={row.reason} />
+              </div>
+            )}
+            <label className={label}>Suivi manuel
+              <select className={`${field} sm:max-w-xs`} value={row.state} disabled={saving || row.mail_state === 'claimed'} onChange={e=>change(row,e.target.value)}>
+                {Object.entries(states).map(([k,v])=><option key={k} value={k}>{k==='todo' && !row.contact_allowed ? 'À vérifier avant tout contact' : v}</option>)}
+              </select>
+            </label>
           </article>
         ))}</div>
-      </details>}
-    </section>
+      )}
+      </div>
+    </details>
   )
 }

@@ -170,7 +170,7 @@ export default function NewsletterPanel({ session, demoMode = false }) {
             {MOMENTS.map(([key, name]) => `${name} : ${count((p) => p.moment === key)}`).join(' · ')}
           </p>
           <details className="mt-3 rounded-xl border border-gold/25 bg-white">
-            <summary className="min-h-11 cursor-pointer px-4 py-3 font-georgia text-sm font-semibold text-deep">Voir la liste</summary>
+            <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-georgia text-sm font-semibold text-deep">Voir la liste</summary>
             <ul className="border-t border-gold/20 px-4">
               {interests.map((p) => (
                 <li key={p.email} className="border-b border-gold/15 py-3 font-georgia text-sm text-deep last:border-b-0">
@@ -186,12 +186,12 @@ export default function NewsletterPanel({ session, demoMode = false }) {
 
       {data && (
         <details className="mt-4 rounded-xl border border-gold/35 bg-white">
-          <summary className="min-h-11 cursor-pointer px-4 py-3 font-georgia text-base font-semibold text-deep">Régler l’atelier : intitulés, places, lieu</summary>
+          <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-georgia text-base text-deep">Régler l’atelier : intitulés, places, lieu</summary>
           <WorkshopSettings workshop={workshop} save={saveWorkshop} />
         </details>
       )}
       <details className="mt-3 rounded-xl border border-gold/35 bg-white">
-        <summary className="min-h-11 cursor-pointer px-4 py-3 font-georgia text-base font-semibold text-deep">Écrire aux abonnés{data ? ` (${data.subscribers})` : ''}</summary>
+        <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-georgia text-base text-deep">Écrire aux abonnés{data ? ` (${data.subscribers})` : ''}</summary>
         <div className="space-y-4 border-t border-gold/20 p-4">
           <div><label className={label} htmlFor="nouvelle-objet">Objet</label><input id="nouvelle-objet" className={field} maxLength={120} value={form.subject} onChange={set('subject')} /></div>
           <div><label className={label} htmlFor="nouvelle-message">Message</label><textarea id="nouvelle-message" className={field} rows={12} maxLength={4000} value={form.message} onChange={set('message')} /></div>
@@ -200,7 +200,7 @@ export default function NewsletterPanel({ session, demoMode = false }) {
             <div><label className={label} htmlFor="nouvelle-page">Le bouton ouvre</label><select id="nouvelle-page" className={field} value={form.buttonPath} onChange={set('buttonPath')}>{NEWSLETTER_PAGES.map(([path, name]) => <option key={path} value={path}>{name}</option>)}</select></div>
           </div>
           <details className="rounded-xl border border-gold/25">
-            <summary className="min-h-11 cursor-pointer px-4 py-3 font-georgia text-sm font-semibold text-deep">Voir l’aperçu</summary>
+            <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-georgia text-sm font-semibold text-deep">Voir l’aperçu</summary>
             <iframe title="Aperçu de l’e-mail" sandbox="" className="h-[620px] w-full border-t border-gold/20" srcDoc={buildNewsletterEmail(form, '#').html} />
           </details>
           <div className="flex flex-wrap gap-2">

@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 
 // Secrétariat en fenêtres (10/12/2026). À lancer APRÈS apply-secretariat-today.mjs.
 // La rubrique « Rendez-vous » est découpée en quatre fenêtres :
-//   Rendez-vous (demandes) · Planning (agenda) · Règlements (à encaisser) · Livre des comptes.
+//   Demandes · Planning (agenda) · Règlements (à encaisser) · Livre des comptes.
 // Chaque fenêtre a son adresse (/rdv#demandes, #planning, #reglements, #livre)
 // et peut s'ouvrir dans une fenêtre séparée du navigateur.
 // Toutes restent montées (simplement masquées) : les boutons « Encaisser »
@@ -54,7 +54,7 @@ if (!accounting.includes('data-accounting-windows="v1"')) {
     </section>`, 'fin portail encaissement')
   accounting = once(accounting,
     `    <section id="mediumia-accounting" className="rounded-2xl border border-gold/25 bg-white/60 p-6">`,
-    `    <section id="mediumia-accounting" data-accounting-windows="v1" className="rounded-2xl border border-gold/25 bg-white/60 p-6">`,
+    `    <section id="mediumia-accounting" data-accounting-windows="v1" className="rounded-2xl border border-gold/25 bg-white/80 p-4 sm:p-6">`,
     'marqueur')
   // Un encaissement saisi ailleurs (Règlements) met à jour le livre.
   accounting = once(accounting,
@@ -74,12 +74,51 @@ if (source.includes('data-secretariat-windows="v1"')) {
 }
 
 source = once(source, `import SecretariatToday from './SecretariatToday'`,
-  `import SecretariatToday from './SecretariatToday'\nimport SecretariatWindowTabs from './SecretariatWindowTabs'\nimport { initialSecretariatWindow } from '../../lib/secretariatWindows.js'\nimport RdvBalanceWatch from './RdvBalanceWatch.jsx'\nimport DepositSettlements from './DepositSettlements.jsx'`,
+  `import SecretariatToday from './SecretariatToday'\nimport GestionNav from './GestionNav.jsx'\nimport { GESTION_SCREENS, SECRETARIAT_WINDOWS, initialSecretariatWindow } from '../../lib/secretariatWindows.js'\nimport RdvBalanceWatch from './RdvBalanceWatch.jsx'\nimport DepositSettlements from './DepositSettlements.jsx'`,
   'import onglets')
 
 source = once(source, `  const [activePanel, setActivePanel] = useState('rdv')`,
   `  const [activePanel, setActivePanel] = useState('rdv')\n  const [rdvWindow, setRdvWindow] = useState(initialSecretariatWindow)`,
   'état fenêtre')
+
+// Un seul menu pour tous les écrans, en haut, et le titre de l'écran ouvert.
+source = once(source, `  const canSeePilotage = practitioners.some(p => p.slug === 'sebastien-seguin') || window.location.hostname.endsWith('.vercel.app')\n`,
+  `  const canSeePilotage = practitioners.some(p => p.slug === 'sebastien-seguin') || window.location.hostname.endsWith('.vercel.app')
+  const screen = workspace === 'pilotage' && canSeePilotage ? 'aujourdhui' : activePanel === 'rdv' ? rdvWindow : activePanel
+  const screenInfo = GESTION_SCREENS.find(item => item.id === screen) || GESTION_SCREENS[1]
+  function openScreen(id) {
+    setWorkspace(id === 'aujourdhui' ? 'pilotage' : 'rdv')
+    if (SECRETARIAT_WINDOWS.includes(id)) { setActivePanel('rdv'); setRdvWindow(id) }
+    else if (id !== 'aujourdhui') setActivePanel(id)
+    // Garde l'adresse à jour (sans recharger) pour pouvoir la copier ou l'ouvrir ailleurs.
+    if (window.location.hash !== '#encaisser') {
+      const hash = SECRETARIAT_WINDOWS.includes(id) ? \`#\${id}\` : ''
+      try { window.history.replaceState(null, '', \`\${window.location.pathname}\${id === 'aujourdhui' ? '' : window.location.search}\${hash}\`) } catch { /* adresse inchangée */ }
+    }
+    window.scrollTo({ top: 0 })
+  }\n`, 'choix de l’écran')
+{
+  const start = source.indexOf('        {/* Page heading */}')
+  const end = source.indexOf(`        {workspace === 'pilotage' && canSeePilotage ? (`)
+  if (start < 0 || end < start) throw new Error('Fenêtres du secrétariat : ancre absente : menu')
+  source = source.slice(0, start) + `        {(canSeePilotage || practitioners.length > 0) && (
+          <GestionNav value={screen} onChange={openScreen} counts={gestionCounts}
+            hidden={[canSeePilotage ? '' : 'aujourdhui', !activePractitioner || activePractitioner.slug === 'sebastien-seguin' ? '' : 'email']} />
+        )}
+        <div className={screen === 'aujourdhui' ? 'sr-only' : 'mb-5 flex items-start justify-between gap-3'}>
+          <div className="min-w-0">
+            <h1 className="font-georgia text-2xl font-medium leading-tight sm:text-3xl">{screenInfo.title}</h1>
+            <p className="mt-1 font-georgia text-sm leading-relaxed text-mist">{screenInfo.detail}</p>
+          </div>
+          {workspace !== 'pilotage' && (
+            <button type="button" onClick={onOpenLumia} className="min-h-11 shrink-0 rounded-lg border border-gold/35 bg-white px-3 py-2 font-georgia text-sm text-deep hover:bg-cream">
+              Parler à Lumia
+            </button>
+          )}
+        </div>
+
+` + source.slice(end)
+}
 
 // Les raccourcis de la page « Aujourd'hui » ouvrent la bonne fenêtre.
 source = once(source, `                  setActivePanel(target === 'email' ? 'email' : 'rdv')`,
@@ -100,8 +139,6 @@ const original = `                    {activePanel === 'rdv' && (
 `
 const replacement = `                    {activePanel === 'rdv' && (
                       <div data-secretariat-windows="v1" className="space-y-5">
-                  <SecretariatWindowTabs value={rdvWindow} onChange={setRdvWindow}
-                    pendingCount={activePractitioner.pending_requests?.filter(r => r.status === 'pending' && !r.followup_state).length || 0} />
                   {/* Planning : agenda complet, note du jour, recherche par téléphone. */}
                   <div className={rdvWindow === 'planning' ? 'space-y-5' : 'hidden'}>
                     <UnifiedAgenda key={activePractitioner.id} practitionerId={activePractitioner.id} session={session} onOpenLumia={onOpenLumia} />
@@ -112,11 +149,9 @@ const replacement = `                    {activePanel === 'rdv' && (
                       practitionerId={activePractitioner.id}
                       session={session}
                     />
-                    <section className="rounded-2xl border border-gold/25 bg-white/60 p-4 sm:p-6">
-                      <RdvBalanceWatch practitionerId={activePractitioner.id} session={session} />
-                      <DepositSettlements practitionerId={activePractitioner.id} session={session}
-                        onChanged={() => window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))} />
-                    </section>
+                    <RdvBalanceWatch practitionerId={activePractitioner.id} session={session} />
+                    <DepositSettlements practitionerId={activePractitioner.id} session={session}
+                      onChanged={() => window.dispatchEvent(new CustomEvent('mediumia:finance-saved'))} />
                     <BankTransferAdminPanel practitionerId={activePractitioner.id} session={session}
                       onChanged={() => { loadMe(session); loadAttention(session) }} />
                   </div>

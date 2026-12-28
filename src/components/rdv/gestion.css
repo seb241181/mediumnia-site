@@ -1,0 +1,23 @@
+/* Écrans de gestion : une seule échelle de texte et des boutons de même taille.
+   Tout est limité à [data-gestion] : les pages vues par les clients n'en dépendent pas.
+   Notes et étiquettes 13 px · textes 14 px · noms et champs 16 px · titres 20 px. */
+[data-gestion] { font-family: Georgia, 'Times New Roman', serif }
+[data-gestion] :is(button, input, select, textarea, summary, label, table) { font-family: inherit }
+[data-gestion] :is(.text-\[10px\], .text-\[11px\], .text-xs) { font-size: .8125rem; line-height: 1.5 }
+[data-gestion] .uppercase { text-transform: none; letter-spacing: normal }
+[data-gestion] main :is(h2, h3):is(.text-base, .text-lg, .text-2xl, .text-3xl) { font-size: 1.25rem; line-height: 1.4; font-weight: 500 }
+[data-gestion] :is(button, a, label):is(.border, .bg-deep, .bg-gold):is([class*='rounded']) { min-height: 2.75rem }
+[data-gestion] :is(button, a):is(.border, .bg-deep, .bg-gold):is(.rounded, .rounded-md, .rounded-xl, .rounded-full) { border-radius: .5rem }
+[data-gestion] :is(a.border, a.bg-deep, a.bg-gold):is([class*='rounded']) { display: inline-flex; align-items: center; justify-content: center }
+[data-gestion] :is(input, select):is(.border) { min-height: 2.75rem; border-radius: .5rem }
+
+/* Blocs plus larges sur téléphone, et petites cases du calendrier de la semaine. */
+@media (max-width: 639px) { [data-gestion] main section.p-6 { padding: 1rem } }
+[data-gestion] .gestion-serre { padding-inline: 0; font-size: .75rem; overflow-wrap: normal }
+
+/* Lignes dépliantes. */
+[data-gestion] .gestion-fold { list-style: none }
+[data-gestion] .gestion-fold::-webkit-details-marker { display: none }
+[data-gestion] .gestion-fold::after { content: ''; flex: none; width: .5rem; height: .5rem; margin-right: .35rem; border-right: 2px solid #C9A84C; border-bottom: 2px solid #C9A84C; transform: translateY(-2px) rotate(45deg); transition: transform .15s }
+[data-gestion] details[open] > .gestion-fold::after { transform: translateY(2px) rotate(-135deg) }
+[data-gestion] .gestion-fold:focus-visible { outline: 2px solid #C9A84C; outline-offset: 3px; border-radius: .5rem }

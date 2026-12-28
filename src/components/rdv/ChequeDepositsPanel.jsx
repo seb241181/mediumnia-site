@@ -69,7 +69,7 @@ export default function ChequeDepositsPanel({ practitionerId, session }) {
   }
 
   const t = state.totals
-  return <section aria-label="Chèques à remettre en banque" className="rounded-2xl border border-gold/25 bg-white/70 p-4">
+  return <section aria-label="Chèques à remettre en banque" className="mt-5 rounded-2xl border border-gold/25 bg-white p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="font-cinzel text-base text-deep">Chèques à remettre en banque</h3>
       <select value={scope} onChange={e => setScope(e.target.value)} className="rounded-lg border border-gold/25 bg-white px-2 py-1 text-sm">

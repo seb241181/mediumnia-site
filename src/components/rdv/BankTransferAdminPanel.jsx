@@ -2,12 +2,16 @@ import { useCallback, useEffect, useState } from 'react'
 import Fold from './Fold.jsx'
 import { btn, btnMain, help } from './gestionUi.js'
 import BankRequestSecretariatTools from './BankRequestSecretariatTools.jsx'
+import BankRequestSettle from './BankRequestSettle.jsx'
 import PaymentTransfersPanel from './PaymentTransfersPanel.jsx'
 
 const money=n=>(Number(n)/100).toFixed(2).replace('.',',')+' €'
 const when=d=>new Intl.DateTimeFormat('fr-FR',{
   dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Paris',
 }).format(new Date(d))
+// Séance déjà passée : on ne confirme plus de rendez-vous, on note les règlements.
+const isPast=row=>Date.parse(row.starts_at)<=Date.now()
+
 export default function BankTransferAdminPanel({practitionerId,session,onChanged}) {
   const [rows,setRows]=useState([])
   const [refundRows,setRefundRows]=useState([])
@@ -34,6 +38,8 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
   async function act(row,op){
     const msg=op==='confirm'
       ? 'Avez-vous vérifié sur votre compte bancaire la réception du virement de '+money(row.amount_cents)+' (référence '+row.reference+') ?'
+      : isPast(row)
+      ? 'Fermer la demande de '+row.customer_name+' ? Vérifiez d’abord que rien n’a été reçu, ou que tout est déjà noté dans les Comptes. Aucun e-mail ne part.'
       : 'Libérer manuellement le créneau de '+row.customer_name+' ? Vérifiez d’abord qu’aucun virement n’a été reçu.'
     if(!window.confirm(msg))return
     setBusy(row.id);setError('');setNotice('')
@@ -47,7 +53,7 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
       if(!response.ok)throw new Error(data.error||'operation_refused')
       setNotice(op==='confirm'
         ? 'Virement comptabilisé ; rendez-vous confirmé.'+(data.googleSync==='failed'?' Vérifiez sa présence dans Google Agenda.':'')
-        : 'Créneau libéré sur votre décision.')
+        : isPast(row) ? 'Demande fermée.' : 'Créneau libéré sur votre décision.')
       await load();onChanged?.();window.dispatchEvent(new Event('mediumia:finance-saved'))
     }catch{setError('Opération impossible. Vérifiez le statut et contactez l’assistance technique si nécessaire.')}
     finally{setBusy(null)}
@@ -122,20 +128,23 @@ export default function BankTransferAdminPanel({practitionerId,session,onChanged
             </div>
           </div>
           <p className="my-3 text-sm text-mist">
-            {row.status==='expired'?'Ancien dossier expiré : créneau libéré, à régulariser manuellement':row.no_auto_expiry?'Créneau réservé, virement à vérifier (pas d’annulation automatique)':'Bloqué jusqu’au '+when(row.expires_at)}
+            {isPast(row)?'Date passée : notez ce que vous avez reçu, ou fermez la demande.':row.status==='expired'?'Ancien dossier expiré : créneau libéré, à régulariser manuellement':row.no_auto_expiry?'Créneau réservé, virement à vérifier (pas d’annulation automatique)':'Bloqué jusqu’au '+when(row.expires_at)}
           </p>
           {row.google_alert&&<p role="alert" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {String(row.google_alert).startsWith('orphan')
               ?'Google Agenda : un événement jaune « Virement en attente » n’a pas pu être supprimé automatiquement. Vérifiez ce créneau dans l’agenda et supprimez-le à la main si besoin.'
               :'Google Agenda : la synchronisation de ce dossier a échoué plusieurs fois. Vérifiez ce créneau dans l’agenda.'}
           </p>}
-          {row.status==='pending'&&<div className="flex flex-wrap gap-2">
+          {isPast(row)&&<BankRequestSettle row={row} token={token} practitionerId={practitionerId} busy={busy===row.id} onClose={()=>act(row,'cancel')}
+            onDone={text=>{setNotice(text);void load();onChanged?.();window.dispatchEvent(new Event('mediumia:finance-saved'))}}/>}
+          {row.status==='expired'&&!isPast(row)&&<button onClick={()=>act(row,'cancel')} disabled={busy===row.id} className={btn}>Fermer la demande</button>}
+          {row.status==='pending'&&!isPast(row)&&<div className="flex flex-wrap gap-2">
             <button onClick={()=>act(row,'confirm')} disabled={busy===row.id}
               className={btnMain}>Virement reçu : confirmer</button>
             <button onClick={()=>act(row,'cancel')} disabled={busy===row.id}
               className={`${btn} text-red-800`}>Libérer le créneau</button>
           </div>}
-          {row.status==='pending'&&<BankRequestSecretariatTools row={row} token={token} practitionerId={practitionerId}
+          {row.status==='pending'&&!isPast(row)&&<BankRequestSecretariatTools row={row} token={token} practitionerId={practitionerId}
             onDone={()=>{void load();onChanged?.();window.dispatchEvent(new Event('mediumia:finance-saved'))}}/>}
         </article>)}
       </div>

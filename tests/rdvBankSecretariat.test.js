@@ -168,7 +168,7 @@ test('cron : un hold déplacé (event existant, pending) est recalé, pas recré
 
 test('interface : déplacer et régulariser proposés pour les demandes en attente', () => {
   const ui = readFileSync(new URL('../src/components/rdv/BankTransferAdminPanel.jsx', import.meta.url), 'utf8')
-  assert.match(ui, /row\.status==='pending'&&<BankRequestSecretariatTools/)
+  assert.match(ui, /row\.status==='pending'&&!isPast\(row\)&&<BankRequestSecretariatTools/)
   const tools = readFileSync(new URL('../src/components/rdv/BankRequestSecretariatTools.jsx', import.meta.url), 'utf8')
   assert.match(tools, /const \[sendConfirmation, setSendConfirmation\] = useState\(false\)/, 'e-mail décoché par défaut')
   assert.match(tools, /Déplacer quand même/)

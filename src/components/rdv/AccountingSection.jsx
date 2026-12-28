@@ -260,7 +260,6 @@ export default function AccountingSection({ practitionerId, session, showDailyPa
     <section className="rounded-2xl border border-gold/25 bg-white/60 p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold mb-1">Comptabilité</p>
           <h2 className="font-georgia text-lg font-medium">Encaissements MediumIA</h2>
           <p className="mt-1 font-georgia text-xs leading-relaxed text-mist">
             Arrhes, soldes et paiements intégraux enregistrés à la date réelle d’encaissement.

@@ -97,6 +97,7 @@ function holdsStartingIn(holds, startMs, endMs) {
  *
  * Avec &next=N (6 au plus), la réponse contient aussi les N premiers créneaux
  * libres de la période, deux par jour au maximum : next: [{ date, time }].
+ * &all=1 donne toutes les places libres de la période : free: [{ date, time }].
  * &moment=morning|afternoon|late limite ces créneaux au matin, à l'après-midi ou
  * aux heures dès 16 h ; « days » dit toujours si le jour a une place.
  */
@@ -185,7 +186,8 @@ async function handleRange(req, res, slug) {
 
   const result = Object.fromEntries(dates.map(date => [date, false]))
   const next = []
-  const payload = () => ({ mode: 'live', days: result, ...(nextWanted ? { next } : {}) })
+  const free = []
+  const payload = () => ({ mode: 'live', days: result, ...(nextWanted ? { next } : {}), ...(req.query.all === '1' ? { free } : {}) })
   if (![...rulesByDate.values()].some(Boolean)) {
     return res.status(200).json(payload())
   }
@@ -248,14 +250,17 @@ async function handleRange(req, res, slug) {
     })
     // Même décompte que la base au paiement : confirmés + paiements en cours.
     if (practitioner.max_per_day != null && dayBookings.length + holdsStartingIn(rangeHolds, dayStart, dayEnd) >= practitioner.max_per_day) continue
+    const left = practitioner.max_per_day == null ? Infinity : practitioner.max_per_day - dayBookings.length - holdsStartingIn(rangeHolds, dayStart, dayEnd)
     const existingBusy = [...dayBookings.map(b => ({
       start: new Date(b.starts_at).getTime() - bufBeforeMs,
       end:   new Date(b.ends_at).getTime() + bufAfterMs,
     })), ...holdsBusy]
-    const free = generateSlots(date, rules, googleBusy, existingBusy, offsetMs, svc.duration_min, bufBeforeMs, bufAfterMs)
+    const dayFree = generateSlots(date, rules, googleBusy, existingBusy, offsetMs, svc.duration_min, bufBeforeMs, bufAfterMs)
       .filter(slot => slot.available && parisTimeToUTC(date, slot.time, offsetMs).getTime() >= earliestBookableAt)
-    result[date] = free.length > 0
-    for (const slot of free.filter(s => MOMENTS[moment](s.time)).slice(0, NEXT_PER_DAY)) {
+    result[date] = dayFree.length > 0
+    // Jamais plus de places que ce que la journée peut encore accueillir.
+    free.push(...dayFree.slice(0, left).map(slot => ({ date, time: slot.time })))
+    for (const slot of dayFree.filter(s => MOMENTS[moment](s.time)).slice(0, NEXT_PER_DAY)) {
       if (next.length < nextWanted) next.push({ date, time: slot.time })
     }
   }

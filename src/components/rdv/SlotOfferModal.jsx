@@ -194,7 +194,7 @@ export default function SlotOfferModal({ practitionerId, session, onClose, prefi
   const action = 'flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 font-georgia text-base font-semibold'
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-x-hidden bg-deep/55 px-2 pt-6 sm:items-center sm:px-4 sm:py-6">
+    <div data-gestion="v1" className="fixed inset-0 z-[70] flex items-end justify-center overflow-x-hidden bg-deep/55 px-2 pt-6 sm:items-center sm:px-4 sm:py-6">
       <div className="w-full min-w-0 max-w-xl max-h-[92dvh] overflow-y-auto rounded-t-2xl border border-gold/25 bg-cream p-4 shadow-2xl sm:rounded-2xl sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>

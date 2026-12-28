@@ -38,7 +38,7 @@ const DEMO = {
 
 const demoHeld = (slots, source) => ({ slots, url: `https://mediumia.fr/rdv/sebastien-seguin?src=${source}#choix=exemple`, expires_at: new Date(Date.now() + 72 * 3_600_000).toISOString() })
 
-export default function ReadyReply({ request, practitionerId, practitionerSlug, session, initialKind = 'places', demo = false, archive = true, reply: canReply = true, onDone }) {
+export default function ReadyReply({ request, practitionerId, practitionerSlug, session, initialKind = 'places', demo = false, archive = true, reply: canReply = true, onDone, children = null }) {
   const bookingId = request.booking_id || null
   const [open, setOpen] = useState(false)
   const [context, setContext] = useState(null)
@@ -212,6 +212,7 @@ export default function ReadyReply({ request, practitionerId, practitionerSlug, 
         {bookingId && sent && !open && <p className="self-center font-georgia text-sm text-emerald-800">Suite proposée ✓</p>}
         {archive && <button type="button" className={canReply ? btn : btnMain} disabled={busy} onClick={() => save('requests', { status: 'handled' })} title="Range la demande dans les archives, sans envoyer de message ni toucher aux rendez-vous">Déjà traité</button>}
         {request.held?.length > 0 && !open && <button type="button" className={btn} disabled={busy} onClick={release}>A dit non : libérer</button>}
+        {!open && children}
       </div>
       {!open && alert}
       {open && (

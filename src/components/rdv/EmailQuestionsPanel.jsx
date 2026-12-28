@@ -121,8 +121,7 @@ export default function EmailQuestionsPanel({ session, onChanged }) {
     <section className="rounded-2xl border border-gold/25 bg-white/60 p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">Sans rendez-vous</p>
-          <h2 className="mt-1 font-georgia text-lg font-medium text-deep">Questions par e-mail</h2>
+          <h2 className="font-georgia text-lg font-medium text-deep">Questions par e-mail</h2>
           <p className="mt-1 font-georgia text-xs text-mist">19,90 € la question · 29,90 € les deux · réponse personnelle par Sébastien.</p>
         </div>
         <span className="rounded-full border border-gold/25 bg-cream px-3 py-1 font-georgia text-xs text-deep">
@@ -213,8 +212,8 @@ export default function EmailQuestionsPanel({ session, onChanged }) {
       )}
 
       {paymentPending.length > 0 && (
-        <details className="mt-5 rounded-2xl border border-amber-300/50 bg-white/65 p-5">
-          <summary className="cursor-pointer font-georgia text-sm font-medium text-deep">
+        <details className="mt-5 rounded-2xl border border-gold/25 bg-white p-5">
+          <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 font-georgia text-base text-deep">
             Commandes à vérifier — paiement non confirmé dans MediumIA ({paymentPending.length})
           </summary>
           <p className="mt-3 font-georgia text-xs leading-relaxed text-mist">
@@ -267,7 +266,7 @@ export default function EmailQuestionsPanel({ session, onChanged }) {
 
       {history.length > 0 && (
         <details className="mt-5">
-          <summary className="cursor-pointer font-georgia text-xs text-mist">Historique récent ({history.length})</summary>
+          <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 font-georgia text-base text-deep">Historique récent ({history.length})</summary>
           <div className="mt-3 space-y-2">
             {history.map((row) => (
               <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/15 bg-white/40 px-4 py-3">

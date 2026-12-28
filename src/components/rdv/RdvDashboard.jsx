@@ -1,3 +1,6 @@
+import './gestion.css'
+import { alertBox, btn, btnMain, card, field, foldTitle, heading, help, label as fieldLabel, tag } from './gestionUi.js'
+import { requestsToHandle } from '../../lib/secretariatWindows.js'
 import IncompleteReservationsPanel from './IncompleteReservationsPanel.jsx'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../../lib/useAuth'
@@ -102,7 +105,7 @@ function LoginForm({ signIn }) {
   }
 
   return (
-    <div className="min-h-screen bg-cream flex items-center justify-center px-6">
+    <div data-gestion="v1" className="min-h-screen bg-cream flex items-center justify-center px-6">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <p className="font-georgia text-gold tracking-[0.24em] text-[11px] uppercase mb-3">ESPACE PRO</p>
@@ -679,7 +682,7 @@ function ExceptionsEditor({ exceptions, practitionerId, session, onChanged }) {
           {list.map(exc => (
             <div key={exc.id} className="rounded-xl border border-gold/15 bg-white/30 px-4 py-3 flex items-center justify-between gap-3">
               <div>
-                <span className="font-georgia text-sm font-semibold text-deep mr-3">{exc.exception_date}</span>
+                <span className="font-georgia text-sm font-semibold text-deep mr-3">{new Date(`${exc.exception_date}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span>
                 <span className={`font-georgia text-[10px] uppercase tracking-wide rounded-full px-2.5 py-0.5 ${
                   exc.exception_type === 'closed' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
                 }`}>
@@ -689,7 +692,7 @@ function ExceptionsEditor({ exceptions, practitionerId, session, onChanged }) {
               </div>
               <button
                 onClick={() => handleDelete(exc)}
-                className="font-georgia text-xs text-red-500 border border-red-200 px-2.5 py-1 rounded-lg hover:bg-red-50 shrink-0"
+                className="font-georgia text-xs text-red-800 border border-gold/25 px-2.5 py-1 rounded-lg hover:bg-gold/10 shrink-0"
               >
                 ✕
               </button>
@@ -751,6 +754,12 @@ function ExceptionsEditor({ exceptions, practitionerId, session, onChanged }) {
 
 const INTAKE_CHANNEL_LABELS = { sms: 'SMS', imessage: 'iMessage', whatsapp: 'WhatsApp', dots: 'Dots', chatgpt: 'ChatGPT', email: 'E-mail', form: 'Formulaire', other: 'Autre canal' }
 const INTAKE_MODALITY_LABELS = { video: 'Visio', 'in-person': 'En présence', phone: 'Téléphone', unknown: 'Non précisée' }
+// Lumia : type d'action d'une demande importée depuis les messages (toujours à vérifier).
+const LUMIA_REQUEST_KIND_LABELS = { new: 'Nouvelle demande', reschedule: 'Déplacement / modification', cancel: 'Annulation', followup: 'Relance / suivi' }
+const LUMIA_RELATED_BOOKING_LABEL = (req) => (req.related_booking_match === 'found'
+  ? 'rendez-vous trouvé (non modifié)'
+  : req.related_booking_match === 'multiple' ? 'plusieurs rendez-vous à venir, à identifier'
+    : req.related_booking_match === 'not_found' ? 'aucun rendez-vous à venir trouvé' : null)
 // Visio = WhatsApp ou FaceTime (jamais Google Meet).
 const VIDEO_CHANNEL_LABELS = { whatsapp: 'WhatsApp', facetime: 'FaceTime', a_preciser: 'canal à confirmer' }
 const videoLabel = (req) => (req?.requested_modality === 'video' ? `Visio — ${VIDEO_CHANNEL_LABELS[req.video_channel] || VIDEO_CHANNEL_LABELS.a_preciser}` : null)
@@ -778,10 +787,8 @@ function requestDisplayName(req) {
   return name || req.customer_phone || req.related_booking?.customer_phone || 'Client à identifier'
 }
 
-const FOLLOWUP_LABELS = {
-  waitlist: 'Liste d’attente',
-  awaiting_reply: 'En attente de réponse du client',
-  awaiting_booking: 'En attente de prise de rendez-vous',
+const STATUS_LABELS = {
+  pending: 'En attente', contacted: 'Contacté', scheduled: 'Planifié', rejected: 'Refusé', cancelled: 'Annulé', handled: 'Déjà traité',
 }
 
 // Date à afficher sur la fiche : rendez-vous fixé, rendez-vous concerné ou créneau demandé.
@@ -807,6 +814,7 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
   const waitlistKey = useRef(null)
   const [savingWaitlist, setSavingWaitlist] = useState(false)
   const [freeSlot, setFreeSlot] = useState('')
+  const [openCategories, setOpenCategories] = useState({})
 
   async function saveContact(req) {
     setSavingContact(true)
@@ -846,24 +854,6 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
       onChanged()
     } catch { setError('Ajout incertain ou indisponible. Réessayez sans modifier le formulaire : la même tentative sera vérifiée avant tout nouvel ajout.') }
     finally { setSavingWaitlist(false) }
-  }
-
-  const STATUS_CONFIG = {
-    pending:   { label: 'En attente', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-    contacted: { label: 'Contacté',   cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-    scheduled: { label: 'Planifié',   cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-    rejected:  { label: 'Refusé',     cls: 'bg-red-50 text-red-700 border-red-200' },
-    cancelled: { label: 'Annulé',     cls: 'bg-deep/5 text-deep border-gold/20' },
-    handled:   { label: 'Déjà traité', cls: 'bg-deep/5 text-deep border-gold/20' },
-  }
-
-  function statusBadge(status) {
-    const s = STATUS_CONFIG[status] || { label: status, cls: 'bg-deep/5 text-deep border-gold/20' }
-    return (
-      <span className={`shrink-0 whitespace-nowrap font-georgia text-base uppercase tracking-wide rounded-full px-2.5 py-1 border ${s.cls}`}>
-        {s.label}
-      </span>
-    )
   }
 
   async function updateStatus(req, newStatus) {
@@ -953,7 +943,7 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
             ? "Google Agenda n'autorise pas encore MediumIA à créer des événements. Déconnectez puis reconnectez Google Agenda."
             : d.google_sync === 'not_connected'
               ? 'Google Agenda non connecté.'
-              : 'Synchronisation Google échouée — réessayez.'
+              : 'La synchronisation Google n’a pas marché. Réessayez.'
         )
         setError(msg)
       }
@@ -961,16 +951,17 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
     finally { setSyncingId(null) }
   }
 
+  // Ce qui demande une action d'abord, puis ce qui attend le client.
   const categories = [
-    { key: 'urgent', label: 'Urgences', cls: 'border-red-300 bg-red-50 text-red-900' },
-    { key: 'waitlist', label: 'Liste d’attente', cls: 'border-orange-300 bg-orange-50 text-orange-900' },
-    { key: 'reschedule', label: 'Demandes de report', cls: 'border-blue-300 bg-blue-50 text-blue-900' },
-    { key: 'new', label: 'Nouvelles demandes à contacter', cls: 'border-violet-300 bg-violet-50 text-violet-900' },
-    { key: 'awaiting_reply', label: 'En attente de réponse du client', cls: 'border-sky-300 bg-sky-50 text-sky-900' },
-    { key: 'awaiting_booking', label: 'En attente de prise de rendez-vous', cls: 'border-teal-300 bg-teal-50 text-teal-900' },
-    { key: 'replied', label: 'Réponse déjà envoyée', cls: 'border-green-300 bg-green-50 text-green-900' },
-    { key: 'verify', label: 'À vérifier', cls: 'border-amber-300 bg-amber-50 text-amber-900' },
-    { key: 'archive', label: 'Archives', cls: 'border-slate-300 bg-slate-100 text-slate-900' },
+    { key: 'urgent', label: 'Urgences', urgent: true },
+    { key: 'new', label: 'Nouvelles demandes à contacter', toDo: true },
+    { key: 'reschedule', label: 'Demandes de report', toDo: true },
+    { key: 'verify', label: 'À vérifier', hint: 'Historique incomplet ou identité incertaine : lisez la fiche avant de contacter.' },
+    { key: 'replied', label: 'Réponse déjà envoyée', hint: 'Une réponse est visible dans les messages. Vérifiez à part que le rendez-vous a bien changé.' },
+    { key: 'awaiting_reply', label: 'En attente de réponse du client' },
+    { key: 'awaiting_booking', label: 'En attente de prise de rendez-vous' },
+    { key: 'waitlist', label: 'Liste d’attente' },
+    { key: 'archive', label: 'Archives' },
   ]
   const byCategory = Object.fromEntries(categories.map(({ key }) => [key, (requests || []).filter(r => (r.secretariat_category || 'verify') === key)]))
   const archivedRequests = byCategory.archive
@@ -978,7 +969,47 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
   const matchingWaitlist = freeSlot ? waitlistRequests.filter(r => r.proposed_starts_at &&
     new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(r.proposed_starts_at)) === freeSlot.replace('T', ' ')) : []
 
-  const inp = "border border-gold/20 rounded-xl px-3 py-2 font-georgia text-base bg-white/80 focus:outline-none focus:border-gold/60 w-full"
+  // Rubriques dépliantes : ouvertes d'office quand il y a quelque chose à faire,
+  // sinon la première qui n'est pas vide. Le choix de la personne reste ensuite.
+  const filled = categories.filter(c => c.key !== 'archive' && byCategory[c.key].length > 0)
+  const firstToDo = filled.some(c => c.urgent || c.toDo)
+  const isOpen = (category, index) => openCategories[category.key] ?? (firstToDo ? Boolean(category.urgent || category.toDo) : index === 0)
+  const toggle = (key, event) => { const { open } = event.currentTarget; setOpenCategories(current => (current[key] === open ? current : { ...current, [key]: open })) }
+
+  function openCard(req) {
+    setError(null)
+    setExpandedId(req ? req.id : null)
+    if (!req) return
+    const proposed = parisInputs(req.proposed_starts_at)
+    setForm({ date: proposed.date, time: proposed.time, travelFee: '', finalPrice: '', notes: req.practitioner_notes || '' })
+    setContact({
+      service_id: req.service_id || '',
+      customer_first_name: req.customer_first_name || '',
+      customer_last_name: req.customer_last_name || '',
+      customer_email: req.customer_email || '',
+      customer_phone: req.customer_phone || '',
+      video_channel: req.requested_modality === 'video' ? (req.video_channel || 'a_preciser') : '',
+    })
+  }
+
+  // « Voir la demande » depuis Aujourd'hui : la bonne rubrique s'ouvre, à la bonne fiche.
+  const goToRequest = useRef(null)
+  useEffect(() => { goToRequest.current = ({ requestId, category }) => {
+    const req = requestId && (requests || []).find(r => r.id === requestId)
+    const key = req ? (req.secretariat_category || 'verify') : category
+    if (key) setOpenCategories(current => ({ ...current, [key]: true }))
+    window.setTimeout(() => {
+      const target = document.getElementById(req && key !== 'archive' ? `demande-${req.id}` : `secretariat-${key}`) || document.getElementById('secretariat-demandes')
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 60)
+  } })
+  useEffect(() => {
+    const listen = event => goToRequest.current?.(event.detail || {})
+    window.addEventListener('mediumia:open-request', listen)
+    return () => window.removeEventListener('mediumia:open-request', listen)
+  }, [])
+
+  const inp = field
 
   const renderRequestCard = (req) => {
         const svc = services.find(s => s.id === req.service_id)
@@ -986,199 +1017,167 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
         const canConfirm = (req.status === 'pending' || req.status === 'contacted') && req.intake_agent !== 'waitlist'
         const messageHref = phoneActionHref(req.customer_phone, 'sms')
         const callHref = phoneActionHref(req.customer_phone, 'tel')
+        const appointment = requestAppointment(req)
+        const open = ['pending', 'contacted'].includes(req.status) && !req.confirmed_booking_id
+        const canReply = open && req.intake_agent !== 'waitlist' && practitionerSlug
+        const contactButtons = (
+          <>
+            {callHref && <a href={callHref} className={btn}>Appeler</a>}
+            {messageHref && <a href={messageHref} className={btn} title="Répondre par message" aria-label="Répondre par message">Message</a>}
+            <button type="button" className={btn} aria-expanded={isExpanded} onClick={() => openCard(isExpanded ? null : req)}>{isExpanded ? 'Fermer la fiche' : 'Voir la fiche'}</button>
+          </>
+        )
 
     return (
-          <div key={req.id} className="rounded-xl border border-gold/20 bg-white/40 overflow-hidden">
-            <div
-              className="flex flex-col items-stretch gap-3 px-4 py-4 cursor-pointer hover:bg-white/60 transition-colors xl:flex-row xl:items-center"
-              onClick={() => {
-                const next = isExpanded ? null : req.id
-                setExpandedId(next)
-                setError(null)
-                if (next) {
-                  const proposed = parisInputs(req.proposed_starts_at)
-                  setForm({ date: proposed.date, time: proposed.time, travelFee: '', finalPrice: '', notes: req.practitioner_notes || '' })
-                  setContact({
-                    service_id: req.service_id || '',
-                    customer_first_name: req.customer_first_name || '',
-                    customer_last_name: req.customer_last_name || '',
-                    customer_email: req.customer_email || '',
-                    customer_phone: req.customer_phone || '',
-                    video_channel: req.requested_modality === 'video' ? (req.video_channel || 'a_preciser') : '',
-                  })
-                }
-              }}
-            >
-              <div className="w-full min-w-0 flex-1 xl:min-w-[22rem]">
-                <p className="font-georgia text-base font-semibold leading-snug text-deep [overflow-wrap:anywhere]">{requestDisplayName(req)}</p>
-                <p className="mt-1 font-georgia text-base leading-relaxed text-deep [overflow-wrap:anywhere]">
-                  {svc?.title || (req.intake_agent ? 'Prestation à vérifier' : '—')}
-                  {req.city ? ` · ${req.city} (${req.postal_code})` : ''}
-                  {req.intake_agent ? ` · ${INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}` : ''}
-                  {' · reçue le '}{new Date(req.created_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}
+          <article key={req.id} id={`demande-${req.id}`} className="scroll-mt-24 space-y-3 border-t border-gold/20 py-4 first:border-t-0">
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              <p className="font-georgia text-base font-semibold leading-snug text-deep [overflow-wrap:anywhere]">{requestDisplayName(req)}</p>
+              <p className={help}>
+                {svc?.title || (req.intake_agent ? 'Prestation à vérifier' : 'Prestation non précisée')}
+                {req.city ? ` · ${req.city} (${req.postal_code})` : ''}
+                {req.intake_agent ? ` · ${INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}` : ''}
+                {' · reçue le '}{new Date(req.created_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}
+              </p>
+              {appointment && (
+                <p className="mt-1 font-georgia text-sm font-semibold text-deep">
+                  {appointment.label} : {new Date(appointment.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
                 </p>
-                {requestAppointment(req) && (
-                  <p className="mt-1 font-georgia text-base font-semibold text-deep">
-                    {requestAppointment(req).label} : <span className="capitalize">{new Date(requestAppointment(req).at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>
-                  </p>
-                )}
-                {req.slot_offer_warning && (
-                  <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1 font-georgia text-base text-amber-900" role="note">
-                    <span aria-hidden="true">⚠</span>
-                    {req.slot_offer_warning.kind === 'customer'
-                      ? `Créneau déjà proposé à ce client (${new Date(req.slot_offer_warning.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}), réponse en attente`
-                      : `Créneau déjà proposé${req.slot_offer_warning.customer_first_name ? ` à ${req.slot_offer_warning.customer_first_name}` : ''} : ne pas le reproposer`}
-                  </p>
-                )}
-                {req.followup_state && FOLLOWUP_LABELS[req.followup_state] && (
-                  <p className="mt-1 font-georgia text-base text-deep">
-                    Suivi : <strong>{FOLLOWUP_LABELS[req.followup_state]}</strong>
-                    {req.followup_at ? ` depuis le ${new Date(req.followup_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}` : ''}
-                  </p>
-                )}
-              </div>
-              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:shrink-0 xl:justify-end">
-                {req.intake_agent && (
-                  <span className="shrink-0 whitespace-nowrap font-georgia text-base uppercase tracking-wide rounded-full px-2.5 py-1 border border-gold/40 bg-gold/10 text-deep">
-                    {agentLabel(req.intake_agent)}
-                  </span>
-                )}
-                {statusBadge(req.status)}
-                {(req.customer_phone || req.related_booking?.customer_phone) && <p className="font-georgia text-base text-deep">Téléphone : {req.customer_phone || req.related_booking.customer_phone}</p>}
-                {!req.customer_phone && req.linked_customer?.phone_e164 && <p className="font-georgia text-base text-deep">Téléphone du fichier clients : {req.linked_customer.phone_e164}</p>}
-                {req.related_booking && req.scheduled_at && <p className="font-georgia text-base text-deep">RDV concerné : {new Date(req.related_booking.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' })}</p>}
-                {req.related_booking_match === 'multiple' && <p className="font-georgia text-base text-amber-900">Plusieurs rendez-vous possibles : vérification nécessaire.</p>}
-                {req.reply_state === 'replied' && <span className="font-georgia text-base text-green-900">Réponse visible</span>}
-                {((req.reply_state === 'verify' && ['sms', 'imessage', 'rcs'].includes(req.source_channel)) || req.secretariat_category === 'verify') && <span className="font-georgia text-base text-amber-900">Historique ou identité à vérifier</span>}
-                {['pending', 'contacted'].includes(req.status) && !req.confirmed_booking_id && (
-                  <button type="button"
-                    disabled={updating === req.id}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      updateStatus(req, 'handled')
-                    }}
-                    className="min-h-10 shrink-0 whitespace-nowrap font-georgia text-base rounded-lg border border-gold/35 bg-white px-3 py-2 text-deep hover:bg-cream disabled:opacity-40"
-                    title="Déplacer dans les archives, sans annuler de rendez-vous ni envoyer de message"
-                  >
-                    Déjà traité
-                  </button>
-                )}
-                {['pending', 'contacted', 'handled'].includes(req.status) && !req.confirmed_booking_id && (
-                  <div className="flex w-full flex-col gap-2 sm:w-auto" onClick={event => event.stopPropagation()}>
-                    {req.secretariat_category === 'waitlist' && (
-                      <button type="button" onClick={() => setOfferFor(req)}
-                        className="min-h-10 shrink-0 whitespace-nowrap rounded-lg bg-deep px-3 py-2 font-georgia text-base font-semibold text-gold hover:opacity-90">
-                        Proposer un créneau
-                      </button>
-                    )}
-                    {messageHref && (
-                      <a href={messageHref} className="min-h-10 shrink-0 whitespace-nowrap rounded-lg border border-blue-300 bg-blue-50 px-3 py-2 text-center font-georgia text-base text-blue-900 hover:bg-blue-100">
-                        Répondre par message
-                      </a>
-                    )}
-                    {[['awaiting_reply', 'En attente de réponse'], ['awaiting_booking', 'En attente prise de RDV'], ['waitlist', 'Mettre sur liste d’attente']]
-                      .filter(([state]) => req.followup_state !== state && !(state === 'waitlist' && req.intake_agent === 'waitlist'))
-                      .map(([state, text]) => (
-                        <button key={state} type="button" disabled={updating === req.id} onClick={() => setFollowup(req, state)}
-                          className="min-h-10 shrink-0 whitespace-nowrap rounded-lg border border-gold/35 bg-white px-3 py-2 font-georgia text-base text-deep hover:bg-cream disabled:opacity-40">
-                          {text}
-                        </button>
-                      ))}
-                    {req.followup_state && (
-                      <button type="button" disabled={updating === req.id} onClick={() => setFollowup(req, null)}
-                        className="min-h-10 shrink-0 whitespace-nowrap rounded-lg border border-gold/20 px-3 py-2 font-georgia text-base text-mist hover:text-deep disabled:opacity-40">
-                        Retirer le suivi
-                      </button>
-                    )}
-                  </div>
-                )}
-                <span className="ml-auto shrink-0 text-deep text-base select-none xl:ml-0" aria-hidden="true">{isExpanded ? '▲' : '▼'}</span>
-              </div>
+              )}
+              {req.customer_message && !isExpanded && <p className="mt-1 line-clamp-2 font-georgia text-sm italic leading-relaxed text-deep">« {req.customer_message} »</p>}
+              {((req.request_kind && req.request_kind !== 'new' && LUMIA_REQUEST_KIND_LABELS[req.request_kind]) || req.status !== 'pending') && (
+                <p className="mt-2 flex flex-wrap gap-1.5">
+                  {req.request_kind && req.request_kind !== 'new' && LUMIA_REQUEST_KIND_LABELS[req.request_kind] && <span className={tag}>{LUMIA_REQUEST_KIND_LABELS[req.request_kind]}, à vérifier</span>}
+                  {req.status !== 'pending' && <span className={tag}>{STATUS_LABELS[req.status] || req.status}</span>}
+                </p>
+              )}
+              {!req.customer_phone && req.related_booking?.customer_phone && <p className="mt-1 font-georgia text-sm text-deep">Téléphone du rendez-vous concerné : {req.related_booking.customer_phone}</p>}
+              {!req.customer_phone && req.linked_customer?.phone_e164 && <p className="mt-1 font-georgia text-sm text-deep">Téléphone du fichier clients : {req.linked_customer.phone_e164}</p>}
+              {req.related_booking && req.scheduled_at && <p className="mt-1 font-georgia text-sm text-deep">RDV concerné : {new Date(req.related_booking.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short' })}</p>}
+              {req.related_booking_match === 'multiple' && <p className="mt-1 font-georgia text-sm text-amber-900">Plusieurs rendez-vous possibles : vérification nécessaire.</p>}
+              {req.reply_state === 'replied' && req.secretariat_category !== 'replied' && <p className="mt-1 font-georgia text-sm text-deep">Une réponse est visible dans les messages.</p>}
+              {req.reply_state === 'verify' && ['sms', 'imessage', 'rcs'].includes(req.source_channel) && req.secretariat_category !== 'verify' && <p className="mt-1 font-georgia text-sm text-amber-900">Historique ou identité à vérifier</p>}
+              {req.slot_offer_warning && (
+                <p className={`mt-2 ${alertBox}`} role="note">
+                  <span aria-hidden="true">⚠ </span>
+                  {req.slot_offer_warning.kind === 'customer'
+                    ? `Créneau déjà proposé à ce client (${new Date(req.slot_offer_warning.starts_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}), réponse en attente`
+                    : `Créneau déjà proposé${req.slot_offer_warning.customer_first_name ? ` à ${req.slot_offer_warning.customer_first_name}` : ''} : ne pas le reproposer`}
+                </p>
+              )}
             </div>
 
-            {['pending', 'contacted'].includes(req.status) && !req.confirmed_booking_id && req.intake_agent !== 'waitlist' && practitionerSlug && (
-              <div className="px-4 pb-4">
-                <ReadyReply request={{ id: req.id, first_name: req.customer_first_name, phone: req.customer_phone, email: req.customer_email }}
-                  initialKind={req.followup_state ? 'relance' : 'places'} practitionerId={practitionerId} practitionerSlug={practitionerSlug} session={session} onDone={onChanged} archive={false} />
+            {canReply ? (
+              <ReadyReply request={{ id: req.id, first_name: req.customer_first_name, phone: req.customer_phone, email: req.customer_email }}
+                initialKind={req.followup_state ? 'relance' : 'places'} practitionerId={practitionerId} practitionerSlug={practitionerSlug} session={session} onDone={onChanged} archive={false}>
+                {contactButtons}
+              </ReadyReply>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {open && req.secretariat_category === 'waitlist' && <button type="button" onClick={() => setOfferFor(req)} className={btnMain}>Proposer un créneau</button>}
+                {contactButtons}
+              </div>
+            )}
+
+            {open && (
+              <div className="flex flex-wrap items-end gap-2">
+                <label className={`${fieldLabel} min-w-[12rem] flex-1 sm:max-w-xs`}>
+                  Suivi{req.followup_state && req.followup_at ? ` depuis le ${new Date(req.followup_at).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' })}` : ''}
+                  <select value={req.followup_state || ''} disabled={updating === req.id} onChange={event => setFollowup(req, event.target.value || null)} className={field}>
+                    <option value="">{req.intake_agent === 'waitlist' ? 'Sur liste d’attente' : 'À traiter'}</option>
+                    <option value="awaiting_reply">En attente de réponse</option>
+                    <option value="awaiting_booking">En attente prise de RDV</option>
+                    {req.intake_agent !== 'waitlist' && <option value="waitlist">Mettre sur liste d’attente</option>}
+                  </select>
+                </label>
+                <button type="button" disabled={updating === req.id} onClick={() => updateStatus(req, 'handled')} className={btn}
+                  title="Déplacer dans les archives, sans annuler de rendez-vous ni envoyer de message">
+                  Déjà traité
+                </button>
               </div>
             )}
 
             {isExpanded && (
-              <div className="border-t border-gold/15 px-4 py-4 space-y-4 min-w-0 [overflow-wrap:anywhere]">
+              <div className="min-w-0 space-y-3 rounded-2xl border border-gold/30 bg-cream p-3 sm:p-4 [overflow-wrap:anywhere]">
                 {req.intake_agent && (
-                  <div className="rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 space-y-1 font-georgia text-base">
+                  <div className="rounded-xl border border-gold/25 bg-cream px-3 py-3 space-y-1 font-georgia text-sm">
                     <p className="font-semibold text-deep">Demande détectée par {agentLabel(req.intake_agent)}</p>
-                    <p><span className="text-deep">Source : </span><span className="text-deep">{INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}{req.source_message_at ? ` · reçu le ${new Date(req.source_message_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}</span></p>
-                    <p><span className="text-deep">Prestation détectée : </span><span className="text-deep">{svc?.title || (req.service_hint ? `à vérifier (« ${req.service_hint} »)` : 'non déterminée')}</span></p>
-                    <p><span className="text-deep">Modalité : </span><span className="text-deep">{videoLabel(req) || INTAKE_MODALITY_LABELS[req.requested_modality] || 'Non précisée'}</span></p>
-                    {req.preferred_period && <p><span className="text-deep">Souhait : </span><span className="text-deep">{req.preferred_period}</span></p>}
-                    {req.proposed_starts_at && (
-                      <p><span className="text-deep">Créneau demandé : </span><span className="text-deep">{new Date(req.proposed_starts_at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })} (à valider, rien n’est réservé)</span></p>
+                    {req.request_kind && LUMIA_REQUEST_KIND_LABELS[req.request_kind] && (
+                      <p><span className="text-mist">Type : </span><span className="text-deep">{LUMIA_REQUEST_KIND_LABELS[req.request_kind]}, à vérifier</span></p>
                     )}
-                    <p><span className="text-deep">Client : </span><span className="text-deep">{INTAKE_MATCH_LABELS[req.customer_match] || INTAKE_MATCH_LABELS.none}</span></p>
+                    {LUMIA_RELATED_BOOKING_LABEL(req) && (
+                      <p><span className="text-mist">Rendez-vous concerné : </span><span className="text-deep">{LUMIA_RELATED_BOOKING_LABEL(req)}{req.related_booking_id ? ', à traiter dans l’agenda : Lumia ne l’a pas modifié' : ''}</span></p>
+                    )}
+                    <p><span className="text-mist">Source : </span><span className="text-deep">{INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel}{req.source_message_at ? ` · reçu le ${new Date(req.source_message_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}</span></p>
+                    <p><span className="text-mist">Prestation détectée : </span><span className="text-deep">{svc?.title || (req.service_hint ? `à vérifier (« ${req.service_hint} »)` : 'non déterminée')}</span></p>
+                    <p><span className="text-mist">Modalité : </span><span className="text-deep">{videoLabel(req) || INTAKE_MODALITY_LABELS[req.requested_modality] || 'Non précisée'}</span></p>
+                    {req.preferred_period && <p><span className="text-mist">Souhait : </span><span className="text-deep">{req.preferred_period}</span></p>}
+                    {req.proposed_starts_at && (
+                      <p><span className="text-mist">Créneau demandé : </span><span className="text-deep">{new Date(req.proposed_starts_at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })} (à valider, rien n’est réservé)</span></p>
+                    )}
+                    <p><span className="text-mist">Client : </span><span className="text-deep">{INTAKE_MATCH_LABELS[req.customer_match] || INTAKE_MATCH_LABELS.none}</span></p>
                     {!req.customer_id && req.customer_suggestion_id && (
-                      <p><span className="text-deep">Suggestion : </span><span className="text-deep">un client du même nom existe dans le fichier clients — à vérifier, rien n’a été fusionné</span></p>
+                      <p><span className="text-mist">Suggestion : </span><span className="text-deep">un client du même nom existe dans le fichier clients, à vérifier, rien n’a été fusionné</span></p>
                     )}
                     {req.intake_missing?.length > 0 && (
-                      <p><span className="text-deep">À compléter : </span><span className="text-deep">{req.intake_missing.map(m => INTAKE_MISSING_LABELS[m] || m).join(', ')}</span></p>
+                      <p><span className="text-mist">À compléter : </span><span className="text-deep">{req.intake_missing.map(m => INTAKE_MISSING_LABELS[m] || m).join(', ')}</span></p>
                     )}
                   </div>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-base font-georgia min-w-0">
-                  {req.customer_email && <div><span className="text-deep">Email : </span><a href={`mailto:${req.customer_email}`} className="text-deep underline">{req.customer_email}</a></div>}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm font-georgia min-w-0">
+                  {req.customer_email && <div><span className="text-mist">Email : </span><a href={`mailto:${req.customer_email}`} className="text-deep underline">{req.customer_email}</a></div>}
                   {req.customer_phone && <div className="sm:col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span><span className="text-deep">Tél : </span>{messageHref
+                    <span><span className="text-mist">Tél : </span>{messageHref
                       ? <a href={messageHref} title="Ouvrir Messages pour répondre" className="font-semibold text-deep underline underline-offset-2 hover:text-gold">{req.customer_phone}</a>
                       : <span className="text-deep">{req.customer_phone}</span>}</span>
-                    {callHref && <a href={callHref} className="font-georgia text-base text-deep underline underline-offset-2 hover:text-deep">Appeler</a>}
+                    {callHref && <a href={callHref} className="font-georgia text-sm text-deep underline underline-offset-2 hover:text-deep">Appeler</a>}
                   </div>}
                   {req.address_line1 && (
                     <div className="sm:col-span-2">
-                      <span className="text-deep">Adresse : </span>
+                      <span className="text-mist">Adresse : </span>
                       <span className="text-deep">{req.address_line1}{req.address_line2 ? `, ${req.address_line2}` : ''}, {req.postal_code} {req.city}</span>
                     </div>
                   )}
                   {req.preferred_period && !req.intake_agent && (
-                    <div className="sm:col-span-2"><span className="text-deep">Préférence : </span><span className="text-deep italic">{req.preferred_period}</span></div>
+                    <div className="sm:col-span-2"><span className="text-mist">Préférence : </span><span className="text-deep italic">{req.preferred_period}</span></div>
                   )}
                   {req.customer_message && (
-                    <div className="sm:col-span-2"><span className="text-deep">Message : </span><span className="text-deep italic">{req.customer_message}</span></div>
+                    <div className="sm:col-span-2"><span className="text-mist">Message : </span><span className="text-deep italic">{req.customer_message}</span></div>
                   )}
                 </div>
 
                 <RdvMessageHistory key={req.id} kind="request" dossierId={req.id} practitionerId={practitionerId} session={session} phone={req.customer_phone} />
 
                 {canConfirm && req.intake_agent && (
-                  <div className="rounded-xl border border-gold/20 bg-white/60 p-4 space-y-3">
-                    <p className="font-georgia text-base font-semibold text-deep">Compléter la demande</p>
+                  <details className="rounded-xl border border-gold/25 bg-white px-3">
+                    <summary className={`${foldTitle} text-base`}>Compléter la demande</summary>
+                    <div className="space-y-3 pb-3">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="col-span-2">
-                        <label className="font-georgia text-base text-deep block mb-1">Prestation</label>
+                        <label className={fieldLabel}>Prestation</label>
                         <select value={contact.service_id} onChange={e => setContact(c => ({ ...c, service_id: e.target.value }))} className={inp}>
-                {req.reply_state === 'replied' && <p className="font-georgia text-base text-green-900">Une réponse est visible dans les messages. Vérifiez séparément que le rendez-vous a bien été modifié si nécessaire.</p>}
                           <option value="">— Choisir une prestation —</option>
                           {services.filter(s => s.is_active !== false).map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="font-georgia text-base text-deep block mb-1">Prénom</label>
+                        <label className={fieldLabel}>Prénom</label>
                         <input value={contact.customer_first_name} onChange={e => setContact(c => ({ ...c, customer_first_name: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-base text-deep block mb-1">Nom</label>
+                        <label className={fieldLabel}>Nom</label>
                         <input value={contact.customer_last_name} onChange={e => setContact(c => ({ ...c, customer_last_name: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-base text-deep block mb-1">E-mail</label>
+                        <label className={fieldLabel}>E-mail</label>
                         <input type="email" value={contact.customer_email} onChange={e => setContact(c => ({ ...c, customer_email: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-base text-deep block mb-1">Téléphone</label>
+                        <label className={fieldLabel}>Téléphone</label>
                         <input type="tel" value={contact.customer_phone} onChange={e => setContact(c => ({ ...c, customer_phone: e.target.value }))} className={inp} />
                       </div>
                       {req.requested_modality === 'video' && (
                         <div className="col-span-2">
-                          <label className="font-georgia text-base text-deep block mb-1">Canal visio</label>
+                          <label className={fieldLabel}>Canal visio</label>
                           <select value={contact.video_channel} onChange={e => setContact(c => ({ ...c, video_channel: e.target.value }))} className={inp}>
                             <option value="a_preciser">À préciser</option>
                             <option value="whatsapp">WhatsApp</option>
@@ -1190,103 +1189,78 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
                     <button
                       onClick={() => saveContact(req)}
                       disabled={savingContact}
-                      className="font-georgia text-base px-4 py-2 rounded-lg border border-gold/40 text-deep hover:bg-gold/10 disabled:opacity-50"
+                      className={btn}
                     >
                       {savingContact ? 'Enregistrement…' : 'Enregistrer'}
                     </button>
-                  </div>
+                    </div>
+                  </details>
                 )}
 
                 {canConfirm && (
-                  <div className="flex flex-wrap gap-2">
-                    {req.status === 'pending' && (
-                      <button
-                        onClick={() => updateStatus(req, 'contacted')}
-                        disabled={updating === req.id}
-                        className="font-georgia text-base px-3 py-1.5 rounded-lg border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 disabled:opacity-50"
-                      >
-                        Marquer comme contacté
-                      </button>
-                    )}
-                    <button
-                      onClick={() => updateStatus(req, 'rejected')}
-                      disabled={updating === req.id}
-                      className="font-georgia text-base px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 disabled:opacity-50"
-                    >
-                      Refuser
-                    </button>
-                    <button
-                      onClick={() => updateStatus(req, 'cancelled')}
-                      disabled={updating === req.id}
-                      className="font-georgia text-base px-3 py-1.5 rounded-lg border border-gold/25 text-deep hover:text-deep disabled:opacity-50"
-                    >
-                      Annuler
-                    </button>
-                  </div>
-                )}
-
-                {canConfirm && (
-                  <div className="rounded-xl border border-gold/20 bg-gold/5 p-4 space-y-3">
-                    <p className="font-georgia text-base font-semibold text-deep">Planifier et confirmer l'intervention</p>
-                    <p className="font-georgia text-base text-deep leading-relaxed">
+                  <details className="rounded-xl border border-gold/25 bg-white px-3">
+                    <summary className={`${foldTitle} text-base`}>Fixer le rendez-vous soi-même</summary>
+                    <div className="space-y-3 pb-3">
+                    <p className={help}>
                       Un rendez-vous MediumIA sera créé, pris en compte dans vos disponibilités, synchronisé avec Google Agenda (si connecté) et un email de confirmation sera envoyé au client.
                     </p>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="font-georgia text-base text-deep block mb-1">Date *</label>
+                        <label className={fieldLabel}>Date *</label>
                         <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-base text-deep block mb-1">Heure *</label>
+                        <label className={fieldLabel}>Heure *</label>
                         <input type="time" value={form.time} onChange={e => setForm(f => ({ ...f, time: e.target.value }))} className={inp} />
                       </div>
                       <div>
-                        <label className="font-georgia text-base text-deep block mb-1">Frais de déplacement (€)</label>
+                        <label className={fieldLabel}>Frais de déplacement (€)</label>
                         <input type="number" min="0" step="0.01" value={form.travelFee} onChange={e => setForm(f => ({ ...f, travelFee: e.target.value }))} className={inp} placeholder="0" />
                       </div>
                       <div>
-                        <label className="font-georgia text-base text-deep block mb-1">Montant total TTC (€)</label>
+                        <label className={fieldLabel}>Montant total TTC (€)</label>
                         <input type="number" min="0" step="0.01" value={form.finalPrice} onChange={e => setForm(f => ({ ...f, finalPrice: e.target.value }))} className={inp} placeholder={svc?.price_cents ? (svc.price_cents / 100).toFixed(0) : ''} />
                       </div>
                       <div className="col-span-2">
-                        <label className="font-georgia text-base text-deep block mb-1">Notes internes</label>
+                        <label className={fieldLabel}>Notes internes</label>
                         <textarea rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className={inp} placeholder="Code d'accès, observations…" />
                       </div>
                     </div>
                     <button
                       onClick={() => handleConfirm(req)}
                       disabled={saving}
-                      className="w-full font-georgia text-base py-3 rounded-xl bg-deep text-gold hover:bg-deep/90 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                      className={`${btnMain} w-full gap-2`}
                     >
                       {saving && <Spinner />}
                       {saving ? 'Confirmation…' : 'Créer le rendez-vous et confirmer →'}
                     </button>
-                  </div>
+                    </div>
+                  </details>
                 )}
 
                 {req.status === 'scheduled' && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 space-y-1.5">
-                    <p className="font-georgia text-base text-emerald-800 font-semibold">
+                    <p className="font-georgia text-sm text-emerald-800 font-semibold">
                       Intervention planifiée le {req.scheduled_at
                         ? new Date(req.scheduled_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
                         : '—'}
                       {req.scheduled_at ? ` à ${new Date(req.scheduled_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
                     </p>
                     {req.final_price_cents != null && (
-                      <p className="font-georgia text-base text-emerald-700">Montant confirmé : {(req.final_price_cents / 100).toFixed(0)} €</p>
+                      <p className="font-georgia text-sm text-emerald-700">Montant confirmé : {(req.final_price_cents / 100).toFixed(0)} €</p>
                     )}
                     {req.practitioner_notes && (
-                      <p className="font-georgia text-base text-emerald-700 italic">{req.practitioner_notes}</p>
+                      <p className="font-georgia text-sm text-emerald-700 italic">{req.practitioner_notes}</p>
                     )}
                     {req.google_event_id ? (
-                      <p className="font-georgia text-base text-emerald-600">✓ Google Agenda synchronisé</p>
+                      <p className="font-georgia text-sm text-emerald-600">✓ Google Agenda synchronisé</p>
                     ) : (
                       <div className="pt-1">
-                        <p className="font-georgia text-base text-amber-700 mb-1.5">Non synchronisé avec Google Agenda.</p>
+                        <p className="font-georgia text-sm text-amber-700 mb-1.5">Non synchronisé avec Google Agenda.</p>
                         <button
                           onClick={() => handleSyncGoogle(req)}
                           disabled={syncingId === req.id}
-                          className="font-georgia text-base px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 flex items-center gap-1.5"
+                          className={`${btn} gap-1.5`}
                         >
                           {syncingId === req.id && <Spinner />}
                           Synchroniser avec Google
@@ -1295,95 +1269,81 @@ function RequestsSection({ requests, services, practitionerId, practitionerSlug,
                     )}
                   </div>
                 )}
+
+                {canConfirm && (
+                  <div className="flex flex-wrap gap-2 border-t border-gold/20 pt-3">
+                    {req.status === 'pending' && <button type="button" onClick={() => updateStatus(req, 'contacted')} disabled={updating === req.id} className={btn}>Marquer comme contacté</button>}
+                    <button type="button" onClick={() => updateStatus(req, 'cancelled')} disabled={updating === req.id} className={btn}>Annuler la demande</button>
+                    <button type="button" onClick={() => updateStatus(req, 'rejected')} disabled={updating === req.id} className={`${btn} text-red-800`}>Refuser</button>
+                  </div>
+                )}
               </div>
             )}
-          </div>
+          </article>
     )
   }
 
   return (
     <div className="space-y-3">
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-georgia text-base text-red-800">{error}</div>
-      )}
+      {error && <p role="alert" className={alertBox}>{error}</p>}
       {offerFor && createPortal(<SlotOfferModal practitionerId={practitionerId} session={session} onClose={() => { setOfferFor(null); onChanged() }}
         prefill={{ firstName: offerFor.customer_first_name || '', phone: offerFor.customer_phone, email: offerFor.customer_email, serviceId: offerFor.service_id }} />, document.body)}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" aria-label="Compteurs du secrétariat">
-        {categories.map(category => <a key={category.key} href={`#secretariat-${category.key}`}
-          className={`min-h-12 rounded-xl border p-2.5 font-georgia text-base font-semibold leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 ${category.cls}`}>
-          {category.label} · {byCategory[category.key].length}
-        </a>)}
-      </div>
-      {(requests || []).length === 100 && <p className="font-georgia text-base text-amber-900">Les compteurs portent sur les 100 dossiers les plus récents chargés.</p>}
-      <section id="secretariat-waitlist-tools" className="rounded-xl border border-orange-300 bg-orange-50 p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-georgia text-lg font-semibold text-deep">Liste d’attente en cas de désistement</h3>
-          <button type="button" className="min-h-11 rounded-lg border border-orange-700 px-4 py-2 font-georgia text-base text-deep" onClick={() => setWaitlistOpen(v => !v)}>
-            {waitlistOpen ? 'Fermer' : 'Ajouter une personne'}
-          </button>
-        </div>
-        <p className="font-georgia text-base text-deep">Les suggestions restent à vérifier. Aucun message ni rendez-vous n’est créé automatiquement.</p>
-        {waitlistOpen && <form onSubmit={addToWaitlist} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {[
-            ['customer_first_name', 'Prénom', 'text'], ['customer_last_name', 'Nom', 'text'],
-            ['customer_phone', 'Téléphone', 'tel'], ['customer_email', 'E-mail', 'email'],
-            ['proposed_starts_at', 'Date et heure souhaitées', 'datetime-local'],
-            ['preferred_period', 'Autres préférences', 'text'],
-          ].map(([field, label, type]) => <label key={field} className="font-georgia text-base text-deep">{label}
-            <input type={type} required={field === 'customer_first_name' || field === 'customer_last_name'}
-              value={waitlist[field]} onChange={event => { waitlistKey.current = null; setWaitlist(v => ({ ...v, [field]: event.target.value })) }} className={inp} />
-          </label>)}
-          <label className="font-georgia text-base text-deep sm:col-span-2">Précisions
-            <textarea value={waitlist.customer_message} onChange={event => { waitlistKey.current = null; setWaitlist(v => ({ ...v, customer_message: event.target.value })) }} className={inp} rows="2" />
-          </label>
-          <button type="submit" disabled={savingWaitlist} className="min-h-12 rounded-lg bg-deep px-4 py-2 font-georgia text-base text-white disabled:opacity-50 sm:col-span-2">{savingWaitlist ? 'Enregistrement…' : 'Ajouter sans réserver ni envoyer'}</button>
-        </form>}
-        <label className="block font-georgia text-base text-deep">Créneau libéré à comparer
-          <input type="datetime-local" value={freeSlot} onChange={event => setFreeSlot(event.target.value)} className={inp} />
-        </label>
-        {freeSlot && <p className="font-georgia text-base text-deep">{matchingWaitlist.length} préférence à cette date et heure. Les durées et disponibilités restent à vérifier manuellement. {waitlistRequests.length - matchingWaitlist.length} autres souhaits à examiner.</p>}
-        {matchingWaitlist.map(r => <p key={r.id} className="font-georgia text-base text-deep">{requestDisplayName(r)} · {r.customer_phone || r.customer_email} · {r.preferred_period || 'Préférence horaire à confirmer'}</p>)}
-      </section>
-      {categories.filter(c => c.key !== 'archive').map(category => (
-        <section key={category.key} id={`secretariat-${category.key}`} className={`rounded-xl border p-3 sm:p-4 ${category.cls}`}>
-          <h3 className="font-georgia text-lg font-semibold">{category.label} ({byCategory[category.key].length})</h3>
-          {category.key === 'verify' && <p className="mt-1 font-georgia text-base">Historique incomplet ou rapprochement ambigu : lire la fiche avant de contacter.</p>}
-          {category.key === 'replied' && <p className="mt-1 font-georgia text-base">Réponse envoyée visible ; vérifier séparément tout changement de rendez-vous.</p>}
-          {byCategory[category.key].length > 0 && <div className="mt-3 space-y-3">{byCategory[category.key].map(renderRequestCard)}</div>}
-        </section>
-      ))}
-      {archivedRequests.length > 0 && (
-        <details id="secretariat-archive" className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-3">
-          <summary className="cursor-pointer font-georgia text-base text-deep">
-            Archives · Dossiers traités ({archivedRequests.length})
+      {(requests || []).length === 100 && <p className={help}>Seuls les 100 dossiers les plus récents sont affichés.</p>}
+      {filled.length === 0 && <p className={`${card} ${help}`}>Aucune demande en cours. Tout est à jour.</p>}
+      {filled.map((category, index) => (
+        <details key={category.key} id={`secretariat-${category.key}`} open={isOpen(category, index)} onToggle={event => toggle(category.key, event)} className={`scroll-mt-24 ${card} !py-2`}>
+          <summary className={foldTitle}>
+            <h3 className={`min-w-0 ${heading} ${category.urgent ? '!text-red-800' : ''}`}>{category.label} <span className="font-normal text-mist">({byCategory[category.key].length})</span></h3>
           </summary>
-          <p className="mt-2 font-georgia text-base text-deep">
-            Les demandes classées ou planifiées sont conservées. Aucun message ni rendez-vous n’a été supprimé.
-          </p>
-          <div className="mt-3 space-y-2">
+          {category.hint && <p className={`mt-1 ${help}`}>{category.hint}</p>}
+          <div className="mt-1">{byCategory[category.key].map(renderRequestCard)}</div>
+        </details>
+      ))}
+      <details id="secretariat-waitlist-tools" className={`${card} !py-2`}>
+        <summary className={foldTitle}><h3 className={heading}>Une place se libère</h3></summary>
+        <div className="space-y-4 pb-3 pt-1">
+          <p className={help}>Liste d’attente en cas de désistement. Aucun message ni rendez-vous n’est créé tout seul.</p>
+          <label className={fieldLabel}>Créneau libéré à comparer
+            <input type="datetime-local" value={freeSlot} onChange={event => setFreeSlot(event.target.value)} className={inp} />
+          </label>
+          {freeSlot && <p className={help}>{matchingWaitlist.length} préférence à cette date et heure. Les durées et disponibilités restent à vérifier. {waitlistRequests.length - matchingWaitlist.length} autres souhaits à examiner.</p>}
+          {matchingWaitlist.map(r => <p key={r.id} className="font-georgia text-sm text-deep">{requestDisplayName(r)} · {r.customer_phone || r.customer_email} · {r.preferred_period || 'Préférence horaire à confirmer'}</p>)}
+          <button type="button" className={btn} aria-expanded={waitlistOpen} onClick={() => setWaitlistOpen(v => !v)}>{waitlistOpen ? 'Fermer le formulaire' : 'Ajouter une personne à la liste'}</button>
+          {waitlistOpen && <form onSubmit={addToWaitlist} className="grid grid-cols-1 gap-3 rounded-2xl border border-gold/30 bg-cream p-3 sm:grid-cols-2">
+            {[
+              ['customer_first_name', 'Prénom', 'text'], ['customer_last_name', 'Nom', 'text'],
+              ['customer_phone', 'Téléphone', 'tel'], ['customer_email', 'E-mail', 'email'],
+              ['proposed_starts_at', 'Date et heure souhaitées', 'datetime-local'],
+              ['preferred_period', 'Autres préférences', 'text'],
+            ].map(([name, text, type]) => <label key={name} className={fieldLabel}>{text}
+              <input type={type} required={name === 'customer_first_name' || name === 'customer_last_name'}
+                value={waitlist[name]} onChange={event => { waitlistKey.current = null; setWaitlist(v => ({ ...v, [name]: event.target.value })) }} className={inp} />
+            </label>)}
+            <label className={`${fieldLabel} sm:col-span-2`}>Précisions
+              <textarea value={waitlist.customer_message} onChange={event => { waitlistKey.current = null; setWaitlist(v => ({ ...v, customer_message: event.target.value })) }} className={inp} rows="2" />
+            </label>
+            <button type="submit" disabled={savingWaitlist} className={`${btnMain} sm:col-span-2`}>{savingWaitlist ? 'Enregistrement…' : 'Ajouter sans réserver ni envoyer'}</button>
+          </form>}
+        </div>
+      </details>
+      {archivedRequests.length > 0 && (
+        <details id="secretariat-archive" open={Boolean(openCategories.archive)} onToggle={event => toggle('archive', event)} className={`scroll-mt-24 ${card} !py-2`}>
+          <summary className={foldTitle}><h3 className={heading}>Archives · Dossiers traités <span className="font-normal text-mist">({archivedRequests.length})</span></h3></summary>
+          <p className={`mt-1 ${help}`}>Rien n’est supprimé : une demande peut être remise à traiter.</p>
+          <div className="mt-1">
             {archivedRequests.map((req) => (
-              <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold/15 bg-cream/40 p-3">
+              <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-gold/20 py-3 first:border-t-0">
                 <div className="min-w-0">
                   <p className="font-georgia text-base text-deep">{requestDisplayName(req)}</p>
-                  <p className="font-georgia text-base text-deep">
+                  <p className={help}>
                     {INTAKE_CHANNEL_LABELS[req.source_channel] || req.source_channel || 'Formulaire'}
                     {' · '}{new Date(req.created_at).toLocaleDateString('fr-FR')}
-                    {' · '}{STATUS_CONFIG[req.status]?.label || req.status}
+                    {' · '}{STATUS_LABELS[req.status] || req.status}
                   </p>
                 </div>
-                {req.status === 'handled' && (
-                  <button type="button"
-                    disabled={updating === req.id}
-                    onClick={() => updateStatus(req, 'pending')}
-                    className="rounded-lg border border-gold/30 px-3 py-2 font-georgia text-base text-deep hover:bg-white disabled:opacity-50">
-                    Remettre à traiter
-                  </button>
-                )}
+                {req.status === 'handled' && <button type="button" disabled={updating === req.id} onClick={() => updateStatus(req, 'pending')} className={btn}>Remettre à traiter</button>}
                 {req.status === 'scheduled' && !req.google_event_id && (
-                  <button type="button"
-                    disabled={syncingId === req.id}
-                    onClick={() => handleSyncGoogle(req)}
-                    className="rounded-lg border border-amber-300 px-3 py-2 font-georgia text-base text-amber-700 hover:bg-amber-50 disabled:opacity-50">
+                  <button type="button" disabled={syncingId === req.id} onClick={() => handleSyncGoogle(req)} className={btn}>
                     {syncingId === req.id ? 'Synchronisation…' : 'Synchroniser avec Google'}
                   </button>
                 )}
@@ -1568,6 +1528,11 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
 
   const practitioners = meData?.practitioners || []
   const activePractitioner = practitioners.find(p => p.slug === activeSlug)
+  // Pastilles du menu (GestionNav).
+  const gestionCounts = activePractitioner ? {
+    demandes: requestsToHandle(activePractitioner.pending_requests, attention.rdv_pending?.[activePractitioner.id]),
+    email: attention.email_pending,
+  } : {}
   const futureBookings = (activePractitioner?.upcoming_bookings || []).filter(booking => parisDayKey(booking.starts_at) > parisDayKey(new Date()))
 
   // ── Google Calendar actions ────────────────────────────────────────────────
@@ -1670,7 +1635,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
   // ── Render ────────────────────────────────────────────────────────────────
 
   if (agendaOnly) return (
-    <div className="min-h-screen bg-cream text-deep">
+    <div data-gestion="v1" className="min-h-screen bg-cream text-deep">
       <header className="sticky top-0 z-40 border-b border-gold/20 bg-cream/95 px-4 py-3 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
           <h1 className="font-georgia text-lg font-bold">Mon agenda MediumIA</h1>
@@ -1693,7 +1658,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
   )
 
   return (
-    <div className="min-h-screen bg-cream text-deep">
+    <div data-gestion="v1" className="min-h-screen bg-cream text-deep">
 
       {/* Service modal */}
       {editingService !== null && activePractitioner && (
@@ -1741,7 +1706,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
         )}
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 pt-10 pb-24">
+      <main className="max-w-5xl mx-auto px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
 
         <Notice notice={notice} onClose={() => setNotice(null)} />
 
@@ -1800,65 +1765,10 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
 
             {activePractitioner && (
               <div className="space-y-6">
-                {/* Navigation des Coulisses : les actions frequentes d'abord, les reglages a part. */}
-                <div className="rounded-2xl border border-gold/25 bg-white/70 p-4 sm:p-5">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-georgia text-[11px] uppercase tracking-[0.18em] text-gold">Les Coulisses · Rendez-vous</p>
-                      <h2 className="mt-1 font-georgia text-xl font-medium text-deep">Votre espace de travail</h2>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      {attentionError && <span role="status" className="font-georgia text-[11px] text-amber-700">Compteurs à vérifier</span>}
-                      <span className="font-georgia text-xs text-mist">
-                        {calLoading ? 'Agenda : vérification…' : calStatus?.connected ? 'Google Agenda connecté' : 'Google Agenda à vérifier'}
-                      </span>
-                    </div>
-                  </div>
-                  <nav aria-label="Rubriques de votre espace professionnel" className="grid gap-2 sm:grid-cols-3">
-                    {[
-                      {
-                        id: 'rdv',
-                        title: 'Rendez-vous',
-                        detail: 'Demandes de rendez-vous à traiter',
-                        badgeCount: attention.rdv_pending?.[activePractitioner.id],
-                      },
-                      {
-                        id: 'email',
-                        title: 'Guidances e-mail',
-                        detail: 'Demandes et réponses écrites',
-                        badgeCount: attention.email_pending,
-                      },
-                      {
-                        id: 'config',
-                        title: 'Organisation',
-                        detail: 'Agenda, horaires et prestations',
-                      },
-                    ].filter(item => item.id !== 'email' || activePractitioner.slug === 'sebastien-seguin').map(item => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={activePanel === item.id}
-                        onClick={() => setActivePanel(item.id)}
-                        className={`min-h-16 rounded-xl border px-4 py-3 text-left font-georgia transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-                          activePanel === item.id
-                            ? 'border-deep bg-deep text-cream'
-                            : 'border-gold/25 bg-white text-deep hover:border-gold/60 hover:bg-gold/5'
-                        }`}
-                      >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className={`text-sm font-semibold ${activePanel === item.id ? 'text-gold' : 'text-deep'}`}>{item.title}</span>
-                          {Number(item.badgeCount) > 0 && item.badgeCount != null && (
-                            <span aria-label={`${item.badgeCount} demande${item.badgeCount > 1 ? 's' : ''} à traiter`}
-                              className="inline-flex min-w-6 h-6 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold leading-none text-white">
-                              {item.badgeCount > 99 ? '99+' : item.badgeCount}
-                            </span>
-                          )}
-                        </span>
-                        <span className={`mt-1 block text-xs ${activePanel === item.id ? 'text-cream/75' : 'text-mist'}`}>{item.detail}</span>
-                      </button>
-                    ))}
-                  </nav>
-                </div>
+                {/* Rien ne s'affiche ici quand tout va bien. */}
+                {(attentionError || (!calLoading && calStatus && !calStatus.connected)) && (
+                  <p role="status" className={alertBox}>{attentionError ? 'Les compteurs du menu sont à vérifier : actualisez la page.' : 'Google Agenda n’est pas connecté : ouvrez Réglages.'}</p>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   {/* Contenu de la rubrique choisie */}
@@ -1873,7 +1783,6 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                   <section className="rounded-2xl border border-gold/25 bg-white/60 p-6">
                     <div className="flex items-start justify-between gap-4 mb-4">
                       <div>
-                        <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold mb-1">Synchronisation</p>
                         <h2 className="font-georgia text-lg font-medium">Google Agenda</h2>
                       </div>
                       {calLoading
@@ -1933,8 +1842,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                   <section className="rounded-2xl border border-gold/25 bg-white/60 p-6">
                     <div className="flex items-center justify-between mb-5">
                       <div>
-                        <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold mb-1">Prestations</p>
-                        <h2 className="font-georgia text-lg font-medium">{activePractitioner.name}</h2>
+                        <h2 className="font-georgia text-lg font-medium">Prestations</h2>
                       </div>
                       <button
                         onClick={() => setEditingService('new')}
@@ -1963,7 +1871,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                                 <span>⏱ {svc.duration_min} min</span>
                                 <span>·</span>
                                 <span>{formatPrice(svc.price_cents)}</span>
-                                {svc.modality?.length > 0 && <><span>·</span><span>{svc.modality.join(', ')}</span></>}
+                                {svc.modality?.length > 0 && <><span>·</span><span>{svc.modality.map(mode => ({ video: 'visio', 'in-person': 'au cabinet' })[mode] || mode).join(', ')}</span></>}
                               </div>
                               {svc.description && (
                                 <p className="font-georgia text-xs text-mist/80 leading-relaxed line-clamp-2">{svc.description}</p>
@@ -1978,7 +1886,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                               </button>
                               <button
                                 onClick={() => handleDeleteService(svc)}
-                                className="font-georgia text-xs text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50"
+                                className="font-georgia text-xs text-red-800 border border-gold/25 px-3 py-1.5 rounded-lg hover:bg-gold/10"
                               >
                                 Supprimer
                               </button>
@@ -1993,7 +1901,6 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                   <section className="rounded-2xl border border-gold/25 bg-white/60 p-6">
                     <div className="flex items-center justify-between mb-5">
                       <div>
-                        <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold mb-1">Disponibilités</p>
                         <h2 className="font-georgia text-lg font-medium">Plages hebdomadaires</h2>
                       </div>
                       {!editingAvail && (
@@ -2016,7 +1923,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                       />
                     ) : activePractitioner.availability_rules.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-gold/25 px-6 py-8 text-center">
-                        <p className="font-georgia text-xs text-mist">Aucune plage définie — cliquez sur Modifier pour configurer vos disponibilités.</p>
+                        <p className="font-georgia text-xs text-mist">Aucune plage définie. Cliquez sur Modifier pour configurer vos disponibilités.</p>
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -2060,19 +1967,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
 
                   {/* Demandes de déplacement et demandes reçues par message (Lumia) */}
                   {activePractitioner && (
-                    <section className="rounded-2xl border border-gold/25 bg-white/60 p-4 sm:p-6">
-                      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-                        <div className="min-w-0">
-                          <p className="font-georgia text-base tracking-wide uppercase text-deep mb-1">Secrétariat</p>
-                          <h2 className="font-georgia text-xl font-medium">Demandes de rendez-vous</h2>
-                        </div>
-                        {activePractitioner.pending_requests?.filter(r => r.status === 'pending').length > 0 && (
-                          <span className="shrink-0 whitespace-nowrap font-georgia text-[10px] uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">
-                            {activePractitioner.pending_requests.filter(r => r.status === 'pending').length} en attente
-                          </span>
-                        )}
-                      </div>
-                      <IncompleteReservationsPanel key={activePractitioner.id} practitionerId={activePractitioner.id} session={session} />
+                    <section id="secretariat-demandes" className="scroll-mt-24 space-y-3" aria-label="Demandes de rendez-vous">
                       <RequestsSection
                         requests={activePractitioner.pending_requests || []}
                         services={activePractitioner.services || []}
@@ -2081,6 +1976,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                         session={session}
                         onChanged={() => { loadMe(session); loadAttention(session) }}
                       />
+                      <IncompleteReservationsPanel key={activePractitioner.id} practitionerId={activePractitioner.id} session={session} />
                     </section>
                   )}
 
@@ -2111,8 +2007,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                   {/* Exceptions / congés */}
                   <section className="rounded-2xl border border-gold/25 bg-white/60 p-6">
                     <div className="mb-5">
-                      <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold mb-1">Fermetures & Congés</p>
-                      <h2 className="font-georgia text-lg font-medium">Exceptions ponctuelles</h2>
+                      <h2 className="font-georgia text-lg font-medium">Congés et exceptions</h2>
                       <p className="font-georgia text-xs text-mist mt-1">Ces jours seront bloqués dans le calendrier de réservation.</p>
                     </div>
                     <ExceptionsEditor
@@ -2133,7 +2028,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                   {/* Settings */}
                   <section className="rounded-2xl border border-gold/25 bg-white/60 p-5">
                     <div className="flex items-center justify-between mb-4">
-                      <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold">Paramètres</p>
+                      <h2 className="font-georgia text-lg font-medium">Paramètres</h2>
                       {!editingSettings && (
                         <button
                           onClick={() => setEditingSettings(true)}
@@ -2173,7 +2068,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                               ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
                               : 'text-mist bg-deep/5 border border-gold/20'
                           }`}>
-                            {activePractitioner.booking_enabled ? '✓ Ouvertes' : '— Fermées'}
+                            {activePractitioner.booking_enabled ? '✓ Ouvertes' : 'Fermées'}
                           </span>
                         </div>
                       </>
@@ -2182,12 +2077,11 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
 
                   {/* Public page */}
                   <section
-                    className="rounded-2xl border-2 border-gold/35 p-5"
-                    style={{ background: 'linear-gradient(135deg,rgba(201,168,76,.08),rgba(201,168,76,.02))' }}
+                    className="rounded-2xl border border-gold/25 bg-white/60 p-5"
                   >
-                    <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold mb-2">Page publique</p>
+                    <h2 className="font-georgia text-lg font-medium mb-2">Page publique</h2>
                     <p className="font-georgia text-xs text-mist leading-relaxed mb-4">
-                      Votre page de réservation — aucune connexion requise pour vos clients.
+                      Votre page de réservation : vos clients n’ont pas besoin de se connecter.
                     </p>
                     <code className="font-mono text-[10px] text-deep bg-white/60 border border-gold/20 px-3 py-1.5 rounded-lg block mb-4 break-all">
                       /rdv/{activeSlug}
@@ -2202,7 +2096,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
 
                   {/* Account */}
                   <section className="rounded-2xl border border-gold/25 bg-white/60 p-5">
-                    <p className="font-georgia text-[11px] tracking-[0.18em] uppercase text-gold mb-3">Compte</p>
+                    <h2 className="font-georgia text-lg font-medium mb-3">Compte</h2>
                     <p className="font-georgia text-xs text-mist leading-relaxed mb-3 break-all">
                       {session.user?.email}
                     </p>

@@ -91,6 +91,8 @@ once(
                         window.scrollTo({ top: 0 })
                       }, { once: true })
                     }
+                    // La bonne demande (ou la bonne rubrique) s'ouvre et s'affiche.
+                    if (target === 'demandes' && detail) { window.dispatchEvent(new CustomEvent('mediumia:open-request', { detail })); return }
                     if (target === 'proposer') window.dispatchEvent(new CustomEvent('mediumia:slot-offer'))
                     const anchor = { demandes: 'secretariat-demandes', encaisser: 'mediumia-accounting' }[target]
                     const element = anchor && document.getElementById(anchor)
@@ -100,8 +102,8 @@ once(
                 }}
               />
               <div className="mt-8"><NewsletterPanel session={session} /></div>
-              <details className="mt-8 rounded-2xl border border-gold/20 bg-white/60 p-4">
-                <summary className="cursor-pointer font-georgia text-base font-semibold text-deep">Statistiques détaillées du site</summary>
+              <details className="mt-5 rounded-2xl border border-gold/25 bg-white/80 px-4 py-2 sm:px-5">
+                <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 font-georgia text-xl font-medium text-deep">Statistiques détaillées du site</summary>
                 <div className="mt-4 space-y-6">
                   <PilotageDashboard session={session} />
                   <DefiStats session={session} />
@@ -115,17 +117,11 @@ once(
   `          <PilotageDashboard demoMode />`,
   `          <SecretariatToday demoData={makeSecretariatDemo()} ownerFirstName="Sébastien" />
           <div className="mt-8"><NewsletterPanel demoMode /></div>
-          <details className="mt-8 rounded-2xl border border-gold/20 bg-white/60 p-4">
-            <summary className="cursor-pointer font-georgia text-base font-semibold text-deep">Statistiques détaillées du site</summary>
+          <details className="mt-5 rounded-2xl border border-gold/25 bg-white/80 px-4 py-2 sm:px-5">
+            <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 font-georgia text-xl font-medium text-deep">Statistiques détaillées du site</summary>
             <div className="mt-4"><PilotageDashboard demoMode /></div>
           </details>`,
   'aperçu de démonstration',
-)
-
-once(
-  `<p className="font-georgia text-base tracking-wide uppercase text-deep mb-1">Secrétariat</p>`,
-  `<p id="secretariat-demandes" className="scroll-mt-24 font-georgia text-base tracking-wide uppercase text-deep mb-1">Secrétariat</p>`,
-  'ancre des demandes',
 )
 
 await writeFile(path, source)

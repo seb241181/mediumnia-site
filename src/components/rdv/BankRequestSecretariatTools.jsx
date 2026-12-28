@@ -97,7 +97,7 @@ export default function BankRequestSecretariatTools({ row, token, practitionerId
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => move(false)} disabled={busy || !moveAt}
-            className="rounded-lg bg-deep px-3 py-2 text-sm text-cream disabled:opacity-50">Déplacer</button>
+            className="rounded-lg bg-deep px-3 py-2 text-sm font-semibold text-gold disabled:opacity-50">Déplacer</button>
           {forceable && <button type="button" onClick={() => move(true)} disabled={busy}
             className="rounded-lg border border-amber-400 px-3 py-2 text-sm text-amber-900">Déplacer quand même</button>}
         </div>
@@ -119,7 +119,7 @@ export default function BankRequestSecretariatTools({ row, token, practitionerId
           Envoyer l’e-mail de confirmation à la cliente
         </label>
         <button type="button" onClick={regularize} disabled={busy || !receivedDate}
-          className="mt-3 rounded-lg bg-deep px-3 py-2 text-sm text-cream disabled:opacity-50">Régulariser</button>
+          className="mt-3 rounded-lg bg-deep px-3 py-2 text-sm font-semibold text-gold disabled:opacity-50">Régulariser</button>
       </div>}
     </div>
   )

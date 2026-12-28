@@ -259,7 +259,7 @@ async function handleRange(req, res, slug) {
       .filter(slot => slot.available && parisTimeToUTC(date, slot.time, offsetMs).getTime() >= earliestBookableAt)
     result[date] = dayFree.length > 0
     // Jamais plus de places que ce que la journée peut encore accueillir.
-    free.push(...dayFree.slice(0, left).map(slot => ({ date, time: slot.time })))
+    free.push(...dayFree.filter(s => MOMENTS[moment](s.time)).slice(0, left).map(slot => ({ date, time: slot.time })))
     for (const slot of dayFree.filter(s => MOMENTS[moment](s.time)).slice(0, NEXT_PER_DAY)) {
       if (next.length < nextWanted) next.push({ date, time: slot.time })
     }

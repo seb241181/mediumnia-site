@@ -154,6 +154,15 @@ test('moment of the day filters the next slots only, never the calendar days', a
   for (const [moment, fits] of [['morning', (t) => t < '12:00'], ['afternoon', (t) => t >= '12:00'], ['late', (t) => t >= '16:00']]) {
     const { body } = await call({ ...query, moment })
     assert.ok(body.next.every((s) => fits(s.time)), moment)
+    // La liste complète (jours proches) suit le même choix : chaque heure du
+    // moment, libre ce jour-là, dans la limite de deux rendez-vous par jour.
+    const free = (await call({ ...query, all: '1', moment })).body.free
+    for (const date of Object.keys(all.days)) {
+      const listed = free.filter((s) => s.date === date).map((s) => s.time)
+      const open = (await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date })).body.slots.filter((s) => s.available && fits(s.time)).map((s) => s.time)
+      assert.deepEqual(listed, open.slice(0, listed.length), `${moment} ${date}`)
+      assert.equal(listed.length > 0, open.length > 0, `${moment} ${date}`)
+    }
     assert.deepEqual(body.days, all.days)
     for (const slot of body.next) {
       const day = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date: slot.date })

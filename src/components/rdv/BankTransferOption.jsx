@@ -40,7 +40,7 @@ export default function BankTransferOption({ bank, consentsReady }) {
         et envoyés par e-mail. Pensez à vérifier votre dossier spam.
       </p>
       {error&&<p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
-      <button type="button" disabled={!consentsReady||busy} onClick={submit}
+      <button type="button" disabled={!consentsReady||busy} onClick={() => submit()}
         className="mt-4 w-full rounded-xl border border-gold/50 bg-deep px-4 py-3 font-georgia text-sm font-semibold text-cream disabled:opacity-50">
         {busy?'Réservation provisoire en cours…':'Bloquer mon créneau et recevoir le RIB'}
       </button>

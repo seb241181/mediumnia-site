@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { keepBooking } from '../lib/rdvKeepBooking.js'
-import { announceBankRequest, requestFromOrder } from '../lib/rdvBankBooking.js'
-import { buildTransferReminder, keepLink, sendTransferReminders } from '../lib/paymentHelp.js'
+import { announceBankRequest, announceOnSite, requestFromOrder } from '../lib/rdvBankBooking.js'
+import { buildPaymentHelpEmail, buildTransferReminder, buildUnfinishedEmail, keepLink, sendTransferReminders } from '../lib/paymentHelp.js'
+import { buildRdvDepositConfirmation } from '../lib/rdvDepositConfirmationEmail.js'
 import { parseKeep } from '../src/lib/rdvNextSlots.js'
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
@@ -90,11 +91,49 @@ test('rappel de virement : une fois, jamais en double, rendu seulement après un
 
 test('page : proposée après un refus, une fermeture ou une panne, jamais si le créneau est pris', () => {
   const ui = read('src/components/rdv/RdvDepositCheckout.jsx')
-  assert.ok(ui.split("setKeepOffer('failed')").length - 1 >= 7)
+  assert.ok(ui.match(/setKeepOffer\('(failed|refused)'\)/g).length >= 7)
   assert.match(ui, /\['slot_unavailable', 'slot_held', 'daily_limit_reached'\]\.includes\(error\?\.message\)\) setKeepOffer/)
   assert.match(read('src/components/rdv/KeepWithoutPaying.jsx'), /rien à payer maintenant/)
-  assert.match(read('src/components/rdv/KeepWithoutPaying.jsx'), /focus \? 'Le paiement n’est pas passé, mais vous pouvez tout de même valider votre rendez-vous\.'/)
+  assert.match(read('src/components/rdv/KeepWithoutPaying.jsx'), /: 'Le paiement n’est pas passé, mais vous pouvez tout de même valider votre rendez-vous\.'/)
   assert.match(read('src/components/rdv/KeepBooking.jsx'), /Cet horaire est encore libre/)
   const sql = read('supabase/migrations/20261228234500_rdv_transfer_reminder.sql')
   assert.match(sql, /add column transfer_reminder_since timestamptz;/); assert.doesNotMatch(sql, /set transfer_reminder_since/)
+})
+
+test('en présence : confirmé, réglé le jour même, sans RIB ; en visio : RIB et explication', async () => {
+  const db = world({ rpc: { ok: true, request_id: REQ, booking_id: 'b1', price_cents: 8000 } })
+  db.tables.rdv_paypal_payments[0].hold.selected_modality = 'in-person'
+  const seen = (await keepBooking(db, REF, { open: free, announce: assert.fail, onSite: assert.fail })).body
+  assert.deepEqual([seen.state, seen.onSite, seen.priceCents], ['free', true, 8000])
+  const finals = []
+  const onSite = (d, a) => announceOnSite(d, { ...a, finalize: async (_, booking) => { finals.push(booking); return { emailStatus: 'sent' } } })
+  const kept = (await keepBooking(db, REF, { confirm: true, open: free, announce: assert.fail, onSite })).body
+  assert.deepEqual([kept.state, kept.onSite, kept.priceCents, kept.emailStatus, kept.iban], ['kept', true, 8000, 'sent', undefined])
+  assert.equal(db.calls[0][0], 'create_rdv_on_site_booking'); assert.deepEqual(finals, ['b1'])
+  const done = world({ requests: [{ id: REQ, client_checkout_id: REF, status: 'on_site' }] })
+  done.tables.rdv_paypal_payments[0].hold.selected_modality = 'in-person'
+  assert.equal((await keepBooking(done, REF, { open: free, announce: assert.fail, onSite: assert.fail })).body.state, 'confirmed')
+  const visio = world(); const { mails, announce } = told()
+  await keepBooking(visio, REF, { confirm: true, open: free, announce, onSite: assert.fail })
+  assert.match(mails[0].text, /paiement en ligne n’est pas passé/); assert.match(mails[0].subject, /voici le RIB/)
+})
+
+test('e-mails : jamais de RIB en présence, même à moins de 25 h', () => {
+  const row = (over) => ({ id: REF, source: 'rdv', first_name: 'C', label: 'Guidance de chemin de vie — En présence', service_slug: 'x', starts_at: at(60), amount_cents: 2000, reference: 'MIA-1', reason: 'declined', ...over })
+  for (const r of [row(), row({ starts_at: at(20) })]) for (const m of [buildPaymentHelpEmail(r, bank), buildUnfinishedEmail(r)]) {
+    assert.doesNotMatch(m.text + m.html + m.subject, /IBAN|RIB|FR76|irement|[—–]|undefined/)
+  }
+  assert.match(buildPaymentHelpEmail(row(), bank).text, /PayPal n’a pas fonctionné/); assert.match(buildPaymentHelpEmail(row(), bank).text, /le jour même/)
+  assert.match(buildPaymentHelpEmail(row({ label: 'Guidance — Visio' }), bank).text, /IBAN/)
+  const mail = buildRdvDepositConfirmation({ firstName: 'C', serviceTitle: 'Guidance — En présence', startsAt: at(60), servicePriceCents: 7000, depositCents: 0, cancelUrl: 'https://x.invalid', practitionerSlug: 'sebastien-seguin', modality: 'in-person' })
+  assert.match(mail.text, /À régler le jour même : 70,00 €/); assert.match(mail.text, /Lederzeele/); assert.doesNotMatch(mail.text + mail.html, /arrhes|Solde restant|—|RIB/i)
+})
+
+test('page de paiement : visio refusée enregistrée seule, présence par un bouton, RIB jamais proposé en présence', () => {
+  const page = read('src/components/rdv/RdvDepositCheckout.jsx')
+  assert.match(page, /auto=\{keepOffer === 'refused' && selectedModality !== 'in-person'\}/)
+  assert.match(page, /selectedModality !== 'in-person' && <BankTransferOption/)
+  assert.equal(page.match(/setKeepOffer\('refused'\)/g).length, 3)
+  assert.match(read('src/components/rdv/BankPendingDetails.jsx'), /dans un instant avec le RIB\. Si vous ne le trouvez pas, regardez dans vos spams/)
+  assert.match(read('src/components/rdv/KeepWithoutPaying.jsx'), /PayPal n’a pas fonctionné, mais vous pouvez tout de même valider votre rendez-vous/)
 })

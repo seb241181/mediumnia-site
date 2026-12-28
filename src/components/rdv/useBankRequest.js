@@ -27,7 +27,8 @@ export default function useBankRequest({ practitionerSlug, service, dateStr, tim
   const enoughTime = hoursLeft > (config.minLeadHours || 24)
   const instant = hoursLeft < (config.instantUnderHours || 96)
 
-  async function submit() {
+  // onSite : séance en présence, réglée le jour même.
+  async function submit({ onSite = false, afterFailure = false } = {}) {
     if (busy || !consentsReady) return
     setBusy(true); setError('')
     try {
@@ -36,16 +37,16 @@ export default function useBankRequest({ practitionerSlug, service, dateStr, tim
         body: JSON.stringify({
           practitioner_slug: practitionerSlug, service_slug: service.slug, date: dateStr, time,
           customer, client_checkout_id: getCheckoutId(),
-          payment_choice: paymentChoice, termsAccepted: true, earlyPerformance: true,
+          payment_choice: paymentChoice, termsAccepted: true, earlyPerformance: true, on_site: onSite === true, after_failure: afterFailure === true,
         }),
       })
       const data = await response.json()
       if (!response.ok || !data.pending) {
         if (data.error === 'slot_unavailable') onUnavailable?.({ code: 'slot_held' })
-        else setError(MESSAGES[data.error] || 'Le virement ne peut pas être préparé actuellement. Contactez le secrétariat avant tout règlement.')
+        else setError(MESSAGES[data.error] || (onSite === true ? 'Le rendez-vous n’a pas pu être enregistré. Réessayez dans un instant ou contactez le secrétariat.' : 'Le virement ne peut pas être préparé actuellement. Contactez le secrétariat avant tout règlement.'))
         return
       }
-      onBankPending?.(data)
+      onBankPending?.({ ...data, afterFailure })
     } catch { setError('Connexion indisponible. Ne payez pas à nouveau. Contactez le secrétariat.') }
     finally { setBusy(false) }
   }

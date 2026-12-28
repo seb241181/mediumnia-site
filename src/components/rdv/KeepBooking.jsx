@@ -33,7 +33,7 @@ export default function KeepBooking({ reference, onChooseOther, onBack }) {
     try {
       const response = await fetch('/api/rdv-config?keepBookingAction=1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: reference }) })
       if (!response.ok) throw new Error('unavailable')
-      setData(await response.json())
+      setData({ ...await response.json(), afterFailure: true })
       window.scrollTo(0, 0)
     } catch { setError('L’enregistrement n’a pas abouti. Réessayez : vous ne réserverez pas deux fois.') }
     finally { setBusy(false) }
@@ -54,8 +54,10 @@ export default function KeepBooking({ reference, onChooseOther, onBack }) {
               <p>{when(data.startsAt)}</p>
             </div>
             <p className="mt-5 text-sm leading-relaxed text-mist">
-              Rien à payer maintenant. Votre horaire est réservé tout de suite et vous recevez le RIB par e-mail :
-              vous ferez un virement de {euros(data.amountCents)} avant la séance.
+              Rien à payer maintenant et votre horaire est réservé tout de suite.{' '}
+              {data.onSite
+                ? <strong className="font-semibold text-deep">Le solde, {euros(data.priceCents)}, sera réglé le jour même.</strong>
+                : <><strong className="font-semibold text-deep">Un RIB vous sera transmis par e-mail</strong> pour faire un virement de {euros(data.amountCents)} avant la séance.</>}
             </p>
             <button type="button" disabled={busy} onClick={keep} className="mt-6 min-h-12 w-full rounded-xl bg-gold px-4 py-3 text-base font-semibold text-deep hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40 disabled:opacity-60">
               {busy ? 'Enregistrement en cours…' : 'Enregistrer mon rendez-vous'}

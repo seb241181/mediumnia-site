@@ -1689,7 +1689,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
               </button>
             )}
             {session?.user?.email && (
-              <span className="hidden max-w-[16rem] truncate font-georgia text-[11px] text-mist sm:inline" title={session.user.email}>
+              <span className="hidden max-w-[16rem] truncate font-georgia text-[11px] text-mist lg:inline" title={session.user.email}>
                 Connecté avec : <strong className="font-semibold text-deep">{session.user.email}</strong>
               </span>
             )}
@@ -1702,7 +1702,7 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
           </div>
         </div>
         {session?.user?.email && (
-          <p className="truncate px-6 pb-2 text-center font-georgia text-[11px] text-mist sm:hidden">Connecté avec : <strong className="font-semibold text-deep">{session.user.email}</strong></p>
+          <p className="truncate px-6 pb-2 text-center font-georgia text-[11px] text-mist lg:hidden">Connecté avec : <strong className="font-semibold text-deep">{session.user.email}</strong></p>
         )}
       </header>
 

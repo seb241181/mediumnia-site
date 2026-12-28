@@ -10,6 +10,9 @@ test('menu de gestion : un seul menu, les quatre fenêtres gardent leur adresse'
   assert.deepEqual(SECRETARIAT_WINDOWS, ['demandes', 'planning', 'reglements', 'livre'])
   for (const screen of GESTION_SCREENS) assert.ok(screen.label && screen.title && screen.detail, screen.id)
   assert.match(read('src/components/rdv/GestionNav.jsx'), /aria-current=\{active \? 'page' : undefined\}/)
+  // Sur iPhone, chaque bouton prend la largeur de son mot : « Aujourd’hui » ne dépasse plus.
+  assert.match(read('src/components/rdv/GestionNav.jsx'), /flex flex-wrap[\s\S]*flex-auto whitespace-nowrap/)
+  assert.match(read('src/components/rdv/SecretariatToday.jsx'), /grid grid-cols-4 gap-1\.5 lg:grid-cols-7/)
 })
 
 test('pastille des demandes : à traiter seulement, plus ce qui vient d’arriver', () => {

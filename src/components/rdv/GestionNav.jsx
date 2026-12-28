@@ -7,13 +7,13 @@ export default function GestionNav({ value, onChange, counts = {}, hidden = [] }
   const items = GESTION_SCREENS.filter(item => !hidden.includes(item.id))
   return (
     <nav aria-label="Écrans de gestion" className="mb-6">
-      <div className="grid grid-cols-4 gap-1.5 max-[350px]:grid-cols-3 sm:flex sm:flex-wrap sm:gap-2">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2">
         {items.map(item => {
           const active = value === item.id
           const count = Number(counts[item.id]) || 0
           return (
             <button key={item.id} type="button" aria-current={active ? 'page' : undefined} onClick={() => onChange(item.id)}
-              className={`relative min-h-11 rounded-lg border px-1 py-2 text-center font-georgia text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-4 ${active ? 'border-deep bg-deep font-semibold text-gold' : 'border-gold/30 bg-white text-deep hover:bg-cream'}`}>
+              className={`relative min-h-11 flex-auto whitespace-nowrap rounded-lg border px-2.5 py-2 text-center font-georgia text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:flex-none sm:px-4 ${active ? 'border-deep bg-deep font-semibold text-gold' : 'border-gold/30 bg-white text-deep hover:bg-cream'}`}>
               {item.label}
               {count > 0 && (
                 <span aria-label={`${count} à traiter`}

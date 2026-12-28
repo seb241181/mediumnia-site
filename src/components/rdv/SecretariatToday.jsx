@@ -1,5 +1,6 @@
 import FollowupSms from './FollowupSms.jsx'
 import OracleSalesGuard from './OracleSalesGuard.jsx'
+import PlacesLibres from './PlacesLibres.jsx'
 import ReadyReply from './ReadyReply.jsx'
 import SessionsToConfirm from './SessionsToConfirm.jsx'
 import { useEffect, useState } from 'react'
@@ -218,6 +219,11 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section className={`${card} order-3 md:order-none`} aria-labelledby="sec-places">
+            <h3 id="sec-places" className="font-georgia text-xl font-medium text-deep">Places à remplir</h3>
+            <PlacesLibres practitionerSlug={data.practitioner_slug || 'sebastien-seguin'} today={data.today} demoPlaces={data.demo_places || null} />
           </section>
         </div>
 

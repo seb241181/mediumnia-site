@@ -9,6 +9,21 @@ function isoAt(dayOffset, hh, mm = 0) {
   return new Date(`${day}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+01:00`).toISOString()
 }
 
+// Places fictives : la semaine en cours pleine, puis de plus en plus de place.
+function demoPlaces(today) {
+  const days = {}
+  const free = []
+  for (let i = 1; i <= 27; i += 1) {
+    const d = new Date(`${today}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + i)
+    const date = d.toISOString().slice(0, 10)
+    const times = i < 8 || [0, 6].includes(d.getUTCDay()) ? [] : ['08:00', '09:30', '13:30', '15:00'].slice(0, 1 + (i % 4))
+    days[date] = times.length > 0
+    free.push(...times.map((time) => ({ date, time })))
+  }
+  return { days, free }
+}
+
 export function makeSecretariatDemo() {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -40,6 +55,7 @@ export function makeSecretariatDemo() {
       { kind: 'unfinished_payment', at: isoAt(-1, 18, 12), title: 'Paiement non terminé : Marc V.', detail: 'A choisi un créneau puis quitté PayPal : rien n’a été prélevé.', phone: '+33600000006', starts_at: isoAt(4, 10), attempts: 2 },
       { kind: 'review', title: 'Un avis client à valider' },
     ],
+    demo_places: demoPlaces(today),
     week: days.map((day, i) => ({ day, count: counts[i], open: i !== 2 && i !== 3, max: 5, places_left: i === 2 || i === 3 ? null : Math.max(0, 5 - counts[i]), full: counts[i] >= 5 })),
     money: { month: today.slice(0, 7), collected_cents: 124000, refunded_cents: 2000, to_collect_week_cents: 31000, to_collect_today_cents: 9000, to_collect_today_count: 2 },
     online_payments: { paid: 16, left_without_paying: 2, card_declined: 1, technical_errors: 0, last_technical_error_at: null, status: 'ok' },

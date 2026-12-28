@@ -197,3 +197,17 @@ test('a slot proposed to someone is never shown free, even once the link has exp
     assert.deepEqual(await free(), before)
   } finally { delete tables.booking_slot_offers }
 })
+
+test('all=1 lists every free slot, never more than the day can still take', async () => {
+  const base = { practitioner: 'sebastien-seguin', service_slug: 'consultation', from: '2031-03-03', days: '14' }
+  assert.equal((await call(base)).body.free, undefined)
+  const { days, free } = (await call({ ...base, all: '1' })).body
+  const count = (date) => free.filter((s) => s.date === date).length
+  for (const [date, open] of Object.entries(days)) assert.equal(count(date) > 0, open, date)
+  assert.equal(count('2031-03-03'), 2) // six créneaux, mais deux rendez-vous au plus
+  assert.equal(count('2031-03-12'), 1) // un déjà pris, il en reste un
+  for (const { date, time } of free) {
+    const day = await call({ practitioner: 'sebastien-seguin', service_slug: 'consultation', date })
+    assert.ok(day.body.slots.some((s) => s.time === time && s.available), `${date} ${time}`)
+  }
+})

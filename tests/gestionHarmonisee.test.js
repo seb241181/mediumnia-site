@@ -48,3 +48,15 @@ test('le style de gestion ne touche jamais les pages vues par les clients', () =
     assert.doesNotMatch(source, /data-gestion|gestion\.css/, page)
   }
 })
+
+test('réservations non finalisées : une fiche régularisée est classée, un virement à confirmer jamais', () => {
+  const src = read('src/components/rdv/IncompleteReservationsPanel.jsx')
+  const isFiled = new Function(`return ${src.match(/const isFiled = (.*)/)[1]}`)()
+  for (const state of ['resolved', 'stop']) {
+    assert.equal(isFiled({ state, reason: 'expired_paypal' }), true)
+    assert.equal(isFiled({ state, reason: 'payment_review' }), true)
+    assert.equal(isFiled({ state, reason: 'bank_review' }), false)
+  }
+  for (const state of ['todo', 'contacted', 'waiting']) assert.equal(isFiled({ state, reason: 'expired_paypal' }), false)
+  assert.match(src, /Classées \(\{filed\.length\}\)/)
+})

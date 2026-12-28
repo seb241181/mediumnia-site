@@ -89,10 +89,10 @@ test('LIVE : aucune nouvelle guidance payante sans identifiant de webhook PayPal
 test('admin: les 5 commandes historiques disposent d’une vérification fournisseur strictement en lecture seule', () => {
   const ui = read('src/components/rdv/EmailQuestionsPanel.jsx')
   const handler = read('lib/emailQuestions.js')
-  assert.match(ui, /paymentPending\.map/)
+  assert.match(ui, /for \(const item of paymentPending\)/, 'tous les essais sont vérifiés, même masqués')
   assert.match(ui, /onClick=\{checkPendingPayPal\}/)
   assert.match(ui, /op: 'paypal_readonly_preview'/)
-  assert.match(ui, /Vérifier les paiements chez PayPal — lecture seule/)
+  assert.match(ui, /Vérifier chez PayPal \(lecture seule\)/)
   assert.match(ui, /Aucun débit, remboursement, e-mail ou changement de statut/)
   const diagnostic = handler.split("if (input.op === 'paypal_readonly_preview')")[1]?.split("if (input.op === 'start')")[0]
   assert.ok(diagnostic, 'owner-only read-only diagnosis available')
@@ -394,13 +394,13 @@ test('notification propriétaire : inclut les questions, contextes et référenc
 
 test('administration : demandes sans statut payé lisibles, mais aucune action financière ni réponse dans leur bloc', () => {
   const panel = read('src/components/rdv/EmailQuestionsPanel.jsx')
-  const marker = 'Commandes à vérifier — paiement non confirmé dans MediumIA'
+  const marker = 'Paiements non terminés ('
   const start = panel.indexOf(marker)
   const end = panel.indexOf('{history.length > 0', start)
   assert.ok(start > 0 && end > start)
   const block = panel.slice(start, end)
-  assert.match(block, /paymentPending\.map/)
-  assert.match(block, /row\.questions/)
+  assert.match(block, /attempts\.waiting\.map/)
+  assert.match(block, /group\.questions/)
   assert.match(block, /row\.paypal_order_id/)
   assert.doesNotMatch(block, /mutate\(|Envoyer la réponse|Refuser et rembourser/)
   assert.match(panel, /r\.status === 'payment_pending'/)

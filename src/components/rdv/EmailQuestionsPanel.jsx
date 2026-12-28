@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { groupAttempts } from '../../lib/questionAttempts.js'
 
 const money = (cents) => `${(Number(cents || 0) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
 
 function fmtDate(value) {
-  if (!value) return '—'
+  if (!value) return 'non connue'
   return new Intl.DateTimeFormat('fr-FR', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -20,6 +21,12 @@ function statusLabel(status) {
     refunded: 'Remboursé',
     manual_review: 'À vérifier',
   })[status] || status
+}
+
+function proofLabel(proof) {
+  if (proof.classification === 'capture_confirmed_readonly') return 'Encaissé chez PayPal. Regardez si la personne a payé deux fois avant toute régularisation.'
+  if (proof.classification === 'unavailable') return 'PayPal ne répond pas pour cet essai. Réessayez plus tard.'
+  return 'Aucun encaissement confirmé par PayPal.'
 }
 
 export default function EmailQuestionsPanel({ session, onChanged }) {
@@ -65,6 +72,7 @@ export default function EmailQuestionsPanel({ session, onChanged }) {
   // Les paiements non confirmés peuvent malgré tout avoir été encaissés par PayPal.
   // Consultation uniquement : aucune réponse, aucun remboursement ni changement de statut.
   const paymentPending = useMemo(() => rows.filter((r) => r.status === 'payment_pending'), [rows])
+  const attempts = useMemo(() => groupAttempts(rows, paymentProofs), [rows, paymentProofs])
 
   async function mutate(id, op, extra = {}) {
     setWorking(id)
@@ -214,53 +222,52 @@ export default function EmailQuestionsPanel({ session, onChanged }) {
       {paymentPending.length > 0 && (
         <details className="mt-5 rounded-2xl border border-gold/25 bg-white p-5">
           <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 font-georgia text-base text-deep">
-            Commandes à vérifier — paiement non confirmé dans MediumIA ({paymentPending.length})
+            Paiements non terminés ({attempts.waiting.length} personne{attempts.waiting.length > 1 ? 's' : ''})
           </summary>
-          <p className="mt-3 font-georgia text-xs leading-relaxed text-mist">
-            Statut technique « en attente » : PayPal a pu encaisser le paiement.
-            Vérifiez les transactions avant de traiter une demande. Des commandes peuvent être des doublons.
-            Cette liste permet uniquement de lire les questions ; aucune réponse, validation ou opération financière n'est disponible ici.
+          <p className="mt-3 font-georgia text-sm leading-relaxed text-mist">
+            Ces personnes sont allées jusqu’au paiement sans le terminer. Aucune réponse à préparer. Au moindre doute, vérifiez chez PayPal.
           </p>
+          <div className="mt-4 space-y-3">
+            {attempts.waiting.length === 0 && <p className="font-georgia text-sm text-mist">Personne en attente.</p>}
+            {attempts.waiting.map((group) => (
+              <details key={group.key} className={`rounded-xl border p-4 ${group.captured ? 'border-amber-300 bg-amber-50' : 'border-gold/20 bg-cream/40'}`}>
+                <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 font-georgia text-deep">
+                  <span className="min-w-0">
+                    <strong className="block text-base font-semibold">{group.last.first_name}</strong>
+                    <span className="block text-sm text-mist">{group.captured ? 'Encaissé chez PayPal, à vérifier' : `${group.rows.length} essai${group.rows.length > 1 ? 's' : ''}, non payé`} · {fmtDate(group.last.created_at)}</span>
+                  </span>
+                </summary>
+                <p className="mt-2 font-georgia text-sm text-mist [overflow-wrap:anywhere]">{group.last.email}</p>
+                <div className="mt-3 space-y-3">
+                  {group.questions.map((item, i) => (
+                    <div key={i} className="rounded-lg border border-gold/15 bg-white/70 p-3">
+                      <p className="whitespace-pre-wrap font-georgia text-sm text-deep">{item.q}</p>
+                      {item.context && <p className="mt-2 whitespace-pre-wrap font-georgia text-sm text-mist">Contexte : {item.context}</p>}
+                    </div>
+                  ))}
+                </div>
+                <ul className="mt-3 space-y-2">
+                  {group.rows.map((row) => (
+                    <li key={row.id} className="font-georgia text-sm text-mist [overflow-wrap:anywhere]">
+                      {fmtDate(row.created_at)} · {money(row.amount_cents)} · PayPal {row.paypal_order_id}
+                      {paymentProofs[row.id] && <span role="status" className="block text-deep">{proofLabel(paymentProofs[row.id])}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+          {attempts.settled.length > 0 && (
+            <p className="mt-4 font-georgia text-sm text-mist">Essais masqués, réglés ensuite : {attempts.settled.map((g) => `${g.last.first_name} (${g.rows.length})`).join(', ')}.</p>
+          )}
           <button
             type="button"
             disabled={Boolean(working)}
             onClick={checkPendingPayPal}
-            className="mt-4 rounded-xl border border-gold/30 bg-cream px-4 py-2.5 font-georgia text-xs font-medium text-deep disabled:opacity-50"
+            className="mt-4 min-h-11 rounded-xl border border-gold/30 bg-cream px-4 py-2.5 font-georgia text-sm font-medium text-deep disabled:opacity-50"
           >
-            {working === 'readonly_check' ? 'Vérification PayPal en cours…' : 'Vérifier les paiements chez PayPal — lecture seule'}
+            {working === 'readonly_check' ? 'Vérification PayPal en cours…' : 'Vérifier chez PayPal (lecture seule)'}
           </button>
-          <div className="mt-4 space-y-3">
-            {paymentPending.map((row) => (
-              <article key={row.id} className="rounded-xl border border-gold/20 bg-cream/40 p-4">
-                <p className="font-georgia text-sm font-semibold text-deep">{row.first_name}</p>
-                <p className="font-georgia text-xs text-mist">{row.email} · {money(row.amount_cents)} · PayPal : {row.paypal_order_id}</p>
-                {paymentProofs[row.id] && (
-                  <div role="status" className="mt-2 rounded-lg border border-gold/20 bg-white/80 p-3 font-georgia text-xs text-deep">
-                    {paymentProofs[row.id].classification === 'capture_confirmed_readonly'
-                      ? 'Capture PayPal confirmée en lecture seule : examen des doublons nécessaire avant toute régularisation.'
-                      : paymentProofs[row.id].classification === 'unavailable'
-                        ? 'PayPal non consultable avec la configuration actuelle : vérification des identifiants nécessaire.'
-                        : 'Paiement non confirmé ou incohérent : vérification manuelle nécessaire.'}
-                    <p className="mt-1 text-mist">
-                      Motif : {paymentProofs[row.id].reason}
-                      {paymentProofs[row.id].orderStatus && ` · Commande : ${paymentProofs[row.id].orderStatus}`}
-                      {paymentProofs[row.id].captureStatus && ` · Capture : ${paymentProofs[row.id].captureStatus}`}
-                      {paymentProofs[row.id].detailStatus && ` · Détail : ${paymentProofs[row.id].detailStatus}`}
-                    </p>
-                  </div>
-                )}
-                <div className="mt-3 space-y-3">
-                  {(Array.isArray(row.questions) ? row.questions : []).map((item, i) => (
-                    <div key={i} className="rounded-lg border border-gold/15 bg-white/70 p-3">
-                      <p className="font-georgia text-[10px] uppercase tracking-[0.15em] text-gold">Question {i + 1}</p>
-                      <p className="mt-1 whitespace-pre-wrap font-georgia text-sm text-deep">{item.q}</p>
-                      {item.context && <p className="mt-2 whitespace-pre-wrap font-georgia text-xs text-mist">Contexte : {item.context}</p>}
-                    </div>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
         </details>
       )}
 

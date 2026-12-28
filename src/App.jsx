@@ -34,6 +34,7 @@ import PageRail from './components/PageRail'
 import DiscoverSection from './components/DiscoverSection'
 import VideosPage from './components/VideosPage'
 import PractitionersBand from './components/PractitionersBand'
+import HomePlaces from './components/HomePlaces'
 import { MusePresence, MuseConsultationFormats, MuseLumia, MuseConferences, MuseClosing } from './components/MuseHomeV2'
 
 function Nav({ onOpenPro, onOpenFormation, onOpenReseauDir, onOpenConferences }) {
@@ -117,6 +118,8 @@ function PublicPlatformHome({ onOpenPro, onOpenFormation, onOpenOracle, onOpenCh
           onOpenReseauDir={onOpenReseauDir}
           onOpenRdv={onOpenRdv}
         />
+
+        <HomePlaces onOpenRdv={onOpenRdv} />
 
         <MusePresence />
 
@@ -223,7 +226,7 @@ export default function App() {
   const openReseauForm  = () => nav('/reseau/rejoindre', 'reseau-form')
   const openRdvDashboard = () => nav('/rdv',             'rdv-dashboard')
   const openLumiaForBooking = (draft = '') => { setLumiaDraft(typeof draft === 'string' ? draft : ''); nav('/rdv/lumia', 'rdv-lumia') }
-  const openRdvPublic   = (slug, source = null) => nav(`/rdv/${slug}${source ? `?src=${encodeURIComponent(source)}` : ''}`, 'rdv-public')
+  const openRdvPublic   = (slug, source = null, hash = '') => nav(`/rdv/${slug}${source ? `?src=${encodeURIComponent(source)}` : ''}${hash}`, 'rdv-public')
   const openQuestion    = () => nav('/question',          'question')
   const openVideos      = () => nav('/videos',            'videos')
   const backHome        = () => nav('/',                 'home')

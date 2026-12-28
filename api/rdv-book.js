@@ -48,6 +48,7 @@ import { isVideoOnly, visioLabel, visioContactNote, VISIO_PENDING_NOTE } from '.
 import { accountSpaceEmailBlock, accountSpaceUrl, normalizeVideoChannel, saveBookingContactMode, singleModality } from '../lib/rdvContactMode.js'
 import { CABINET_LOCATION, cabinetAddressEmailHtml, cabinetAddressEmailText, isCabinetAppointment } from '../lib/cabinetAddress.js'
 import { recordBookingConsent } from '../lib/marketingConsent.js'
+import { clientMoveState, moveBookingByClient } from '../lib/rdvClientMove.js'
 import {
   bookingCancellationUrl,
   cancellationCutoff,
@@ -251,9 +252,9 @@ function buildInstantConfirmationHtml({ firstName, svcTitle, startsAt, timezone,
   ${payment ? `<p style="font-size:14px;line-height:1.7;color:#4A3F6B;">${escapeHtml(payment)}</p>` : ''}
   ${showCabinet ? cabinetAddressEmailHtml() : ''}
   ${account.html}
-  <p style="font-size:14px;line-height:1.7;color:#4A3F6B;margin-top:24px;">Vous pouvez annuler vous-même jusqu’à 48 heures avant le rendez-vous.</p>
-  <p style="margin:22px 0 30px;"><a href="${escapeHtml(cancelUrl)}" style="display:inline-block;background:#1A1535;color:#C9A84C;text-decoration:none;padding:13px 20px;border-radius:9px;font-weight:bold;">Annuler mon rendez-vous</a></p>
-  <p style="font-size:12px;line-height:1.6;color:#756B89;">À moins de 48 heures, l’annulation automatique est bloquée. Contactez directement Sébastien.</p>
+  <p style="font-size:14px;line-height:1.7;color:#4A3F6B;margin-top:24px;">Un empêchement ? Vous pouvez changer la date ou annuler vous-même jusqu’à 48 heures avant le rendez-vous.</p>
+  <p style="margin:22px 0 30px;"><a href="${escapeHtml(cancelUrl)}" style="display:inline-block;background:#1A1535;color:#C9A84C;text-decoration:none;padding:13px 20px;border-radius:9px;font-weight:bold;">Changer la date ou annuler</a></p>
+  <p style="font-size:12px;line-height:1.6;color:#756B89;">À moins de 48 heures, contactez directement Sébastien.</p>
   <p style="font-size:15px;line-height:1.7;margin-top:28px;">À bientôt,<br><strong>Sébastien</strong><br>MediumIA</p>
 </div></body></html>`
 }
@@ -272,7 +273,7 @@ function buildInstantConfirmationText({ firstName, svcTitle, startsAt, timezone,
     ...(payment ? ['', payment] : []), '',
     ...(showCabinet ? [cabinetAddressEmailText(), ''] : []),
     ...account.text,
-    'Vous pouvez annuler vous-même jusqu’à 48 heures avant le rendez-vous :', cancelUrl, '',
+    'Un empêchement ? Vous pouvez changer la date ou annuler vous-même jusqu’à 48 heures avant le rendez-vous :', cancelUrl, '',
     'À moins de 48 heures, contactez directement Sébastien.', '',
     'À bientôt,', 'Sébastien', 'MediumIA',
   ].join('\n')
@@ -303,18 +304,21 @@ async function loadCancellationBooking(supabase, token) {
   if (!tokenHash) return null
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, practitioner_id, service_id, customer_first_name, customer_email, starts_at, ends_at, timezone, status, cancelled_at, google_event_id')
+    .select('id, practitioner_id, service_id, customer_first_name, customer_last_name, customer_email, customer_phone, starts_at, ends_at, updated_at, timezone, status, cancelled_at, google_event_id, booking_source, reservation_payment_cents, modality, video_channel')
     .eq('cancellation_token_hash', tokenHash)
     .maybeSingle()
   if (!booking) return null
 
-  const { data: service } = await supabase
-    .from('booking_services')
-    .select('title, modality')
-    .eq('id', booking.service_id)
-    .maybeSingle()
+  const [{ data: service }, { data: practitioner }] = await Promise.all([
+    supabase.from('booking_services')
+      .select('title, modality, slug, booking_mode, is_active').eq('id', booking.service_id).maybeSingle(),
+    supabase.from('booking_practitioners')
+      .select('slug, owner_id, is_active, booking_enabled, booking_horizon_days').eq('id', booking.practitioner_id).maybeSingle(),
+  ])
   return {
     ...booking,
+    service,
+    practitioner,
     service_title: service?.title || 'Rendez-vous MediumIA',
     service_modality: service?.modality || [],
   }
@@ -340,7 +344,15 @@ async function handleCancellation(req, res, supabase) {
   const booking = await loadCancellationBooking(supabase, token)
   if (!booking) return res.status(404).json({ error: 'Lien d’annulation invalide ou expiré.' })
 
-  if (intent === 'inspect') return res.status(200).json(publicCancellationState(booking))
+  if (intent === 'inspect') return res.status(200).json({ ...publicCancellationState(booking), move: await clientMoveState(supabase, booking) })
+
+  if (intent === 'move') {
+    if (await checkBookingRateLimit(req, res, supabase, 'rdv_client_move')) return
+    const moved = await moveBookingByClient({
+      supabase, booking, date: String(req.body?.date || ''), time: String(req.body?.time || ''), manageUrl: bookingCancellationUrl(token),
+    })
+    return res.status(moved.status).json(moved.body)
+  }
 
   // Passage de maintenance limité aux déploiements Preview. Le token secret
   // authentifie le rendez-vous et l'adresse destinataire vient exclusivement

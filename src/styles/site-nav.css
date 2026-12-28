@@ -36,6 +36,11 @@ body:has([data-site-nav-account]) .global-account-launcher { display: none; }
 @media (max-width: 639px) { body:has(.guardian-panel) .global-account-launcher { display: none; } }
 /* Conversation avec Lumïa : plein écran, avec son propre champ de saisie. */
 body:has(.lumia-chat-view) .guardian-fab { display: none; }
+/* Réservation sur téléphone : dès le choix de la date, le Gardien reste en haut
+   de page. En suivant l'écran, il couvrait les horaires de droite (16 h 30). */
+@media (max-width: 760px) {
+  body:has([data-gardien="haut"]) .guardian-fab { position: absolute; top: calc(6.5rem + env(safe-area-inset-top)); bottom: auto; width: 56px; height: 56px; z-index: 40; }
+}
 
 /* Téléphone : quatre boutons dans la barre. On resserre, et le nom du site
    laisse la place sous 520px (le symbole reste). */

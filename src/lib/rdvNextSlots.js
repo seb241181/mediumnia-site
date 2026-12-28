@@ -1,6 +1,16 @@
 // Prochains créneaux libres de la page publique de réservation.
 
-const WANTED = 3
+export const WANTED = 3
+
+// Moments de la journée proposés au-dessus des prochaines places.
+export const MOMENTS = [['any', 'Tous'], ['morning', 'Matin'], ['afternoon', 'Après-midi'], ['late', 'Dès 16 h']]
+
+// « Vous cherchez plus tôt ? » : quand la semaine qui vient n'offre pas trois places.
+export function startsLate(slots, today = new Date()) {
+  const third = slots[WANTED - 1]
+  return !third || third.date > localDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7))
+}
+
 const RANGE_DAYS = 31
 // Au plus trois mois parcourus : au-delà, le calendrier prend le relais.
 const MAX_REQUESTS = 3
@@ -20,10 +30,11 @@ export function nextSlotRanges(today, horizonDays = 42, fromDay = 1) {
   return ranges
 }
 
-export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDays, signal, today = new Date(), fetchImpl = fetch, wanted = WANTED, fromDay = 1 }) {
+// `wanted` places suffisent pour s'arrêter ; `most` : ce qu'on garde si la période en a plus.
+export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDays, signal, today = new Date(), fetchImpl = fetch, wanted = WANTED, most = wanted, moment = 'any', fromDay = 1 }) {
   const found = []
   for (const { from, days } of nextSlotRanges(today, horizonDays ?? 42, fromDay)) {
-    const params = new URLSearchParams({ practitioner: practitionerSlug, service_slug: serviceSlug, from, days: String(days), next: String(wanted - found.length) })
+    const params = new URLSearchParams({ practitioner: practitionerSlug, service_slug: serviceSlug, from, days: String(days), next: String(most - found.length), ...(moment === 'any' ? {} : { moment }) })
     const response = await fetchImpl(`/api/rdv-availability?${params}`, { signal })
     if (!response.ok) break
     const body = await response.json()
@@ -31,7 +42,7 @@ export async function fetchNextSlots({ practitionerSlug, serviceSlug, horizonDay
     found.push(...body.next)
     if (found.length >= wanted) break
   }
-  return found.slice(0, wanted)
+  return found.slice(0, most)
 }
 
 // Lien du rappel « Reprendre ma réservation » : #reprise=<prestation>,<date>,<heure>

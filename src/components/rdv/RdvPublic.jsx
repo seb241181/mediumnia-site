@@ -6,7 +6,8 @@ import NextSlots from './NextSlots.jsx'
 import NearbyDays from './NearbyDays.jsx'
 import SlotAlertForm from './SlotAlertForm.jsx'
 import SlotChoices from './SlotChoices.jsx'
-import { hourLabel, isSlotFree, parseResume, parseSession } from '../../lib/rdvNextSlots.js'
+import { hourLabel, isSlotFree, parseResume, parseSession, slotLabel } from '../../lib/rdvNextSlots.js'
+import { parsePlace } from '../../lib/homePlaces.js'
 import { clearCheckoutId, rdvCheckoutKey, readCheckoutId, writeCheckoutId } from './rdvCheckoutStorage.js'
 import { GoogleReviewCard, Stars, useGoogleReviews } from '../ReviewsPage'
 import { commonDepositCents, descriptionParagraphs, groupServices, serviceShortLine, variantPlace } from '../../lib/rdvServiceGroups.js'
@@ -25,7 +26,7 @@ import { bookingPrefill, fetchAccountProfile } from '../../lib/accountProfile.js
 
 const MODALITY_LABELS = { video: 'Vidéo', phone: 'Téléphone', 'in-person': 'Présentiel' }
 
-const RDV_SOURCES = new Set(['home-hero', 'home-consultations', 'home-interview', 'facebook-organic', 'instagram-organic', 'tiktok-organic', 'google-profile', 'google-business', 'solocal', 'pagesjaunes', 'apple-business', 'bing-business', 'trustpilot', 'secretariat', 'suite', 'places', 'direct'])
+const RDV_SOURCES = new Set(['home-hero', 'home-consultations', 'home-interview', 'home-places', 'home-final', 'home-mobile', 'facebook-organic', 'instagram-organic', 'tiktok-organic', 'google-profile', 'google-business', 'solocal', 'pagesjaunes', 'apple-business', 'bing-business', 'trustpilot', 'secretariat', 'suite', 'places', 'direct'])
 function readRdvMetricSource() {
   const raw = new URLSearchParams(window.location.search).get('src')
   return `rdv:${RDV_SOURCES.has(raw) ? raw : 'direct'}`
@@ -1065,6 +1066,10 @@ export default function RdvPublic({ onBack, onNavigate }) {
   // Rappel « Reprendre ma réservation » : la séance est choisie, l'horaire aussi s'il est encore libre.
   const [resumed, setResumed] = useState(null)
   const resumeDone = useRef(false)
+  // Heure touchée sur l'accueil : gardée jusqu'au choix de la séance, puis revérifiée.
+  const [keptPlace, setKeptPlace] = useState(() => parsePlace(window.location.hash))
+  const placeCheck = useRef(0)
+  function dropPlace() { placeCheck.current += 1; setKeptPlace(null) }
   useEffect(() => {
     if (resumeDone.current || configData?.mode !== 'live') return
     // Réponse du secrétariat : la séance est choisie, les prochaines places s'affichent.
@@ -1147,16 +1152,32 @@ export default function RdvPublic({ onBack, onNavigate }) {
       setStep('request-form')
     } else {
       setStep(1)
+      if (keptPlace) checkPlace(svc)
     }
+  }
+  function checkPlace(svc) {
+    const check = ++placeCheck.current
+    setResumed('checking')
+    isSlotFree({ practitionerSlug: slug, serviceSlug: svc.slug, date: keptPlace.date, time: keptPlace.time }).then(free => {
+      if (check !== placeCheck.current) return
+      setResumed(free === null ? 'unknown' : free ? 'free' : 'taken')
+      if (!free) { setKeptPlace(null); return }
+      if (svc.reservationPaymentCents > 0) trackFunnel('rdv_funnel_slot')
+      setDate(new Date(`${keptPlace.date}T12:00:00`))
+      setTime(keptPlace.time)
+      setStep(current => (current === 1 ? 2 : current))
+    })
   }
 
   function selectDate(d)  {
     if (requiresDeposit) trackFunnel('rdv_funnel_day')
+    dropPlace()
     setResumed(null)
     setDate(d); setTime(null); setBookingError(null)
   }
   function selectTime(t) {
     if (requiresDeposit && t) trackFunnel('rdv_funnel_slot')
+    dropPlace()
     setResumed(null)
     setTime(t); setBookingError(null)
   }
@@ -1521,6 +1542,13 @@ export default function RdvPublic({ onBack, onNavigate }) {
             {/* Step 0 — Service */}
             {step === 0 && (
               <div>
+                {keptPlace && (
+                  <div role="status" className="mb-5 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 font-georgia text-sm text-deep">
+                    <p><strong className="inline-block first-letter:uppercase">{slotLabel(keptPlace).day} à {slotLabel(keptPlace).hour}</strong></p>
+                    <p className="text-mist">Il vous reste à choisir votre séance. La place sera réservée au paiement.</p>
+                    <button type="button" onClick={dropPlace} className="min-h-11 font-semibold underline decoration-gold/60 underline-offset-4">Choisir un autre horaire</button>
+                  </div>
+                )}
                 <h2 className="font-georgia font-medium text-xl">Choisissez une prestation</h2>
                 {depositCents && (
                   <p className="mt-2 mb-4 font-georgia text-sm text-mist sm:mb-5">
@@ -1549,6 +1577,11 @@ export default function RdvPublic({ onBack, onNavigate }) {
                   <button onClick={() => setStep(0)} className="font-georgia text-xs text-mist hover:text-deep">← Prestation</button>
                   <h2 className="font-georgia font-medium text-xl">Choisissez une date</h2>
                 </div>
+                {(resumed === 'checking' || resumed === 'unknown') && !date && (
+                  <p role="status" className="rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 mb-4 font-georgia text-sm text-deep">
+                    {resumed === 'checking' ? 'Un instant, nous vérifions votre horaire…' : 'Votre horaire n’a pas pu être vérifié. Choisissez-le de nouveau ici.'}
+                  </p>
+                )}
                 {resumed === 'taken' && !date && (
                   <p role="status" className="rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 mb-4 font-georgia text-sm text-deep">
                     L’horaire que vous aviez choisi n’est plus libre. Voici les prochaines places.

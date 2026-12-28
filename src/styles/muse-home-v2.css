@@ -99,9 +99,27 @@
 .muse-lumia__owners { margin: 1.4rem 0 0; font-size: .95rem; }
 .muse-lumia__owners a { display: inline-block; padding: .6rem 0; color: #8a5608; text-decoration: underline; text-underline-offset: 4px; }
 
+.muse-home .home-places { padding-block: 2.4rem 2rem; background: #fff; border-bottom: 1px solid rgba(201,168,76,.3); font-family: Georgia, serif; scroll-margin-top: 7rem; }
+.home-places__head h2 { margin: 0; color: var(--muse-ink); font: 500 clamp(1.6rem, 2.6vw, 2.1rem)/1.15 'Bodoni Moda', Didot, Georgia, serif; }
+.home-places__head p { margin: .45rem 0 0; color: var(--muse-muted); line-height: 1.55; }
+.home-places__days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 1.2rem 0 .6rem; padding: 0; list-style: none; }
+.home-places__days li { display: flex; flex-direction: column; gap: .7rem; min-height: 6.9rem; padding: .95rem 1.1rem; border: 1px solid rgba(201,168,76,.4); border-radius: 1rem; background: #fdfbf4; }
+.home-places__days strong { color: var(--muse-ink); font-weight: 600; }
+.home-places__days strong::first-letter { text-transform: uppercase; }
+.home-places__days span { display: flex; flex-wrap: wrap; gap: .5rem; }
+.home-places__days a { display: grid; min-height: 44px; min-width: 5.2rem; flex: 1; place-items: center; padding: 0 .7rem; border: 1px solid #c9a84c; border-radius: .7rem; background: rgba(201,168,76,.16); color: var(--muse-ink); font-weight: 700; white-space: nowrap; }
+.home-places__days a:hover { background: rgba(201,168,76,.3); }
+.home-places__wait { opacity: .55; }
+.home-places__all { display: inline-flex; min-height: 44px; align-items: center; color: #8a5608; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+
 @media (max-width: 760px) {
   .muse-home .muse-wrap { width: min(100% - 2rem, 540px); }
   .muse-home .muse-section { padding-block: 3.2rem; }
+  .muse-home .home-places { padding-block: 1.8rem 1.2rem; }
+  .home-places__days { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+  .home-places__days li { flex-direction: row; align-items: center; justify-content: space-between; gap: .6rem; min-height: 4.1rem; padding: .55rem .7rem .55rem .9rem; }
+  .home-places__days span { flex: 0 0 auto; flex-wrap: nowrap; gap: .4rem; }
+  .home-places__days a { min-width: 4.4rem; padding: 0 .5rem; }
   .muse-home .cosmic-library__content { min-height: 0; padding: 5.2rem 1rem 2.5rem; }
   .muse-home .cosmic-library__centerpiece { grid-template-columns: minmax(0,1fr); gap: .85rem; text-align: center; }
   .muse-home .cosmic-library__brand { width: 90px; justify-self: center; }

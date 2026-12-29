@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { smsWithText, whatsappWithText } from '../../lib/rdvReadyReplies.js'
 import { reminderDay, reminderHour, sessionReminder } from '../../lib/rdvSessionReminder.js'
+import { titreSansTiret } from '../../lib/titreSansTiret.js'
 import { btn, btnMain, field, foldTitle } from './gestionUi.js'
 
 // « Rappels de demain », en haut de la page « Aujourd'hui ». D'abord les
@@ -16,8 +17,8 @@ function Reminder({ row, tomorrow, practitionerSlug, busy, onMark }) {
   const whatsapp = whatsappWithText(row.phone, text)
   const google = row.origin === 'google'
   const about = google
-    ? (row.title !== row.name ? `Dans Google : ${row.title}` : 'Noté seulement dans Google')
-    : [row.title?.replace(/\s+—\s+/g, ', '), row.modality && !/visio|présence|distance/i.test(row.title || '') ? WHERE[row.modality] : null].filter(Boolean).join(' · ')
+    ? (row.title !== row.name ? `Dans Google : ${row.title.replace(/\s+[—–]\s+/g, ', ')}` : 'Noté seulement dans Google')
+    : [row.title && titreSansTiret(row.title), row.modality && !/visio|présence|distance/i.test(row.title || '') ? WHERE[row.modality] : null].filter(Boolean).join(' · ')
   return (
     <li className="border-t border-gold/15 py-3 first:border-t-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -34,14 +35,14 @@ function Reminder({ row, tomorrow, practitionerSlug, busy, onMark }) {
               {sms && <a href={sms} className={btnMain} onClick={() => onMark(row, true)}>SMS</a>}
               {whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer" className={btn} onClick={() => onMark(row, true)}>WhatsApp</a>}
               {sms && <a href={`tel:${String(row.phone).replace(/[^+\d]/g, '')}`} className={btn}>Appeler</a>}
-              <button type="button" className={btn} disabled={busy} onClick={() => onMark(row, true)}>C’est fait</button>
+              <button type="button" className={btn} disabled={busy} onClick={() => onMark(row, true)}>Fait</button>
             </div>
           )}
       </div>
       {sms && !row.done && (
         <>
-          <button type="button" className="min-h-11 font-georgia text-sm text-mist underline decoration-gold/50 underline-offset-4" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? 'Refermer le message' : 'Voir ou modifier le message'}</button>
-          {open && <textarea aria-label={`Message pour ${row.name}`} className={field} rows={8} value={text} onChange={(event) => setText(event.target.value)} />}
+          <button type="button" className="-mb-3 min-h-11 font-georgia text-sm text-mist underline decoration-gold/50 underline-offset-4" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? 'Refermer le message' : 'Voir ou modifier le message'}</button>
+          {open && <textarea aria-label={`Message pour ${row.name}`} className={`${field} mt-4`} rows={10} value={text} onChange={(event) => setText(event.target.value)} />}
         </>
       )}
     </li>

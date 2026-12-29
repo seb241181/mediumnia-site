@@ -60,9 +60,10 @@ function Lumiere({ t }) {
 }
 const LIEUX = { foret: Foret, mer: Mer, montagne: Montagne, etoiles: Etoiles }
 
-export default function Decor({ couleur, lieu, cote, lumiere }) {
+export default function Decor({ couleur, lieux, cote, lumiere }) {
   const t = teinte(couleur)
-  const Lieu = LIEUX[lieu]
+  // Le ciel étoilé se peint derrière l'autre lieu ; deux paysages se fondent au milieu.
+  const [Un, Deux] = [...lieux].sort((a, b) => (b === 'etoiles') - (a === 'etoiles')).map((l) => LIEUX[l])
   const x = cote === 'gauche' ? 96 : cote === 'droite' ? 304 : 200
   return (
     <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
@@ -74,10 +75,13 @@ export default function Decor({ couleur, lieu, cote, lumiere }) {
         <radialGradient id="vg-aura"><stop offset="0" stopColor="#fff" /><stop offset=".45" stopColor={t[0]} stopOpacity=".85" /><stop offset="1" stopColor={t[1]} stopOpacity="0" /></radialGradient>
         <radialGradient id="vg-halo"><stop offset="0" stopColor="#fff" /><stop offset=".64" stopColor="#fff" stopOpacity=".96" /><stop offset=".83" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
         <radialGradient id="vg-rayon"><stop offset="0" stopColor={t[1]} stopOpacity=".9" /><stop offset="1" stopColor={t[1]} stopOpacity="0" /></radialGradient>
+        <linearGradient id="vg-fondu"><stop offset=".34" stopColor="#000" /><stop offset=".66" stopColor="#fff" /></linearGradient>
+        <mask id="vg-moitie" maskUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="560"><rect x="-20" y="-20" width="440" height="560" fill="url(#vg-fondu)" /></mask>
         <linearGradient id="vg-brume" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#fff" /></linearGradient>
       </defs>
       <rect width="400" height="500" fill="url(#vg-ciel)" />
-      {Lieu && <Lieu t={t} />}
+      {Un && <Un t={t} />}
+      {Deux && <g mask="url(#vg-moitie)"><Deux t={t} /></g>}
       <circle cx={x} cy="110" r="190" fill="url(#vg-rayon)" opacity=".7" />
       {lumiere
         ? <Lumiere t={t} />

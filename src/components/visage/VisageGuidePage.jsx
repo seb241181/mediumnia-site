@@ -1,28 +1,47 @@
 import { useEffect, useRef, useState } from 'react'
 import '../../styles/visage-guide.css'
-import { QUESTIONS, etapesPour, portraitExemple, recitPortrait, teinte } from '../../lib/visageGuide.js'
+import { ETAPES, QUESTIONS, etapesPour, lieuxDe, portraitExemple, recitPortrait, teinte } from '../../lib/visageGuide.js'
 import Decor from './Decor.jsx'
 import { creerSeance, prechargerVoix } from './seance.js'
 
 const BOUTON = 'w-full rounded-2xl bg-deep px-6 py-4 font-georgia text-lg font-bold text-gold shadow-lg shadow-deep/15 transition active:scale-[.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2'
 const LIEN = 'font-georgia text-sm text-mist underline underline-offset-4'
 
-function Accueil({ onCommencer, onFin, onBack }) {
+function Accueil({ onCommencer, onFin, onTexte, onBack }) {
   return (
     <main className="mx-auto max-w-md px-6 pb-16 pt-6">
       <button type="button" onClick={onBack} className={LIEN}>Retour au site</button>
-      <div className="vg-astre mx-auto mt-5" aria-hidden="true"><span /></div>
-      <h1 className="mt-5 text-center font-georgia text-[1.6rem] font-medium leading-tight text-deep sm:text-3xl">Le Visage de votre Guide</h1>
+      <div className="vg-astre mx-auto mt-2" aria-hidden="true"><span /></div>
+      <h1 className="mt-3 text-center font-georgia text-[1.6rem] font-medium leading-tight text-deep sm:text-3xl">Le Visage de votre Guide</h1>
       <p className="mt-3 text-center font-georgia text-lg leading-relaxed text-mist [text-wrap:balance]">Fermez les yeux. Laissez venir une présence. À la fin, vous découvrez son visage.</p>
-      <ul className="mt-5 space-y-2 rounded-2xl border border-gold/30 bg-white px-5 py-4 font-georgia text-base leading-relaxed text-deep">
-        <li><span className="text-gold" aria-hidden="true">✦ </span>Installez-vous au calme, avec des écouteurs si possible.</li>
-        <li><span className="text-gold" aria-hidden="true">✦ </span>La voix propose des réponses. Quand l’une d’elles résonne, <strong>touchez l’écran, n’importe où</strong>.</li>
-        <li><span className="text-gold" aria-hidden="true">✦ </span>Rien ne vient ? Ne touchez pas, la voix continue.</li>
+      <ul className="mt-4 space-y-1.5 rounded-2xl border border-gold/30 bg-white px-5 py-4 font-georgia text-base leading-snug text-deep">
+        <li><span className="text-gold" aria-hidden="true">✦ </span>Au calme, avec des écouteurs si possible.</li>
+        <li><span className="text-gold" aria-hidden="true">✦ </span>Une réponse résonne en vous ? <strong>Touchez l’écran, n’importe où.</strong></li>
+        <li><span className="text-gold" aria-hidden="true">✦ </span>Rien ne vient ? La voix continue.</li>
+        <li><span className="text-gold" aria-hidden="true">✦ </span>Vous percevez d’autres détails ? <strong>Vous les ajouterez à la fin.</strong></li>
       </ul>
       <button type="button" onClick={onCommencer} className={`${BOUTON} mt-5`}>Commencer la séance</button>
-      <p className="mt-3 text-center font-georgia text-sm text-mist">Environ 5 minutes. Montez un peu le son.</p>
-      <p className="mt-8 text-center font-georgia text-xs leading-relaxed text-mist/90">Une expérience pour explorer vos ressentis. Le portrait est une image symbolique créée par intelligence artificielle : ni une preuve, ni une prédiction. À ne pas faire en conduisant.</p>
+      <p className="mt-3 text-center font-georgia text-sm text-mist">Environ 10 minutes. Montez un peu le son.</p>
+      <p className="mt-8 text-center font-georgia text-xs leading-relaxed text-mist/90">Une expérience pour explorer vos ressentis. Le portrait est une image symbolique créée par intelligence artificielle : ni une preuve, ni une prédiction. À ne pas faire en conduisant, et déconseillé en cas de fragilité psychologique.</p>
       <p className="mt-8 text-center"><button type="button" onClick={onFin} className={LIEN}>Essai : aller directement à la fin</button></p>
+      <p className="mt-4 text-center"><button type="button" onClick={onTexte} className={LIEN}>Lire le texte de la séance</button></p>
+    </main>
+  )
+}
+
+// Le texte complet, phrase par phrase : pour le relire, puis pour l'enregistrer.
+function Texte({ onRetour }) {
+  const lignes = (e) => (e.type === 'recit' ? e.phrases : [...e.intro, ...e.options.filter((o) => o.dire).map((o) => [o.dire])]).map(([p]) => p)
+  return (
+    <main className="mx-auto max-w-xl px-6 pb-16 pt-6">
+      <button type="button" onClick={onRetour} className={LIEN}>Retour</button>
+      <h1 className="mt-5 text-center font-georgia text-3xl font-medium text-deep">Le texte de la séance</h1>
+      {ETAPES.map((e) => (
+        <section key={e.id} className="mt-9">
+          <h2 className="font-georgia text-base font-bold text-[#8a6a1f]">{e.nom || e.titre}</h2>
+          {lignes(e).map((p) => <p key={p} className="mt-3 font-georgia text-xl leading-relaxed text-deep">{p}</p>)}
+        </section>
+      ))}
     </main>
   )
 }
@@ -66,13 +85,24 @@ function Seance({ etape, enPause, onToucher, onPause, onReprendre, onArret }) {
 
 function Resume({ reponses, setReponses, detail, setDetail, onDecouvrir }) {
   const visibles = QUESTIONS.filter((q) => etapesPour(reponses).includes(q))
-  const vide = visibles.every((q) => !reponses[q.id])
+  const vide = visibles.every((q) => !reponses[q.id]?.length)
   return (
     <main className="mx-auto max-w-md px-6 pb-16 pt-10">
       <h1 className="text-center font-georgia text-3xl font-medium text-deep">Ce que vous avez ressenti</h1>
       <p className="mt-3 text-center font-georgia text-base leading-relaxed text-mist">{vide ? 'Rien n’est venu cette fois, et c’est juste aussi. Vous pouvez compléter ici.' : 'Tout est juste ? Sinon, touchez une ligne pour la changer.'}</p>
       <div className="mt-6 divide-y divide-gold/20 rounded-2xl border border-gold/30 bg-white">
-        {visibles.map((q) => (
+        {visibles.map((q) => q.plusieurs ? (
+          <fieldset key={q.id} className="px-4 py-3 font-georgia">
+            <legend className="float-left w-full text-sm text-mist">{q.titre} <span className="text-mist/80">(deux au maximum)</span></legend>
+            <div className="flex w-full flex-wrap gap-2 pt-2">
+              {q.options.map((o) => {
+                const pris = reponses[q.id] || []; const actif = pris.includes(o.valeur)
+                return <button key={o.valeur} type="button" aria-pressed={actif} onClick={() => setReponses((r) => ({ ...r, [q.id]: actif ? pris.filter((v) => v !== o.valeur) : [...pris, o.valeur].slice(-q.plusieurs) }))}
+                  className={`rounded-full border px-4 py-2.5 text-base transition ${actif ? 'border-gold bg-gold/20 text-deep' : 'border-gold/30 text-mist'}`}>{o.nom}</button>
+              })}
+            </div>
+          </fieldset>
+        ) : (
           <label key={q.id} className="flex items-center justify-between gap-3 px-4 py-1 font-georgia">
             <span className="shrink-0 text-sm text-mist">{q.titre}</span>
             <select value={reponses[q.id] || ''} onChange={(e) => setReponses((r) => ({ ...r, [q.id]: e.target.value || undefined }))}
@@ -83,9 +113,10 @@ function Resume({ reponses, setReponses, detail, setDetail, onDecouvrir }) {
           </label>
         ))}
       </div>
-      <label className="mt-6 block font-georgia text-base text-deep">Un détail à ajouter ? <span className="text-sm text-mist">(facultatif)</span>
-        <input type="text" value={detail} maxLength={120} onChange={(e) => setDetail(e.target.value)} placeholder="Une cape, une odeur de rose…"
-          className="mt-2 w-full rounded-xl border border-gold/40 bg-white px-4 py-3 font-georgia text-base text-deep placeholder:text-mist/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold" />
+      <label className="mt-6 block font-georgia text-lg text-deep">Vous avez perçu autre chose ?
+        <span className="mt-1 block text-base leading-relaxed text-mist">Ajoutez ici tous vos détails. Vous pouvez aussi les dicter avec le micro du clavier.</span>
+        <textarea value={detail} maxLength={400} rows={4} onChange={(e) => setDetail(e.target.value)} placeholder="Un objet, un bijou, un parfum, une matière…"
+          className="mt-2 w-full resize-none rounded-xl border border-gold/40 bg-white px-4 py-3 font-georgia text-base leading-relaxed text-deep placeholder:text-mist/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold" />
       </label>
       <button type="button" onClick={onDecouvrir} className={`${BOUTON} mt-7`}>{portraitExemple(reponses) === 'lumiere' ? 'Découvrir cette lumière' : 'Découvrir son visage'}</button>
     </main>
@@ -104,7 +135,7 @@ function Portrait({ reponses, detail, leve, onRefaire, onModifier }) {
       <div className="vg-lueur" aria-hidden="true" />
       <div className={`vg-cadre mx-auto ${leve ? 'vg-leve' : ''}`}>
         <div className="vg-tableau">
-          <Decor couleur={reponses.couleur} lieu={reponses.lieu} cote={reponses.cote} lumiere={lumiere} />
+          <Decor couleur={reponses.couleur} lieux={lieuxDe(reponses)} cote={reponses.cote} lumiere={lumiere} />
           {!lumiere && <img src={`/images/visage-guide/${image}.webp`} alt={alt} className="vg-visage" />}
           {lumiere && <span className="sr-only">{alt}</span>}
         </div>
@@ -116,7 +147,7 @@ function Portrait({ reponses, detail, leve, onRefaire, onModifier }) {
           {phrases.map((p) => <p key={p}>{p}</p>)}
           {detail.trim() && <p>Vous avez aussi noté : « {detail.trim()} ».</p>}
         </div>
-        <p className="mt-6 text-center font-georgia text-xs leading-relaxed text-mist">{lumiere ? 'Démonstration : cette image est un exemple.' : 'Démonstration : ce visage est un exemple, choisi parmi six selon vos réponses.'} Dans la version finale, l’image sera créée spécialement à partir de vos ressentis.</p>
+        <p className="mt-6 text-center font-georgia text-xs leading-relaxed text-mist">Démonstration : cette image est encore un exemple. Dans la version finale, {lumiere ? 'une image réaliste et son décor seront créés' : 'un visage réaliste et son décor seront créés'} spécialement à partir de vos ressentis et de vos détails.</p>
         <div className="mt-7 flex flex-col items-center gap-4">
           <button type="button" tabIndex={leve ? 0 : -1} onClick={onRefaire} className={BOUTON}>Refaire la séance</button>
           <button type="button" tabIndex={leve ? 0 : -1} onClick={onModifier} className={LIEN}>Modifier mes ressentis</button>
@@ -145,7 +176,7 @@ export default function VisageGuidePage({ onBack }) {
     document.addEventListener('visibilitychange', cache)
     return () => { document.title = titre; robots.remove(); document.removeEventListener('visibilitychange', cache); seance.current?.arreter() }
   }, [])
-  useEffect(() => { window.scrollTo(0, 0) }, [vue])
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [vue])
 
   // Le voile se lève quand le visage est prêt (ici, l'exemple est chargé d'avance).
   useEffect(() => {
@@ -168,12 +199,13 @@ export default function VisageGuidePage({ onBack }) {
     setVue('seance')
   }
   const retour = () => { seance.current?.arreter(); setVue('accueil') }
-  const allerFin = () => { setDetail(''); setReponses({ cote: 'gauche', forme: 'femme', age: 'age', regard: 'tendresse', couleur: 'bleu', lieu: 'foret' }); setVue('resume') }
+  const allerFin = () => { setDetail(''); setReponses({ lieu: ['foret', 'mer'], cote: 'droite', forme: 'homme', age: 'jeune', vetement: 'tunique', cheveux: 'longs-bruns', barbe: 'longue', yeux: 'marron', regard: ['force'], couleur: 'dore' }); setVue('resume') }
 
   if (vue === 'seance') return <Seance etape={etape} enPause={enPause} onArret={retour} onToucher={() => seance.current.toucher()} onPause={() => seance.current.pause()} onReprendre={() => seance.current.reprendre()} />
   return (
     <div className={`min-h-screen bg-cream overflow-x-clip ${vue === 'accueil' ? 'vg-accueil' : 'vg-calme'}`}>
-      {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={commencer} onFin={allerFin} />}
+      {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={commencer} onFin={allerFin} onTexte={() => setVue('texte')} />}
+      {vue === 'texte' && <Texte onRetour={() => setVue('accueil')} />}
       {vue === 'resume' && <Resume reponses={reponses} setReponses={setReponses} detail={detail} setDetail={setDetail} onDecouvrir={() => { setLeve(false); setVue('portrait') }} />}
       {vue === 'portrait' && <Portrait reponses={reponses} detail={detail} leve={leve} onRefaire={retour} onModifier={() => setVue('resume')} />}
     </div>

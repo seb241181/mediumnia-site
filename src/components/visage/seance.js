@@ -40,11 +40,14 @@ export function creerSeance({ onEtape, onFin, onPause }) {
   // Un toucher n'importe où : « oui » à la proposition que la voix vient de dire.
   function toucher() {
     if (arrete || enPause || repondu || etape?.type !== 'question') return false
-    const choix = choixAuToucher(reperes[etape.id].options, voix.currentTime)
+    const deja = etape.plusieurs ? reponses[etape.id] || [] : []
+    const choix = choixAuToucher(reperes[etape.id].options, voix.currentTime, deja)
     if (!choix) return false
-    repondu = true
-    if (etape.titre) reponses = { ...reponses, [etape.id]: choix }
+    if (etape.titre) reponses = { ...reponses, [etape.id]: etape.plusieurs ? [...deja, choix] : choix }
     oui.currentTime = 0; oui.play()?.catch?.(() => {})
+    // Une seconde réponse est possible : la voix continue ses propositions.
+    if (etape.plusieurs && deja.length + 1 < etape.plusieurs) return true
+    repondu = true
     setTimeout(() => { if (repondu) voix.pause() }, 450)
     minuteur = setTimeout(suite, 1900)
     return true

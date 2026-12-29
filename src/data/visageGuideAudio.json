@@ -1,6 +1,6 @@
 {
  "accueil": {
-  "duree": 61.49
+  "duree": 89.42
  },
  "essai": {
   "duree": 9.91,
@@ -11,128 +11,227 @@
    }
   ]
  },
- "voyage": {
-  "duree": 40.83
+ "descente": {
+  "duree": 107.98
+ },
+ "lieu": {
+  "duree": 37.45,
+  "options": [
+   {
+    "valeur": "foret",
+    "debut": 15.29
+   },
+   {
+    "valeur": "mer",
+    "debut": 20.68
+   },
+   {
+    "valeur": "montagne",
+    "debut": 26.27
+   },
+   {
+    "valeur": "etoiles",
+    "debut": 31.64
+   }
+  ]
+ },
+ "presence": {
+  "duree": 38.41
  },
  "cote": {
-  "duree": 21.66,
+  "duree": 30.06,
   "options": [
    {
     "valeur": "gauche",
-    "debut": 6.06
+    "debut": 9.06
    },
    {
     "valeur": "droite",
-    "debut": 11.25
+    "debut": 14.29
    },
    {
     "valeur": "face",
-    "debut": 16.44
+    "debut": 19.51
+   },
+   {
+    "valeur": "derriere",
+    "debut": 24.79
    }
   ]
  },
  "forme": {
-  "duree": 25.48,
+  "duree": 26.58,
   "options": [
    {
     "valeur": "femme",
-    "debut": 9.02
+    "debut": 10.04
    },
    {
     "valeur": "homme",
-    "debut": 14.2
+    "debut": 15.26
    },
    {
     "valeur": "lumiere",
-    "debut": 19.4
+    "debut": 20.4
    }
   ]
  },
  "age": {
-  "duree": 21.4,
+  "duree": 25.28,
   "options": [
    {
     "valeur": "jeune",
-    "debut": 5.64
+    "debut": 9.29
    },
    {
     "valeur": "mur",
-    "debut": 10.93
+    "debut": 14.59
    },
    {
     "valeur": "age",
-    "debut": 16.18
+    "debut": 19.87
+   }
+  ]
+ },
+ "vetement": {
+  "duree": 32.27,
+  "options": [
+   {
+    "valeur": "tunique",
+    "debut": 8.97
+   },
+   {
+    "valeur": "robe",
+    "debut": 14.69
+   },
+   {
+    "valeur": "cape",
+    "debut": 20.09
+   },
+   {
+    "valeur": "plumes",
+    "debut": 26.17
+   }
+  ]
+ },
+ "cheveux": {
+  "duree": 43.3,
+  "options": [
+   {
+    "valeur": "longs-bruns",
+    "debut": 8.98
+   },
+   {
+    "valeur": "longs-clairs",
+    "debut": 14.49
+   },
+   {
+    "valeur": "courts-bruns",
+    "debut": 20.17
+   },
+   {
+    "valeur": "courts-clairs",
+    "debut": 25.76
+   },
+   {
+    "valeur": "blancs",
+    "debut": 31.56
+   },
+   {
+    "valeur": "voile",
+    "debut": 37.42
+   }
+  ]
+ },
+ "barbe": {
+  "duree": 24.84,
+  "options": [
+   {
+    "valeur": "longue",
+    "debut": 8.68
+   },
+   {
+    "valeur": "courte",
+    "debut": 14.12
+   },
+   {
+    "valeur": "sans",
+    "debut": 19.63
+   }
+  ]
+ },
+ "yeux": {
+  "duree": 31.89,
+  "options": [
+   {
+    "valeur": "marron",
+    "debut": 10.07
+   },
+   {
+    "valeur": "bleus",
+    "debut": 15.2
+   },
+   {
+    "valeur": "verts",
+    "debut": 20.3
+   },
+   {
+    "valeur": "clairs",
+    "debut": 25.42
    }
   ]
  },
  "regard": {
-  "duree": 31.55,
+  "duree": 36.68,
   "options": [
    {
     "valeur": "tendresse",
-    "debut": 10.4
+    "debut": 15.36
    },
    {
     "valeur": "force",
-    "debut": 15.8
+    "debut": 20.89
    },
    {
     "valeur": "joie",
-    "debut": 21.1
+    "debut": 26.23
    },
    {
     "valeur": "paix",
-    "debut": 26.35
+    "debut": 31.49
    }
   ]
  },
  "couleur": {
-  "duree": 34.5,
+  "duree": 40.93,
   "options": [
    {
     "valeur": "dore",
-    "debut": 8.67
+    "debut": 9.84
+   },
+   {
+    "valeur": "blanc",
+    "debut": 15.07
    },
    {
     "valeur": "bleu",
-    "debut": 13.81
+    "debut": 20.28
    },
    {
     "valeur": "vert",
-    "debut": 18.89
+    "debut": 25.35
    },
    {
     "valeur": "violet",
-    "debut": 24.03
+    "debut": 30.48
    },
    {
     "valeur": "rose",
-    "debut": 29.24
-   }
-  ]
- },
- "lieu": {
-  "duree": 32.04,
-  "options": [
-   {
-    "valeur": "foret",
-    "debut": 9.87
-   },
-   {
-    "valeur": "mer",
-    "debut": 15.29
-   },
-   {
-    "valeur": "montagne",
-    "debut": 20.86
-   },
-   {
-    "valeur": "etoiles",
-    "debut": 26.19
+    "debut": 35.73
    }
   ]
  },
  "retour": {
-  "duree": 55.83
+  "duree": 90.37
  }
 }

@@ -9,7 +9,7 @@ VOIX, VITESSE = 9, 0.84
 f = lambda n: os.path.join(M, n)
 tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
     supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(f('duration_predictor.onnx'), f('text_encoder.onnx'),
-        f('vector_estimator.onnx'), f('vocoder.onnx'), f('tts.json'), f('unicode_indexer.bin'), f('voice.bin')), num_threads=4)))
+        f('vector_estimator.onnx'), f('vocoder.onnx'), f('tts.json'), f('unicode_indexer.bin'), f('voice.bin')), num_threads=2)))
 rng = np.random.default_rng(7)
 n = int(SR * 1.3)
 ECHO = rng.standard_normal(n) * np.exp(-np.arange(n) / (SR * .28)); ECHO[:int(.018 * SR)] = 0
@@ -43,7 +43,8 @@ for e in json.load(open(ETAPES)):
         for texte, silence in e['phrases']: ajoute(parler(texte)); ajoute(vide(silence))
         reperes[e['id']] = {'duree': round(t, 2)}
     else:
-        ajoute(parler(e['intro'][0])); ajoute(vide(e['intro'][1])); options = []
+        options = []
+        for texte, silence in e['intro']: ajoute(parler(texte)); ajoute(vide(silence))
         for o in e['options']:
             options.append({'valeur': o['valeur'], 'debut': round(t, 2) if o['dire'] else 1.0})
             if o['dire']: ajoute(parler(o['dire']))

@@ -1,24 +1,32 @@
-import reperes from '../../data/visageGuideAudio.json'
+import reperesParadis from '../../data/paradisInterieurAudio.json'
+import reperesVisage from '../../data/visageGuideAudio.json'
+import { PARADIS } from '../../lib/paradisInterieur.js'
 import { APAISER, ETAPES, choixAuToucher, etapeSuivante } from '../../lib/visageGuide.js'
 
-const DOSSIER = '/audio/visage-guide/'
-const FICHIERS = [...ETAPES.map((e) => e.id), APAISER.id, 'ambiance', 'oui']
+const COMMUN = '/audio/visage-guide/'
+const SEANCES = {
+  visage: { dossier: COMMUN, etapes: ETAPES, reperes: reperesVisage },
+  paradis: { dossier: '/audio/paradis-interieur/', etapes: PARADIS, reperes: reperesParadis },
+}
+const PARTAGES = [APAISER.id, 'ambiance', 'oui'].map((nom) => `${COMMUN}${nom}.mp3`)
 const sources = {}
 
 // Les voix sont chargées pendant la lecture de l'accueil : une fois les yeux
 // fermés, une coupure de réseau n'interrompt plus la séance.
-export function prechargerVoix() {
-  FICHIERS.forEach((nom) => {
-    if (sources[nom]) return
-    sources[nom] = `${DOSSIER}${nom}.mp3`
-    fetch(sources[nom]).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) sources[nom] = URL.createObjectURL(b) }).catch(() => {})
+export function prechargerVoix(nom = 'visage') {
+  const { dossier, etapes } = SEANCES[nom]
+  ;[...etapes.map((e) => `${dossier}${e.id}.mp3`), ...PARTAGES].forEach((adresse) => {
+    if (sources[adresse]) return
+    sources[adresse] = adresse
+    fetch(adresse).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) sources[adresse] = URL.createObjectURL(b) }).catch(() => {})
   })
 }
-const source = (nom) => sources[nom] || `${DOSSIER}${nom}.mp3`
+const source = (adresse) => sources[adresse] || adresse
 
 // Déroulé sonore : un lecteur pour la voix, un pour la nappe, un pour le « oui ».
 // Tous démarrent dans le toucher de départ, sinon l'iPhone refuse le son.
-export function creerSeance({ onEtape, onFin, onPause, onApaise }) {
+export function creerSeance({ nom = 'visage', onEtape, onFin, onPause, onApaise }) {
+  const { dossier, etapes, reperes } = SEANCES[nom]
   const voix = new Audio(); const fond = new Audio(); const oui = new Audio()
   let etape = null; let avant = null; let reponses = {}; let repondu = false; let minuteur = 0; let ecran = null; let arrete = false; let enPause = false
   fond.loop = true
@@ -31,9 +39,9 @@ export function creerSeance({ onEtape, onFin, onPause, onApaise }) {
     if (arrete) return
     if (!e) { const r = reponses; arreter(true); onFin(r); return }
     etape = e; repondu = false
-    voix.src = source(e.id); onEtape(e); lancer(voix)
+    voix.src = source(`${e === APAISER ? COMMUN : dossier}${e.id}.mp3`); onEtape(e); lancer(voix)
   }
-  const suite = () => jouer(etapeSuivante(etape.id, reponses))
+  const suite = () => jouer(etapeSuivante(etape.id, reponses, etapes))
   voix.onerror = () => pause()
   voix.onended = () => { if (etape === APAISER) onApaise(); else if (!repondu) suite() }
 
@@ -77,8 +85,8 @@ export function creerSeance({ onEtape, onFin, onPause, onApaise }) {
 
   function commencer() {
     document.addEventListener('visibilitychange', visibilite)
-    fond.src = source('ambiance'); oui.src = source('oui'); oui.load()
-    fond.play()?.catch?.(() => {}); garderEcran(); jouer(ETAPES[0])
+    fond.src = source(`${COMMUN}ambiance.mp3`); oui.src = source(`${COMMUN}oui.mp3`); oui.load()
+    fond.play()?.catch?.(() => {}); garderEcran(); jouer(etapes[0])
   }
   // garderFond : la nappe continue jusqu'à la découverte du portrait.
   function arreter(garderFond = false) {

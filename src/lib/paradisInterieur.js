@@ -1,4 +1,4 @@
-// « Mon paradis intérieur » : texte de la séance, à relire par Sébastien.
+// « Mon paradis intérieur » : déroulé de la séance, texte relu par Sébastien.
 // Même écriture que « Le Visage de votre Guide » : [phrase, silence en secondes].
 // Le refuge vient toujours en premier. La voix propose, elle n'ordonne pas.
 // Jamais de souvenir à revivre, jamais d'enfermement, jamais de guérison promise.
@@ -55,13 +55,13 @@ export const PARADIS = [
     options: [
       { valeur: 'pierre', dire: 'Une pierre.', nom: 'Une pierre' },
       { valeur: 'sac', dire: 'Un sac, trop lourd.', nom: 'Un sac trop lourd' },
-      { valeur: 'voile', dire: 'Un voile.', nom: 'Un voile' },
+      { valeur: 'voile', dire: 'Un voile léger.', nom: 'Un voile' },
       { valeur: 'porte', dire: 'Une petite porte.', nom: 'Une petite porte' },
       { valeur: 'rien', dire: 'Ou rien, aujourd’hui. Et c’est très bien.', nom: 'Rien aujourd’hui' },
     ],
   },
   {
-    id: 'droits', type: 'question', titre: 'J’ai le droit', plusieurs: 8,
+    id: 'droits', type: 'question', titre: 'J’ai le droit', plusieurs: 8, silence: 6.5,
     intro: [['Voici quelques phrases. Répétez-les dans votre tête, si vous en avez envie.', 2.5], ['Et touchez l’écran, chaque fois que l’une d’elles est pour vous.', 4]],
     options: [
       { valeur: 'reposer', dire: 'J’ai le droit de me reposer.' },
@@ -71,16 +71,16 @@ export const PARADIS = [
       { valeur: 'aide', dire: 'J’ai le droit de demander de l’aide.' },
       { valeur: 'moi', dire: 'J’ai le droit d’être moi.' },
       { valeur: 'rythme', dire: 'J’ai le droit d’aller à mon rythme.' },
-      { valeur: 'attendre', dire: 'Et j’ai aussi le droit d’attendre.' },
+      { valeur: 'attendre', dire: 'Et j’ai aussi le droit d’attendre.', nom: 'J’ai le droit d’attendre.' },
     ],
   },
   {
-    id: 'pas', type: 'question', titre: 'Un tout petit pas',
+    id: 'pas', type: 'question', titre: 'Un tout petit pas', si: (r) => r.frein !== 'rien',
     intro: [['Regardez à nouveau ce qui vous freine. Vous n’avez pas à le faire disparaître.', 5], ['Un tout petit changement suffit. Lequel vous ferait du bien ?', 5]],
     options: [
       { valeur: 'poser', dire: 'Le poser, à côté de vous.', nom: 'Le poser à côté de moi' },
       { valeur: 'confier', dire: 'Le confier à votre guide.', nom: 'Le confier à mon guide' },
-      { valeur: 'lumiere', dire: 'Y laisser entrer un peu de lumière.', nom: 'Y laisser entrer la lumière' },
+      { valeur: 'lumiere', dire: 'Laisser entrer un peu de lumière.', nom: 'Laisser entrer la lumière' },
       { valeur: 'attendre', dire: 'Le laisser là, pour aujourd’hui.', nom: 'Le laisser là aujourd’hui' },
     ],
   },
@@ -116,3 +116,16 @@ export const PARADIS = [
     ],
   },
 ]
+
+// Ce que la personne retrouve en ouvrant les yeux : seulement ce qu'elle a touché.
+export function bilanParadis(r) {
+  const refuge = (r.refuge || []).map((v) => ({ jardin: 'un jardin', plage: 'une plage', foret: 'une forêt claire', prairie: 'une prairie en montagne', maison: 'une maison pleine de lumière' }[v])).filter(Boolean)
+  const poids = { pierre: 'cette pierre', sac: 'ce sac trop lourd', voile: 'ce voile', porte: 'cette petite porte' }[r.frein] || 'ce qui vous freinait'
+  const pas = { poser: `Vous avez posé ${poids} à côté de vous.`, confier: `Vous avez confié ${poids} à votre guide.`, lumiere: 'Vous avez laissé entrer un peu de lumière.', attendre: `Vous avez laissé ${poids} là, pour aujourd’hui. C’est juste aussi.` }[r.pas]
+  const cadeau = { calme: 'du calme', courage: 'du courage', douceur: 'de la douceur', joie: 'de la joie' }[r.cadeau]
+  const droits = PARADIS.find((e) => e.id === 'droits').options.filter((o) => r.droits?.includes(o.valeur)).map((o) => o.nom || o.dire)
+  return {
+    recit: [refuge.length && `Votre refuge : ${refuge.join(' et ')}.`, pas, cadeau && `Vous rapportez ${cadeau}.`].filter(Boolean),
+    droits,
+  }
+}

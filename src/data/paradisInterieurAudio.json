@@ -1,0 +1,149 @@
+{
+ "accueil": {
+  "duree": 47.73
+ },
+ "souffle": {
+  "duree": 57.51
+ },
+ "refuge": {
+  "duree": 51.08,
+  "options": [
+   {
+    "valeur": "jardin",
+    "debut": 23.14
+   },
+   {
+    "valeur": "plage",
+    "debut": 28.34
+   },
+   {
+    "valeur": "foret",
+    "debut": 33.62
+   },
+   {
+    "valeur": "prairie",
+    "debut": 39.1
+   },
+   {
+    "valeur": "maison",
+    "debut": 44.95
+   }
+  ]
+ },
+ "presence": {
+  "duree": 60.29
+ },
+ "guide": {
+  "duree": 26.07
+ },
+ "frein": {
+  "duree": 52.56,
+  "options": [
+   {
+    "valeur": "pierre",
+    "debut": 23.08
+   },
+   {
+    "valeur": "sac",
+    "debut": 28.34
+   },
+   {
+    "valeur": "voile",
+    "debut": 34.15
+   },
+   {
+    "valeur": "porte",
+    "debut": 39.63
+   },
+   {
+    "valeur": "rien",
+    "debut": 45.21
+   }
+  ]
+ },
+ "droits": {
+  "duree": 81.49,
+  "options": [
+   {
+    "valeur": "reposer",
+    "debut": 16.19
+   },
+   {
+    "valeur": "redresser",
+    "debut": 24.09
+   },
+   {
+    "valeur": "poser",
+    "debut": 32.15
+   },
+   {
+    "valeur": "non",
+    "debut": 41.21
+   },
+   {
+    "valeur": "aide",
+    "debut": 48.97
+   },
+   {
+    "valeur": "moi",
+    "debut": 57.26
+   },
+   {
+    "valeur": "rythme",
+    "debut": 64.91
+   },
+   {
+    "valeur": "attendre",
+    "debut": 73.15
+   }
+  ]
+ },
+ "pas": {
+  "duree": 45.33,
+  "options": [
+   {
+    "valeur": "poser",
+    "debut": 20.29
+   },
+   {
+    "valeur": "confier",
+    "debut": 26.4
+   },
+   {
+    "valeur": "lumiere",
+    "debut": 32.41
+   },
+   {
+    "valeur": "attendre",
+    "debut": 38.95
+   }
+  ]
+ },
+ "paradis": {
+  "duree": 71.79
+ },
+ "cadeau": {
+  "duree": 28.02,
+  "options": [
+   {
+    "valeur": "calme",
+    "debut": 6.82
+   },
+   {
+    "valeur": "courage",
+    "debut": 12.05
+   },
+   {
+    "valeur": "douceur",
+    "debut": 17.33
+   },
+   {
+    "valeur": "joie",
+    "debut": 22.77
+   }
+  ]
+ },
+ "retour": {
+  "duree": 74.99
+ }
+}

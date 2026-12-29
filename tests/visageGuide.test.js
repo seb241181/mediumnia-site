@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { demandeVisage, nettoyerDetail } from '../lib/visagePrompt.js'
-import { PARADIS } from '../src/lib/paradisInterieur.js'
+import { PARADIS, bilanParadis } from '../src/lib/paradisInterieur.js'
 import { handleVisageGuide, reponsesValides } from '../lib/visageGuideApi.js'
 import { ETAPES, QUESTIONS, TOLERANCE, choixAuToucher, etapeSuivante, etapesPour, nomChoix, portraitExemple, recitPortrait } from '../src/lib/visageGuide.js'
 
@@ -165,4 +165,26 @@ test('« Mon paradis intérieur » : refuge d’abord, rien d’enfermant, aucun
   assert.doesNotMatch(dit, /[—–]|\bmurs?\b|enferm|prison|guéri|dépress|défunt|avenir|souvenez-vous|dormez|vous allez mieux/i)
   assert.match(dit, /Rien aujourd’hui|Ou rien, aujourd’hui/); assert.match(dit, /J’ai le droit de me redresser/); assert.match(dit, /le droit d’attendre/)
   for (const e of PARADIS.filter((x) => x.type === 'recit')) for (const [texte, silence] of e.phrases) assert.ok(texte && silence > 0, e.id)
+})
+
+test('« Mon paradis intérieur » s’écoute en entier : une voix et des repères par étape', () => {
+  const r = JSON.parse(readFileSync(new URL('src/data/paradisInterieurAudio.json', racine)))
+  for (const e of PARADIS) {
+    assert.ok(statSync(new URL(`public/audio/paradis-interieur/${e.id}.mp3`, racine)).size > 20000, e.id)
+    assert.ok(r[e.id].duree > 5, e.id)
+    if (e.type === 'question') assert.deepEqual(r[e.id].options.map((o) => o.valeur), e.options.map((o) => o.valeur))
+  }
+  // « Rien aujourd'hui » : la voix ne revient pas sur ce qui freine.
+  assert.equal(etapeSuivante('droits', { frein: 'rien' }, PARADIS).id, 'paradis')
+  assert.equal(etapeSuivante('droits', { frein: 'pierre' }, PARADIS).id, 'pas')
+  assert.equal(etapeSuivante('retour', {}, PARADIS), null)
+})
+
+test('le bilan du paradis redit seulement ce qui a été touché', () => {
+  assert.deepEqual(bilanParadis({ refuge: ['plage', 'foret'], frein: 'pierre', pas: 'confier', droits: ['attendre', 'redresser'], cadeau: 'calme' }), {
+    recit: ['Votre refuge : une plage et une forêt claire.', 'Vous avez confié cette pierre à votre guide.', 'Vous rapportez du calme.'],
+    droits: ['J’ai le droit de me redresser.', 'J’ai le droit d’attendre.'],
+  })
+  assert.deepEqual(bilanParadis({}), { recit: [], droits: [] })
+  assert.equal(bilanParadis({ pas: 'poser' }).recit[0], 'Vous avez posé ce qui vous freinait à côté de vous.')
 })

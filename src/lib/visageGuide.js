@@ -160,7 +160,7 @@ export const ETAPES = [
 // Un doigt laissé appuyé, n'importe où : la séance s'arrête et cette voix ramène
 // la personne au moment présent. Elle n'interprète rien de ce qui a été vu.
 export const APAISER = {
-  id: 'apaiser', type: 'recit', phrases: [
+  id: 'apaiser', nom: 'L’arrêt en douceur (seulement si le doigt reste appuyé)', type: 'recit', phrases: [
     ['D’accord. On s’arrête ici, tout simplement.', 2.5],
     ['Vous pouvez ouvrir les yeux dès maintenant.', 3.5],
     ['Ce que vous avez vu est une image. Vous pouvez la laisser s’éloigner.', 4],
@@ -179,13 +179,13 @@ export const TOLERANCE = 0.7
 
 export const QUESTIONS = ETAPES.filter((e) => e.type === 'question' && e.titre)
 
-export function etapesPour(reponses) {
-  return ETAPES.filter((e) => !(e.saufLumiere && reponses.forme === 'lumiere') && !(e.seulementHomme && reponses.forme !== 'homme'))
+export function etapesPour(reponses, etapes = ETAPES) {
+  return etapes.filter((e) => !(e.si && !e.si(reponses)) && !(e.saufLumiere && reponses.forme === 'lumiere') && !(e.seulementHomme && reponses.forme !== 'homme'))
 }
 
 // Étape qui suit, selon ce qui a déjà été ressenti (null à la fin).
-export function etapeSuivante(id, reponses) {
-  const liste = etapesPour(reponses)
+export function etapeSuivante(id, reponses, etapes = ETAPES) {
+  const liste = etapesPour(reponses, etapes)
   return liste[liste.findIndex((e) => e.id === id) + 1] || null
 }
 

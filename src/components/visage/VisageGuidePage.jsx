@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import '../../styles/visage-guide.css'
-import { ETAPES, QUESTIONS, etapesPour, lieuxDe, portraitExemple, recitPortrait, teinte } from '../../lib/visageGuide.js'
+import { APAISER, ETAPES, QUESTIONS, etapesPour, lieuxDe, portraitExemple, recitPortrait, teinte } from '../../lib/visageGuide.js'
 import { PARADIS } from '../../lib/paradisInterieur.js'
+import { AccueilParadis, BilanParadis } from './Paradis.jsx'
 import Decor from './Decor.jsx'
 import { Apaiser, Avant, Soin } from './Protections.jsx'
 import { creerVisage, garderImage } from './creation.js'
@@ -27,20 +28,19 @@ function Accueil({ onCommencer, onFin, onTexte, onParadis, onBack }) {
       <p className="mt-8 text-center font-georgia text-xs leading-relaxed text-mist/90">Une expérience pour explorer vos ressentis. Le portrait est une image symbolique créée par intelligence artificielle : ni une preuve, ni une prédiction. À ne pas faire en conduisant, ni pendant une période difficile.</p>
       <p className="mt-8 text-center"><button type="button" onClick={onFin} className={LIEN}>Essai : aller directement à la fin</button></p>
       <p className="mt-4 text-center"><button type="button" onClick={onTexte} className={LIEN}>Lire le texte de la séance</button></p>
-      <p className="mt-4 text-center"><button type="button" onClick={onParadis} className={LIEN}>À relire : « Mon paradis intérieur »</button></p>
+      <p className="mt-4 text-center"><button type="button" onClick={onParadis} className={LIEN}>Écouter « Mon paradis intérieur »</button></p>
     </main>
   )
 }
 
 // Le texte complet, phrase par phrase : pour le relire, puis pour l'enregistrer.
-function Texte({ onRetour, etapes, titre, note }) {
+function Texte({ onRetour, etapes, titre }) {
   const lignes = (e) => (e.type === 'recit' ? e.phrases : [...e.intro, ...e.options.filter((o) => o.dire).map((o) => [o.dire])]).map(([p]) => p)
   return (
     <main className="mx-auto max-w-xl px-6 pb-16 pt-6">
       <button type="button" onClick={onRetour} className={LIEN}>Retour</button>
       <h1 className="mt-5 text-center font-georgia text-3xl font-medium text-deep">{titre}</h1>
-      {note && <p className="mt-3 text-center font-georgia text-base leading-relaxed text-mist [text-wrap:balance]">{note}</p>}
-      {etapes.map((e) => (
+      {[...etapes, APAISER].map((e) => (
         <section key={e.id} className="mt-9">
           <h2 className="font-georgia text-base font-bold text-[#8a6a1f]">{e.nom || e.titre}</h2>
           {lignes(e).map((p) => <p key={p} className="mt-3 font-georgia text-xl leading-relaxed text-deep">{p.replace(/ ([?!:;])/g, '\u00a0$1')}</p>)}
@@ -192,7 +192,9 @@ function Portrait({ reponses, detail, visage, leve, onRefaire, onModifier, onRee
 }
 
 export default function VisageGuidePage({ onBack }) {
-  const [vue, setVue] = useState('accueil')
+  const [nom, setNom] = useState(() => (/[?&]seance=paradis\b/.test(window.location.search) ? 'paradis' : 'visage'))
+  const accueil = nom === 'paradis' ? 'paradis' : 'accueil'
+  const [vue, setVue] = useState(accueil)
   const [etape, setEtape] = useState(null)
   const [enPause, setEnPause] = useState(false)
   const [reponses, setReponses] = useState({})
@@ -206,11 +208,11 @@ export default function VisageGuidePage({ onBack }) {
     document.title = 'Le Visage de votre Guide · MediumIA'
     const robots = document.createElement('meta'); robots.name = 'robots'; robots.content = 'noindex'
     document.head.appendChild(robots)
-    prechargerVoix()
     const cache = () => { if (document.hidden) seance.current?.couperFond() }
     document.addEventListener('visibilitychange', cache)
     return () => { document.title = titre; robots.remove(); document.removeEventListener('visibilitychange', cache); seance.current?.arreter() }
   }, [])
+  useEffect(() => { prechargerVoix(nom) }, [nom])
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [vue])
 
   // Une même demande donne une seule image : revenir en arrière ne la refait pas.
@@ -229,6 +231,13 @@ export default function VisageGuidePage({ onBack }) {
     setVue('portrait')
     if (creation.current.signature !== signature || visage.etat === 'echec') creer(signature)
   }
+
+  // Après le paradis, la nappe s'éteint d'elle-même.
+  useEffect(() => {
+    if (vue !== 'bilan') return undefined
+    const silence = setTimeout(() => seance.current?.couperFond(), 40000)
+    return () => clearTimeout(silence)
+  }, [vue])
 
   // Le voile se lève quand le visage est prêt, après au moins cinq secondes de calme.
   const [calme, setCalme] = useState(false)
@@ -255,24 +264,26 @@ export default function VisageGuidePage({ onBack }) {
   const commencer = () => {
     seance.current?.arreter()
     setReponses({}); setDetail(''); setEtape(null); setEnPause(false)
-    seance.current = creerSeance({ onEtape: setEtape, onPause: setEnPause, onFin: (r) => { setReponses(r); setVue('resume') }, onApaise: finir })
+    seance.current = creerSeance({ nom, onEtape: setEtape, onPause: setEnPause, onFin: (r) => { setReponses(r); setVue(nom === 'paradis' ? 'bilan' : 'resume') }, onApaise: finir })
     seance.current.commencer()
     setVue('seance')
   }
   const finir = () => { seance.current?.arreter(); setVue('soin') }
-  const retour = () => { seance.current?.arreter(); setVue('accueil') }
+  const retour = () => { seance.current?.arreter(); setVue(accueil) }
+  const choisir = (n) => { setNom(n); setVue(n === 'paradis' ? 'paradis' : 'accueil') }
   const allerFin = () => { setDetail(''); setReponses({ lieu: ['foret', 'mer'], cote: 'droite', forme: 'homme', age: 'jeune', vetement: 'tunique', cheveux: 'longs-bruns', barbe: 'longue', yeux: 'marron', regard: ['force'], couleur: 'dore' }); setVue('resume') }
 
   if (vue === 'seance' && etape?.id === 'apaiser') return <Apaiser enPause={enPause} onEcouter={() => seance.current.reprendre()} onContinuer={finir} onReprendre={() => seance.current.reprendreSeance()} />
   if (vue === 'seance') return <Seance etape={etape} enPause={enPause} onApaiser={() => seance.current.apaiser()} onToucher={() => seance.current.toucher()} onPause={() => seance.current.pause()} onReprendre={() => seance.current.reprendre()} />
   return (
-    <div className={`min-h-screen bg-cream overflow-x-clip ${vue === 'accueil' ? 'vg-accueil' : 'vg-calme'}`}>
-      {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={() => setVue('avant')} onFin={allerFin} onTexte={() => setVue('texte')} onParadis={() => setVue('paradis')} />}
-      {vue === 'avant' && <Avant onCommencer={commencer} onSoin={() => setVue('patience')} onRetour={() => setVue('accueil')} />}
-      {vue === 'patience' && <Soin onRetour={() => setVue('accueil')} />}
-      {vue === 'soin' && <Soin apres onRetour={() => setVue('accueil')} />}
-      {vue === 'texte' && <Texte titre="Le texte de la séance" etapes={ETAPES} onRetour={() => setVue('accueil')} />}
-      {vue === 'paradis' && <Texte titre="Mon paradis intérieur" note="Texte à relire. Pour les questions, chaque ligne est dite l’une après l’autre, avec un silence pour toucher l’écran." etapes={PARADIS} onRetour={() => setVue('accueil')} />}
+    <div className={`min-h-screen bg-cream overflow-x-clip ${['accueil', 'paradis'].includes(vue) ? 'vg-accueil' : 'vg-calme'}`}>
+      {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={() => setVue('avant')} onFin={allerFin} onTexte={() => setVue('texte')} onParadis={() => choisir('paradis')} />}
+      {vue === 'paradis' && <AccueilParadis onCommencer={() => setVue('avant')} onTexte={() => setVue('texte')} onRetour={() => choisir('visage')} />}
+      {vue === 'avant' && <Avant onCommencer={commencer} onSoin={() => setVue('patience')} onRetour={() => setVue(accueil)} />}
+      {vue === 'patience' && <Soin onRetour={() => setVue(accueil)} />}
+      {vue === 'soin' && <Soin apres onRetour={() => setVue(accueil)} />}
+      {vue === 'bilan' && <BilanParadis reponses={reponses} onRefaire={retour} onSoin={finir} />}
+      {vue === 'texte' && <Texte titre={nom === 'paradis' ? 'Mon paradis intérieur' : 'Le texte de la séance'} etapes={nom === 'paradis' ? PARADIS : ETAPES} onRetour={() => setVue(accueil)} />}
       {vue === 'resume' && <Resume reponses={reponses} setReponses={setReponses} detail={detail} setDetail={setDetail} onDecouvrir={decouvrir} onSoin={finir} />}
       {vue === 'portrait' && <Portrait reponses={reponses} detail={detail} visage={visage} leve={leve} onRefaire={retour} onModifier={() => setVue('resume')} onReessayer={() => creer(creation.current.signature)} />}
     </div>

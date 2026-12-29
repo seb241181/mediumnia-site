@@ -169,7 +169,7 @@ export default function VisageGuidePage({ onBack }) {
 
   if (vue === 'seance') return <Seance etape={etape} enPause={enPause} onArret={retour} onToucher={() => seance.current.toucher()} onPause={() => seance.current.pause()} onReprendre={() => seance.current.reprendre()} />
   return (
-    <div className="min-h-screen bg-cream">
+    <div className={`min-h-screen bg-cream ${vue === 'accueil' ? '' : 'vg-calme'}`}>
       {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={commencer} onFin={allerFin} />}
       {vue === 'resume' && <Resume reponses={reponses} setReponses={setReponses} detail={detail} setDetail={setDetail} onDecouvrir={() => { setLeve(false); setVue('portrait') }} />}
       {vue === 'portrait' && <Portrait reponses={reponses} detail={detail} leve={leve} onRefaire={retour} onModifier={() => setVue('resume')} />}

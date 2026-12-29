@@ -37,3 +37,6 @@
   .vg-astre, .vg-voile, .vg-voile i, .vg-onde { animation: none; }
   .vg-tableau > *, .vg-voile, .vg-recit { transition-duration: .8s; transition-delay: 0s; }
 }
+
+/* Séance, ressentis et portrait : rien ne flotte par-dessus. Le Gardien reste à l'accueil. */
+body:has(.vg-seance) .guardian-fab, body:has(.vg-calme) .guardian-fab { display: none; }

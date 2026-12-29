@@ -12,8 +12,8 @@ function Accueil({ onCommencer, onFin, onBack }) {
     <main className="mx-auto max-w-md px-6 pb-16 pt-6">
       <button type="button" onClick={onBack} className={LIEN}>Retour au site</button>
       <div className="vg-astre mx-auto mt-5" aria-hidden="true"><span /></div>
-      <h1 className="mt-5 text-center font-georgia text-[2rem] font-medium leading-tight text-deep">Le Visage de votre Guide</h1>
-      <p className="mt-3 text-center font-georgia text-lg leading-relaxed text-mist">Fermez les yeux. Laissez venir une présence. À la fin, vous découvrez son visage.</p>
+      <h1 className="mt-5 text-center font-georgia text-[1.6rem] font-medium leading-tight text-deep sm:text-3xl">Le Visage de votre Guide</h1>
+      <p className="mt-3 text-center font-georgia text-lg leading-relaxed text-mist [text-wrap:balance]">Fermez les yeux. Laissez venir une présence. À la fin, vous découvrez son visage.</p>
       <ul className="mt-5 space-y-2 rounded-2xl border border-gold/30 bg-white px-5 py-4 font-georgia text-base leading-relaxed text-deep">
         <li><span className="text-gold" aria-hidden="true">✦ </span>Installez-vous au calme, avec des écouteurs si possible.</li>
         <li><span className="text-gold" aria-hidden="true">✦ </span>La voix propose des réponses. Quand l’une d’elles résonne, <strong>touchez l’écran, n’importe où</strong>.</li>
@@ -47,7 +47,7 @@ function Seance({ etape, enPause, onToucher, onPause, onReprendre, onArret }) {
     <div ref={zone} className={`vg-seance ${debut ? '' : 'vg-tamise'}`}>
       <button type="button" onClick={toucher} disabled={enPause} className="vg-toucher" aria-label="Touchez quand la réponse résonne en vous">
         <span className="vg-astre" aria-hidden="true"><span /></span>
-        <span className="mt-10 block px-8 font-georgia text-xl leading-relaxed text-deep">{debut ? 'Fermez les yeux et suivez la voix' : 'Touchez n’importe où quand la réponse résonne en vous'}</span>
+        <span className="mt-10 block px-8 font-georgia text-xl leading-relaxed text-deep [text-wrap:balance]">{debut ? 'Fermez les yeux et suivez la voix' : 'Touchez n’importe où quand la réponse résonne en vous'}</span>
         {ondes.map((o) => <span key={o.id} aria-hidden="true" className={`vg-onde ${o.oui ? 'vg-onde-oui' : ''}`} style={{ left: o.x, top: o.y }} />)}
       </button>
       <button type="button" disabled={enPause} onClick={(e) => { if (e.detail) toucher(e) }} onPointerDown={tenir} onPointerUp={lacher} onPointerLeave={lacher} onPointerCancel={lacher} onContextMenu={(e) => e.preventDefault()}

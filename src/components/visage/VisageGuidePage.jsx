@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import '../../styles/visage-guide.css'
 import { ETAPES, QUESTIONS, etapesPour, lieuxDe, portraitExemple, recitPortrait, teinte } from '../../lib/visageGuide.js'
 import Decor from './Decor.jsx'
+import { creerVisage, garderImage } from './creation.js'
 import { creerSeance, prechargerVoix } from './seance.js'
 
 const BOUTON = 'w-full rounded-2xl bg-deep px-6 py-4 font-georgia text-lg font-bold text-gold shadow-lg shadow-deep/15 transition active:scale-[.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2'
@@ -119,38 +120,63 @@ function Resume({ reponses, setReponses, detail, setDetail, onDecouvrir }) {
           className="mt-2 w-full resize-none rounded-xl border border-gold/40 bg-white px-4 py-3 font-georgia text-base leading-relaxed text-deep placeholder:text-mist/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold" />
       </label>
       <button type="button" onClick={onDecouvrir} className={`${BOUTON} mt-7`}>{portraitExemple(reponses) === 'lumiere' ? 'Découvrir cette lumière' : 'Découvrir son visage'}</button>
+      <p className="mt-3 text-center font-georgia text-xs leading-relaxed text-mist">Vos ressentis sont transmis à une intelligence artificielle, uniquement pour créer cette image.</p>
     </main>
   )
 }
 
-function Portrait({ reponses, detail, leve, onRefaire, onModifier }) {
-  const image = portraitExemple(reponses)
-  const lumiere = image === 'lumiere'
+// Pendant la création : des mots calmes qui avancent, sans compte à rebours.
+const ATTENTE = [[0, 'Respirez…'], [13, 'Sa présence se rapproche…'], [30, 'Ses traits apparaissent…'], [52, 'Encore un instant…']]
+
+function Portrait({ reponses, detail, visage, leve, onRefaire, onModifier, onReessayer }) {
+  const [secondes, setSecondes] = useState(0)
+  useEffect(() => {
+    if (leve || visage.etat === 'echec') return undefined
+    const debut = Date.now(); const t = setInterval(() => setSecondes(Math.floor((Date.now() - debut) / 1000)), 1000)
+    return () => { clearInterval(t); setSecondes(0) }
+  }, [leve, visage.etat])
+  const creee = visage.etat === 'pret'
+  const exemple = portraitExemple(reponses)
+  const lumiere = exemple === 'lumiere'
   const phrases = recitPortrait(reponses)
-  const alt = lumiere ? 'Une présence de lumière' : `Portrait d’exemple. ${phrases[0]}`
+  const alt = `${creee ? 'Image créée à partir de vos ressentis' : 'Image d’exemple'}. ${phrases.join(' ')}`
+  const titre = visage.etat === 'echec' ? 'Un petit contretemps' : leve ? (lumiere ? 'Voici sa lumière' : 'Voici son visage') : ATTENTE.findLast(([s]) => secondes >= s)[1]
   return (
     <main className="mx-auto max-w-md px-6 pb-16 pt-8">
-      <h1 className="relative z-[1] text-center font-georgia text-3xl font-medium text-deep" aria-live="polite">{!leve ? 'Respirez…' : lumiere ? 'Voici sa lumière' : 'Voici son visage'}</h1>
+      <h1 className="relative z-[1] text-center font-georgia text-3xl font-medium text-deep" aria-live="polite">{titre}</h1>
       <div className="relative mt-5" style={{ '--vg-t': teinte(reponses.couleur)[1] }}>
       <div className="vg-lueur" aria-hidden="true" />
       <div className={`vg-cadre mx-auto ${leve ? 'vg-leve' : ''}`}>
         <div className="vg-tableau">
-          <Decor couleur={reponses.couleur} lieux={lieuxDe(reponses)} cote={reponses.cote} lumiere={lumiere} />
-          {!lumiere && <img src={`/images/visage-guide/${image}.webp`} alt={alt} className="vg-visage" />}
-          {lumiere && <span className="sr-only">{alt}</span>}
+          {creee ? <img src={visage.src} alt={alt} className="h-full w-full object-cover" /> : (
+            <>
+              <Decor couleur={reponses.couleur} lieux={lieuxDe(reponses)} cote={reponses.cote} lumiere={lumiere} />
+              {!lumiere && <img src={`/images/visage-guide/${exemple}.webp`} alt={alt} className="vg-visage" />}
+              {lumiere && <span className="sr-only">{alt}</span>}
+            </>
+          )}
         </div>
         <div className="vg-voile" aria-hidden="true"><i /><i /><i /></div>
       </div>
       </div>
-      <div className={`vg-recit relative ${leve ? 'vg-visible' : ''}`} aria-hidden={!leve}>
+      {visage.etat === 'attente' && <p className="relative mt-7 text-center font-georgia text-base leading-relaxed text-mist">La création prend environ une minute.<br />Gardez cette page ouverte.</p>}
+      {visage.etat === 'echec' && (
+        <div className="relative mt-7 text-center">
+          <p className="font-georgia text-lg leading-relaxed text-deep">L’image n’a pas pu être créée. Vos ressentis sont bien gardés.</p>
+          <button type="button" onClick={onReessayer} className={`${BOUTON} mt-5`}>Réessayer</button>
+          <button type="button" onClick={onModifier} className={`${LIEN} mt-5`}>Modifier mes ressentis</button>
+        </div>
+      )}
+      <div className={`vg-recit relative ${leve ? 'vg-visible' : ''}`} aria-hidden={!leve} hidden={!leve}>
         <div className="mt-7 space-y-2 text-center font-georgia text-lg leading-relaxed text-deep">
           {phrases.map((p) => <p key={p}>{p}</p>)}
           {detail.trim() && <p>Vous avez aussi noté : « {detail.trim()} ».</p>}
         </div>
-        <p className="mt-6 text-center font-georgia text-xs leading-relaxed text-mist">Démonstration : cette image est encore un exemple. Dans la version finale, {lumiere ? 'une image réaliste et son décor seront créés' : 'un visage réaliste et son décor seront créés'} spécialement à partir de vos ressentis et de vos détails.</p>
+        <p className="mt-6 text-center font-georgia text-xs leading-relaxed text-mist">{creee ? 'Image symbolique créée par intelligence artificielle à partir de vos ressentis. Ce n’est ni une preuve, ni la photo d’une vraie personne.' : visage.etat === 'complet' ? 'Démonstration : les 20 visages d’essai ont été créés. Voici une image d’exemple.' : 'Démonstration : voici une image d’exemple.'}</p>
         <div className="mt-7 flex flex-col items-center gap-4">
-          <button type="button" tabIndex={leve ? 0 : -1} onClick={onRefaire} className={BOUTON}>Refaire la séance</button>
-          <button type="button" tabIndex={leve ? 0 : -1} onClick={onModifier} className={LIEN}>Modifier mes ressentis</button>
+          {creee && <button type="button" onClick={() => garderImage(visage.src)} className={BOUTON}>Enregistrer l’image</button>}
+          <button type="button" onClick={onRefaire} className={creee ? LIEN : BOUTON}>Refaire la séance</button>
+          <button type="button" onClick={onModifier} className={LIEN}>Modifier mes ressentis</button>
         </div>
       </div>
     </main>
@@ -163,7 +189,8 @@ export default function VisageGuidePage({ onBack }) {
   const [enPause, setEnPause] = useState(false)
   const [reponses, setReponses] = useState({})
   const [detail, setDetail] = useState('')
-  const [leve, setLeve] = useState(false)
+  const [visage, setVisage] = useState({ etat: 'attente' })
+  const creation = useRef({ tour: 0, signature: '' })
   const seance = useRef(null)
 
   useEffect(() => {
@@ -178,17 +205,43 @@ export default function VisageGuidePage({ onBack }) {
   }, [])
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [vue])
 
-  // Le voile se lève quand le visage est prêt (ici, l'exemple est chargé d'avance).
+  // Une même demande donne une seule image : revenir en arrière ne la refait pas.
+  const creer = async (signature) => {
+    const tour = creation.current.tour + 1
+    creation.current = { tour, signature }
+    setVisage({ etat: 'attente' })
+    const perime = () => creation.current.tour !== tour
+    const resultat = await creerVisage({ id: crypto.randomUUID(), reponses, detail, arrete: perime })
+    if (perime()) return
+    if (resultat.src) { const i = new Image(); i.src = resultat.src; await i.decode?.().catch(() => {}) }
+    if (!perime()) setVisage(resultat)
+  }
+  const decouvrir = () => {
+    const signature = JSON.stringify([reponses, detail.trim()])
+    setVue('portrait')
+    if (creation.current.signature !== signature || visage.etat === 'echec') creer(signature)
+  }
+
+  // Le voile se lève quand le visage est prêt, après au moins cinq secondes de calme.
+  const [calme, setCalme] = useState(false)
   useEffect(() => {
     if (vue !== 'portrait') return undefined
-    const voile = setTimeout(() => setLeve(true), 5200)
-    const silence = setTimeout(() => seance.current?.couperFond(), 45000)
-    return () => { clearTimeout(voile); clearTimeout(silence) }
+    const t = setTimeout(() => setCalme(true), 5200)
+    return () => { clearTimeout(t); setCalme(false) }
   }, [vue])
+  const leve = vue === 'portrait' && calme && !['attente', 'echec'].includes(visage.etat)
   useEffect(() => {
-    const nom = portraitExemple(reponses)
-    if (vue === 'resume' && nom !== 'lumiere') new Image().src = `/images/visage-guide/${nom}.webp`
-  }, [vue, reponses])
+    if (!leve) return undefined
+    const silence = setTimeout(() => seance.current?.couperFond(), 40000)
+    return () => clearTimeout(silence)
+  }, [leve])
+  // L'écran reste allumé pendant la création.
+  useEffect(() => {
+    if (vue !== 'portrait' || visage.etat !== 'attente') return undefined
+    let verrou = null; let fini = false
+    navigator.wakeLock?.request('screen').then((v) => { if (fini) v.release(); else verrou = v }).catch(() => {})
+    return () => { fini = true; verrou?.release().catch(() => {}) }
+  }, [vue, visage.etat])
 
   // Le son part dans ce toucher : sur iPhone, il serait refusé un instant plus tard.
   const commencer = () => {
@@ -206,8 +259,8 @@ export default function VisageGuidePage({ onBack }) {
     <div className={`min-h-screen bg-cream overflow-x-clip ${vue === 'accueil' ? 'vg-accueil' : 'vg-calme'}`}>
       {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={commencer} onFin={allerFin} onTexte={() => setVue('texte')} />}
       {vue === 'texte' && <Texte onRetour={() => setVue('accueil')} />}
-      {vue === 'resume' && <Resume reponses={reponses} setReponses={setReponses} detail={detail} setDetail={setDetail} onDecouvrir={() => { setLeve(false); setVue('portrait') }} />}
-      {vue === 'portrait' && <Portrait reponses={reponses} detail={detail} leve={leve} onRefaire={retour} onModifier={() => setVue('resume')} />}
+      {vue === 'resume' && <Resume reponses={reponses} setReponses={setReponses} detail={detail} setDetail={setDetail} onDecouvrir={decouvrir} />}
+      {vue === 'portrait' && <Portrait reponses={reponses} detail={detail} visage={visage} leve={leve} onRefaire={retour} onModifier={() => setVue('resume')} onReessayer={() => creer(creation.current.signature)} />}
     </div>
   )
 }

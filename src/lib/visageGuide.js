@@ -1,6 +1,6 @@
 // « Le Visage de votre Guide » : déroulé de la séance et règles, sans interface
 // (testable). La personne garde les yeux fermés : la voix propose, un toucher
-// n'importe où sur l'écran veut dire « oui ». Rien n'est envoyé ni enregistré.
+// n'importe où sur l'écran veut dire « oui ». Rien ne part pendant la séance.
 
 // Une phrase = [texte lu, silence en secondes après la phrase].
 // « plusieurs » : nombre de réponses possibles ; la voix continue après la première.

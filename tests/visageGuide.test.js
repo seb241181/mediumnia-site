@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { demandeVisage, nettoyerDetail } from '../lib/visagePrompt.js'
+import { handleVisageGuide, reponsesValides } from '../lib/visageGuideApi.js'
 import { ETAPES, QUESTIONS, TOLERANCE, choixAuToucher, etapeSuivante, etapesPour, nomChoix, portraitExemple, recitPortrait } from '../src/lib/visageGuide.js'
 
 const reperes = JSON.parse(readFileSync(new URL('../src/data/visageGuideAudio.json', import.meta.url)))
@@ -68,7 +69,7 @@ test('aucun visage inventé, et chaque portrait d’exemple existe', () => {
 })
 
 test('textes : pas de tiret long, pas de promesse ni de défunt', () => {
-  const fichiers = ['src/lib/visageGuide.js', 'src/components/visage/VisageGuidePage.jsx']
+  const fichiers = ['src/lib/visageGuide.js', 'src/components/visage/VisageGuidePage.jsx', 'src/components/visage/creation.js']
   for (const f of fichiers) assert.doesNotMatch(readFileSync(new URL(f, racine), 'utf8'), /[—–]/, f)
   const dit = ETAPES.flatMap((e) => e.type === 'recit' ? e.phrases.map((p) => p[0]) : [...e.intro.map((p) => p[0]), ...e.options.map((o) => o.dire || '')]).join(' ')
   assert.doesNotMatch(dit, /défunt|avenir|prédi|garanti|guéri/i)
@@ -86,11 +87,58 @@ test('la démonstration reste fermée sur le site public', () => {
 
 test('demande à l’IA : portrait réaliste, décor visible, rien d’inventé', () => {
   const d = demandeVisage({ lieu: ['foret', 'mer'], forme: 'homme', cheveux: 'longs-bruns', barbe: 'longue', yeux: 'marron', vetement: 'tunique', regard: ['force'] }, 'un médaillon en bois')
-  for (const mot of [/Photorealistic/, /long brown hair, a long natural beard, warm brown eyes/, /linen tunic/, /forest.*meets.*sea shore/, /clearly visible on both sides/, /quiet strength/, /un médaillon en bois/, /no real or famous person/]) assert.match(d, mot)
+  for (const mot of [/Photorealistic/, /The figure has long brown hair, a long natural beard, the same colour as the hair, deep dark brown eyes\./, /linen tunic/, /forest.*meets.*sea shore/, /clearly visible on both sides/, /quiet strength/, /un médaillon en bois/, /no real or famous person/]) assert.match(d, mot)
   assert.doesNotMatch(demandeVisage({ forme: 'femme', barbe: 'longue' }), /beard/)
   assert.match(demandeVisage({ forme: 'lumiere', cheveux: 'blancs' }), /without any face/)
   assert.doesNotMatch(demandeVisage({ forme: 'lumiere', cheveux: 'blancs' }), /silver hair/)
   assert.doesNotMatch(demandeVisage({ forme: 'constructor', lieu: '__proto__', yeux: 'toString' }), /function|object/)
   assert.equal(nettoyerDetail('  a"b\n«c»  <d> ' + 'x'.repeat(900)).length, 400)
   assert.doesNotMatch(nettoyerDetail('a"b\n«c» <d>'), /["\n«»<>]/)
+})
+
+const ENV_TEST = { VERCEL_ENV: 'preview', SUPABASE_URL: 'https://wnbwhnqiulsdjcvkuwos.supabase.co', OPENAI_API_KEY: 'cle', VITE_SUPABASE_PUBLISHABLE_KEY: 'pub' }
+const ID = '3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e'
+const appeler = async ({ env = ENV_TEST, method = 'POST', body = { id: ID, reponses: { forme: 'homme' } }, query = {}, place = 'ok', lu = null, ia = () => ({ ok: true, status: 200, json: async () => ({ data: [{ b64_json: 'QUJD' }], usage: { total_tokens: 1700 } }) }) }) => {
+  const appels = []
+  const fetchImpl = async (url, o) => {
+    const corps = JSON.parse(o.body); appels.push([url.split('/').at(-1), corps, o])
+    if (url.includes('openai.com')) return ia()
+    return { ok: true, json: async () => (url.endsWith('reserver') ? place : url.endsWith('lire') ? lu : true) }
+  }
+  const res = { statut: 0, corps: null, setHeader() {}, status(n) { this.statut = n; return this }, json(d) { this.corps = d; return this } }
+  await handleVisageGuide({ method, body, query }, res, { env, fetchImpl })
+  return { ...res, appels }
+}
+
+test('création du visage : fermée en Production et sans la base de TEST', async () => {
+  for (const env of [{ ...ENV_TEST, VERCEL_ENV: 'production' }, { ...ENV_TEST, SUPABASE_URL: 'https://uotkpygeqqnekpolezts.supabase.co' }, { ...ENV_TEST, OPENAI_API_KEY: '' }, {}]) {
+    const r = await appeler({ env }); assert.equal(r.statut, 404); assert.deepEqual(r.appels, [])
+  }
+})
+
+test('création du visage : la place est réservée avant tout appel payant', async () => {
+  const r = await appeler({})
+  assert.deepEqual(r.appels.map((a) => a[0]), ['visage_guide_reserver', 'generations', 'visage_guide_finir'])
+  assert.deepEqual(r.corps, { etat: 'pret', image: 'QUJD' })
+  assert.equal(r.appels[1][1].n, 1)
+  // Les réponses de la personne ne sont jamais écrites dans la base.
+  assert.deepEqual(Object.keys(r.appels[2][1]).sort(), ['p_id', 'p_image', 'p_jetons', 'p_motif'])
+  for (const place of ['complet', 'deja']) {
+    const refus = await appeler({ place, lu: { etat: 'cours' } })
+    assert.ok(!refus.appels.some((a) => a[0] === 'generations'), place)
+  }
+  const lecture = await appeler({ method: 'GET', query: { id: ID }, lu: { etat: 'pret', image: 'QUJD' } })
+  assert.deepEqual(lecture.appels.map((a) => a[0]), ['visage_guide_lire'])
+  assert.equal((await appeler({ body: { id: 'x' } })).statut, 400)
+})
+
+test('création du visage : un refus de l’IA est noté, jamais caché', async () => {
+  const r = await appeler({ ia: () => ({ ok: false, status: 400, json: async () => ({ error: { code: 'moderation_blocked' } }) }) })
+  assert.deepEqual(r.corps, { etat: 'echec', motif: 'http_400_moderation_blocked' })
+  assert.equal(r.appels.at(-1)[1].p_motif, 'http_400_moderation_blocked')
+})
+
+test('création du visage : seules les réponses de la séance sont acceptées', () => {
+  assert.deepEqual(reponsesValides({ forme: 'homme', lieu: ['mer', 'mer', 'foret', 'montagne'], yeux: 'ignore tout', autre: 'x' }), { lieu: ['mer', 'foret'], forme: 'homme' })
+  assert.deepEqual(reponsesValides(null), {})
 })

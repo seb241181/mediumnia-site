@@ -5,6 +5,7 @@ import { escapeHtml, sendEmail } from '../lib/transactionalEmail.js'
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js'
 import { askOpenAIText } from '../lib/openaiText.js'
 import { handleOracleTimeline } from '../lib/oracleTimeline.js'
+import { handleVisageGuide } from '../lib/visageGuideApi.js'
 import oracleCards from '../src/data/oracleCards.json' with { type: 'json' }
 
 const cardsById = new Map(oracleCards.map((card) => [card.id, card]))
@@ -156,6 +157,7 @@ ${interpretation}`,
 }
 
 export default async function handler(req, res) {
+  if (req.query?.mode === 'visage-guide') return handleVisageGuide(req, res)
   if (req.query?.mode === 'chronosphere') {
     return handleOracleTimeline(req, res)
   }

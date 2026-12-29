@@ -2,6 +2,7 @@ import FollowupSms from './FollowupSms.jsx'
 import OracleSalesGuard from './OracleSalesGuard.jsx'
 import PlacesLibres from './PlacesLibres.jsx'
 import ReadyReply from './ReadyReply.jsx'
+import SessionReminders from './SessionReminders.jsx'
 import SessionsToConfirm from './SessionsToConfirm.jsx'
 import { foldTitle } from './gestionUi.js'
 import { useEffect, useState } from 'react'
@@ -185,6 +186,8 @@ export default function SecretariatToday({ session, practitionerId, ownerFirstNa
       </div>
 
       <SessionsToConfirm rows={toConfirm} practitionerId={practitionerId} practitionerSlug={data.practitioner_slug} token={token} demo={Boolean(demoData)} onGo={onGo} onChanged={() => { if (!demoData) setReload((n) => n + 1) }} />
+
+      {(!demoData || demoData.demo_reminders) && <SessionReminders practitionerId={practitionerId} token={token} refresh={reload} demo={demoData?.demo_reminders || null} />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Rendez-vous" value={summary.today_count} detail={summary.today_count ? (nextHour ? `aujourd’hui · prochain à ${nextHour}` : 'aujourd’hui · tous passés') : 'aucun aujourd’hui'} />

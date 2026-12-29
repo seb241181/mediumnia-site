@@ -20,7 +20,7 @@ export const NEXT_SESSION_DELAYS = [
   { id: 1, label: 'Dès que possible' },
 ]
 
-const SIGNATURE = 'Aurélie\nSecrétariat de Sébastien 😇'
+export const SIGNATURE = 'Aurélie\nSecrétariat de Sébastien 😇'
 
 // Lien vers la page publique du praticien (/rdv seul est la connexion pro),
 // séance déjà choisie si on la connaît.

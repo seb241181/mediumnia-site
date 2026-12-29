@@ -25,6 +25,7 @@ import { handleLumiaInboxApi } from '../lib/lumiaMessageInbox.js'
 import { getRdvMessageHistory } from '../lib/rdvMessageHistory.js'
 import { createWaitlistRequest, enrichSecretariatRequests } from '../lib/rdvSecretariat.js'
 import { getSecretariatToday } from '../lib/rdvSecretariatToday.js'
+import { getSessionReminders, setSessionReminder } from '../lib/rdvReminderList.js'
 import { handleLumiaBookingCancelApi } from '../lib/lumiaBookingCancelApi.js'
 import { handleEmailQuestionsAdmin } from '../lib/emailQuestions.js'
 import { handleEmailDeliveryAdmin } from '../lib/emailDelivery.js'
@@ -1021,6 +1022,13 @@ export default async function handler(req, res) {
     case 'secretariat-today': {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
       const result = await getSecretariatToday({ supabase, userId, practitionerId: String(req.query.practitioner_id || '') })
+      return res.status(result.status).json(result.body)
+    }
+    case 'session-reminders': {
+      if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed' })
+      const result = req.method === 'GET'
+        ? await getSessionReminders({ supabase, userId, practitionerId: String(req.query.practitioner_id || '') })
+        : await setSessionReminder({ supabase, userId, input: req.body || {} })
       return res.status(result.status).json(result.body)
     }
     case 'day-note': {

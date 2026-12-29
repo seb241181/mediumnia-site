@@ -164,6 +164,10 @@ test('« Mon paradis intérieur » : refuge d’abord, rien d’enfermant, aucun
   const dit = PARADIS.flatMap((e) => (e.type === 'recit' ? e.phrases : [...e.intro, ...e.options.map((o) => [o.dire])]).map((p) => p[0])).join(' ')
   assert.doesNotMatch(dit, /[—–]|\bmurs?\b|enferm|prison|guéri|dépress|défunt|avenir|souvenez-vous|dormez|vous allez mieux/i)
   assert.match(dit, /Rien aujourd’hui|Ou rien, aujourd’hui/); assert.match(dit, /J’ai le droit de me redresser/); assert.match(dit, /le droit d’attendre/)
+  // L'immersion est longue, sans retenue du souffle, et le retour refait le chemin à l'envers.
+  const r = JSON.parse(readFileSync(new URL('src/data/paradisInterieurAudio.json', racine)))
+  assert.ok(ordre.slice(0, ordre.indexOf('refuge')).reduce((t, id) => t + r[id].duree, 0) > 300)
+  assert.doesNotMatch(dit, /retenez|gardez (votre|le) souffle/i); assert.match(dit, /Cinq\. Vous êtes là, pleinement/)
   for (const e of PARADIS.filter((x) => x.type === 'recit')) for (const [texte, silence] of e.phrases) assert.ok(texte && silence > 0, e.id)
 })
 

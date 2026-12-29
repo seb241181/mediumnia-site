@@ -9,7 +9,7 @@ export function AccueilParadis({ onCommencer, onTexte, onRetour }) {
       <h1 className="mt-4 text-center font-georgia text-3xl font-medium leading-tight text-deep">Mon paradis intérieur</h1>
       <p className="mt-3 text-center font-georgia text-lg leading-relaxed text-mist [text-wrap:balance]">Fermez les yeux et laissez la voix vous guider vers un lieu à vous. Vous y déposez ce qui pèse, à votre rythme.</p>
       <button type="button" onClick={onCommencer} className={`${BOUTON} mt-7`}>Commencer la séance</button>
-      <p className="mt-3 text-center font-georgia text-sm leading-relaxed text-mist">Environ 10 minutes, avec des écouteurs si possible.<br />Une phrase est pour vous ? Touchez l’écran.</p>
+      <p className="mt-3 text-center font-georgia text-sm leading-relaxed text-mist">Environ 15 minutes, avec des écouteurs si possible.<br />Une phrase est pour vous ? Touchez l’écran.</p>
       <p className="mt-8 text-center font-georgia text-xs leading-relaxed text-mist/90">Un moment pour se poser. Cette séance ne remplace pas un soin. À ne pas faire en conduisant, ni pendant une période difficile.</p>
       <p className="mt-8 text-center"><button type="button" onClick={onTexte} className={LIEN}>Lire le texte de la séance</button></p>
     </main>

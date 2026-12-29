@@ -1,32 +1,41 @@
 {
  "accueil": {
-  "duree": 47.73
+  "duree": 50.07
  },
  "souffle": {
-  "duree": 57.51
+  "duree": 105.18
+ },
+ "corps": {
+  "duree": 98.87
+ },
+ "racines": {
+  "duree": 71.14
+ },
+ "sentier": {
+  "duree": 93.13
  },
  "refuge": {
-  "duree": 51.08,
+  "duree": 61.24,
   "options": [
    {
     "valeur": "jardin",
-    "debut": 23.14
+    "debut": 32.96
    },
    {
     "valeur": "plage",
-    "debut": 28.34
+    "debut": 38.19
    },
    {
     "valeur": "foret",
-    "debut": 33.62
+    "debut": 43.49
    },
    {
     "valeur": "prairie",
-    "debut": 39.1
+    "debut": 49.04
    },
    {
     "valeur": "maison",
-    "debut": 44.95
+    "debut": 54.97
    }
   ]
  },
@@ -144,6 +153,6 @@
   ]
  },
  "retour": {
-  "duree": 74.99
+  "duree": 95.41
  }
 }

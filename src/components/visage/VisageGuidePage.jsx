@@ -99,8 +99,10 @@ function Portrait({ reponses, detail, leve, onRefaire, onModifier }) {
   const alt = lumiere ? 'Une présence de lumière' : `Portrait d’exemple. ${phrases[0]}`
   return (
     <main className="mx-auto max-w-md px-6 pb-16 pt-8">
-      <h1 className="text-center font-georgia text-3xl font-medium text-deep" aria-live="polite">{!leve ? 'Respirez…' : lumiere ? 'Voici sa lumière' : 'Voici son visage'}</h1>
-      <div className={`vg-cadre mx-auto mt-5 ${leve ? 'vg-leve' : ''}`} style={{ '--vg-t': teinte(reponses.couleur)[1] }}>
+      <h1 className="relative z-[1] text-center font-georgia text-3xl font-medium text-deep" aria-live="polite">{!leve ? 'Respirez…' : lumiere ? 'Voici sa lumière' : 'Voici son visage'}</h1>
+      <div className="relative mt-5" style={{ '--vg-t': teinte(reponses.couleur)[1] }}>
+      <div className="vg-lueur" aria-hidden="true" />
+      <div className={`vg-cadre mx-auto ${leve ? 'vg-leve' : ''}`}>
         <div className="vg-tableau">
           <Decor couleur={reponses.couleur} lieu={reponses.lieu} cote={reponses.cote} lumiere={lumiere} />
           {!lumiere && <img src={`/images/visage-guide/${image}.webp`} alt={alt} className="vg-visage" />}
@@ -108,7 +110,8 @@ function Portrait({ reponses, detail, leve, onRefaire, onModifier }) {
         </div>
         <div className="vg-voile" aria-hidden="true"><i /><i /><i /></div>
       </div>
-      <div className={`vg-recit ${leve ? 'vg-visible' : ''}`} aria-hidden={!leve}>
+      </div>
+      <div className={`vg-recit relative ${leve ? 'vg-visible' : ''}`} aria-hidden={!leve}>
         <div className="mt-7 space-y-2 text-center font-georgia text-lg leading-relaxed text-deep">
           {phrases.map((p) => <p key={p}>{p}</p>)}
           {detail.trim() && <p>Vous avez aussi noté : « {detail.trim()} ».</p>}
@@ -169,7 +172,7 @@ export default function VisageGuidePage({ onBack }) {
 
   if (vue === 'seance') return <Seance etape={etape} enPause={enPause} onArret={retour} onToucher={() => seance.current.toucher()} onPause={() => seance.current.pause()} onReprendre={() => seance.current.reprendre()} />
   return (
-    <div className={`min-h-screen bg-cream ${vue === 'accueil' ? '' : 'vg-calme'}`}>
+    <div className={`min-h-screen bg-cream overflow-x-clip ${vue === 'accueil' ? 'vg-accueil' : 'vg-calme'}`}>
       {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={commencer} onFin={allerFin} />}
       {vue === 'resume' && <Resume reponses={reponses} setReponses={setReponses} detail={detail} setDetail={setDetail} onDecouvrir={() => { setLeve(false); setVue('portrait') }} />}
       {vue === 'portrait' && <Portrait reponses={reponses} detail={detail} leve={leve} onRefaire={retour} onModifier={() => setVue('resume')} />}

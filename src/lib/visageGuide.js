@@ -18,6 +18,7 @@ export const ETAPES = [
       ['Et en relâchant, laissez vos épaules descendre.', 5],
       ['Dans un instant, je vous poserai quelques questions. Laissez d’abord venir votre ressenti, sans chercher.', 2],
       ['Puis je vous proposerai des réponses, une par une. Quand l’une d’elles résonne en vous, touchez l’écran, n’importe où.', 2.5],
+      ['Si quelque chose vous dérange, ouvrez les yeux. Ou laissez votre doigt appuyé sur l’écran : je vous ramène aussitôt.', 3],
       ['Vous percevrez peut-être des détails dont je ne parle pas. Gardez-les. À la fin, vous pourrez tous les ajouter.', 2],
     ],
   },
@@ -38,7 +39,7 @@ export const ETAPES = [
       ['Quatre. Les bruits autour de vous s’éloignent.', 4],
       ['Trois. Plus rien ne presse.', 4],
       ['Deux. Tout devient doux. Tout devient lent.', 4],
-      ['Un. Vous y êtes.', 5],
+      ['Un. Vous y êtes. Un lieu doux, ouvert, où rien ne vous retient.', 5],
     ],
   },
   {
@@ -155,6 +156,21 @@ export const ETAPES = [
     ],
   },
 ]
+
+// Un doigt laissé appuyé, n'importe où : la séance s'arrête et cette voix ramène
+// la personne au moment présent. Elle n'interprète rien de ce qui a été vu.
+export const APAISER = {
+  id: 'apaiser', type: 'recit', phrases: [
+    ['D’accord. On s’arrête ici, tout simplement.', 2.5],
+    ['Vous pouvez ouvrir les yeux dès maintenant.', 3.5],
+    ['Ce que vous avez vu est une image. Vous pouvez la laisser s’éloigner.', 4],
+    ['Sentez vos pieds, bien posés. Sentez ce qui vous porte.', 5],
+    ['Serrez doucement vos mains. Et relâchez.', 5],
+    ['Regardez autour de vous. Trouvez trois objets, et nommez-les dans votre tête.', 9],
+    ['Inspirez. Et soufflez, longuement.', 6],
+    ['Vous êtes ici, maintenant. Vous avez bien fait de vous arrêter.', 1.5],
+  ],
+}
 
 // Silence laissé après chaque proposition pour ressentir, puis toucher.
 export const SILENCE_CHOIX = 4.5

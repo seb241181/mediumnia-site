@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import '../../styles/visage-guide.css'
 import { ETAPES, QUESTIONS, etapesPour, lieuxDe, portraitExemple, recitPortrait, teinte } from '../../lib/visageGuide.js'
+import { PARADIS } from '../../lib/paradisInterieur.js'
 import Decor from './Decor.jsx'
+import { Apaiser, Avant, Soin } from './Protections.jsx'
 import { creerVisage, garderImage } from './creation.js'
 import { creerSeance, prechargerVoix } from './seance.js'
+import { BOUTON, LIEN } from './styles.js'
 
-const BOUTON = 'w-full rounded-2xl bg-deep px-6 py-4 font-georgia text-lg font-bold text-gold shadow-lg shadow-deep/15 transition active:scale-[.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2'
-const LIEN = 'font-georgia text-sm text-mist underline underline-offset-4'
 
-function Accueil({ onCommencer, onFin, onTexte, onBack }) {
+function Accueil({ onCommencer, onFin, onTexte, onParadis, onBack }) {
   return (
     <main className="mx-auto max-w-md px-6 pb-16 pt-6">
       <button type="button" onClick={onBack} className={LIEN}>Retour au site</button>
@@ -23,31 +24,33 @@ function Accueil({ onCommencer, onFin, onTexte, onBack }) {
       </ul>
       <button type="button" onClick={onCommencer} className={`${BOUTON} mt-5`}>Commencer la séance</button>
       <p className="mt-3 text-center font-georgia text-sm text-mist">Environ 10 minutes. Montez un peu le son.</p>
-      <p className="mt-8 text-center font-georgia text-xs leading-relaxed text-mist/90">Une expérience pour explorer vos ressentis. Le portrait est une image symbolique créée par intelligence artificielle : ni une preuve, ni une prédiction. À ne pas faire en conduisant, et déconseillé en cas de fragilité psychologique.</p>
+      <p className="mt-8 text-center font-georgia text-xs leading-relaxed text-mist/90">Une expérience pour explorer vos ressentis. Le portrait est une image symbolique créée par intelligence artificielle : ni une preuve, ni une prédiction. À ne pas faire en conduisant, ni pendant une période difficile.</p>
       <p className="mt-8 text-center"><button type="button" onClick={onFin} className={LIEN}>Essai : aller directement à la fin</button></p>
       <p className="mt-4 text-center"><button type="button" onClick={onTexte} className={LIEN}>Lire le texte de la séance</button></p>
+      <p className="mt-4 text-center"><button type="button" onClick={onParadis} className={LIEN}>À relire : « Mon paradis intérieur »</button></p>
     </main>
   )
 }
 
 // Le texte complet, phrase par phrase : pour le relire, puis pour l'enregistrer.
-function Texte({ onRetour }) {
+function Texte({ onRetour, etapes, titre, note }) {
   const lignes = (e) => (e.type === 'recit' ? e.phrases : [...e.intro, ...e.options.filter((o) => o.dire).map((o) => [o.dire])]).map(([p]) => p)
   return (
     <main className="mx-auto max-w-xl px-6 pb-16 pt-6">
       <button type="button" onClick={onRetour} className={LIEN}>Retour</button>
-      <h1 className="mt-5 text-center font-georgia text-3xl font-medium text-deep">Le texte de la séance</h1>
-      {ETAPES.map((e) => (
+      <h1 className="mt-5 text-center font-georgia text-3xl font-medium text-deep">{titre}</h1>
+      {note && <p className="mt-3 text-center font-georgia text-base leading-relaxed text-mist [text-wrap:balance]">{note}</p>}
+      {etapes.map((e) => (
         <section key={e.id} className="mt-9">
           <h2 className="font-georgia text-base font-bold text-[#8a6a1f]">{e.nom || e.titre}</h2>
-          {lignes(e).map((p) => <p key={p} className="mt-3 font-georgia text-xl leading-relaxed text-deep">{p}</p>)}
+          {lignes(e).map((p) => <p key={p} className="mt-3 font-georgia text-xl leading-relaxed text-deep">{p.replace(/ ([?!:;])/g, '\u00a0$1')}</p>)}
         </section>
       ))}
     </main>
   )
 }
 
-function Seance({ etape, enPause, onToucher, onPause, onReprendre, onArret }) {
+function Seance({ etape, enPause, onToucher, onPause, onReprendre, onApaiser }) {
   const [ondes, setOndes] = useState([])
   const maintien = useRef(0)
 
@@ -61,13 +64,17 @@ function Seance({ etape, enPause, onToucher, onPause, onReprendre, onArret }) {
   }
   const tenir = () => { maintien.current = setTimeout(() => onPause(), 700) }
   const lacher = () => clearTimeout(maintien.current)
+  // Doigt laissé appuyé, n'importe où : retour au calme.
+  const appuyer = () => { lacher(); maintien.current = setTimeout(onApaiser, 1900) }
+  useEffect(() => () => clearTimeout(maintien.current), [])
   const debut = !etape || etape.id === 'accueil'
 
   return (
     <div ref={zone} className={`vg-seance ${debut ? '' : 'vg-tamise'}`}>
-      <button type="button" onClick={toucher} disabled={enPause} className="vg-toucher" aria-label="Touchez quand la réponse résonne en vous">
+      <button type="button" onClick={toucher} disabled={enPause} onPointerDown={appuyer} onPointerUp={lacher} onPointerLeave={lacher} onPointerCancel={lacher} onContextMenu={(e) => e.preventDefault()} className="vg-toucher" aria-label="Touchez quand la réponse résonne en vous">
         <span className="vg-astre" aria-hidden="true"><span /></span>
         <span className="mt-10 block px-8 font-georgia text-xl leading-relaxed text-deep [text-wrap:balance]">{debut ? 'Fermez les yeux et suivez la voix' : 'Touchez n’importe où quand la réponse résonne en vous'}</span>
+        <span className="mt-4 block px-8 font-georgia text-sm text-deep/75 [text-wrap:balance]">Laissez le doigt appuyé pour arrêter en douceur</span>
         {ondes.map((o) => <span key={o.id} aria-hidden="true" className={`vg-onde ${o.oui ? 'vg-onde-oui' : ''}`} style={{ left: o.x, top: o.y }} />)}
       </button>
       <button type="button" disabled={enPause} onClick={(e) => { if (e.detail) toucher(e) }} onPointerDown={tenir} onPointerUp={lacher} onPointerLeave={lacher} onPointerCancel={lacher} onContextMenu={(e) => e.preventDefault()}
@@ -77,14 +84,14 @@ function Seance({ etape, enPause, onToucher, onPause, onReprendre, onArret }) {
         <div role="dialog" aria-label="Séance en pause" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-cream px-8 text-center">
           <p className="font-georgia text-2xl text-deep">Séance en pause</p>
           <button type="button" autoFocus onClick={onReprendre} className={`${BOUTON} max-w-xs`}>Reprendre</button>
-          <button type="button" onClick={onArret} className={LIEN}>Arrêter la séance</button>
+          <button type="button" onClick={onApaiser} className={LIEN}>Arrêter en douceur</button>
         </div>
       )}
     </div>
   )
 }
 
-function Resume({ reponses, setReponses, detail, setDetail, onDecouvrir }) {
+function Resume({ reponses, setReponses, detail, setDetail, onDecouvrir, onSoin }) {
   const visibles = QUESTIONS.filter((q) => etapesPour(reponses).includes(q))
   const vide = visibles.every((q) => !reponses[q.id]?.length)
   return (
@@ -121,6 +128,7 @@ function Resume({ reponses, setReponses, detail, setDetail, onDecouvrir }) {
       </label>
       <button type="button" onClick={onDecouvrir} className={`${BOUTON} mt-7`}>{portraitExemple(reponses) === 'lumiere' ? 'Découvrir cette lumière' : 'Découvrir son visage'}</button>
       <p className="mt-3 text-center font-georgia text-xs leading-relaxed text-mist">Vos ressentis sont transmis à une intelligence artificielle, uniquement pour créer cette image.</p>
+      <p className="mt-6 text-center"><button type="button" onClick={onSoin} className={LIEN}>Une image difficile est venue ?</button></p>
     </main>
   )
 }
@@ -247,19 +255,25 @@ export default function VisageGuidePage({ onBack }) {
   const commencer = () => {
     seance.current?.arreter()
     setReponses({}); setDetail(''); setEtape(null); setEnPause(false)
-    seance.current = creerSeance({ onEtape: setEtape, onPause: setEnPause, onFin: (r) => { setReponses(r); setVue('resume') } })
+    seance.current = creerSeance({ onEtape: setEtape, onPause: setEnPause, onFin: (r) => { setReponses(r); setVue('resume') }, onApaise: finir })
     seance.current.commencer()
     setVue('seance')
   }
+  const finir = () => { seance.current?.arreter(); setVue('soin') }
   const retour = () => { seance.current?.arreter(); setVue('accueil') }
   const allerFin = () => { setDetail(''); setReponses({ lieu: ['foret', 'mer'], cote: 'droite', forme: 'homme', age: 'jeune', vetement: 'tunique', cheveux: 'longs-bruns', barbe: 'longue', yeux: 'marron', regard: ['force'], couleur: 'dore' }); setVue('resume') }
 
-  if (vue === 'seance') return <Seance etape={etape} enPause={enPause} onArret={retour} onToucher={() => seance.current.toucher()} onPause={() => seance.current.pause()} onReprendre={() => seance.current.reprendre()} />
+  if (vue === 'seance' && etape?.id === 'apaiser') return <Apaiser enPause={enPause} onEcouter={() => seance.current.reprendre()} onContinuer={finir} onReprendre={() => seance.current.reprendreSeance()} />
+  if (vue === 'seance') return <Seance etape={etape} enPause={enPause} onApaiser={() => seance.current.apaiser()} onToucher={() => seance.current.toucher()} onPause={() => seance.current.pause()} onReprendre={() => seance.current.reprendre()} />
   return (
     <div className={`min-h-screen bg-cream overflow-x-clip ${vue === 'accueil' ? 'vg-accueil' : 'vg-calme'}`}>
-      {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={commencer} onFin={allerFin} onTexte={() => setVue('texte')} />}
-      {vue === 'texte' && <Texte onRetour={() => setVue('accueil')} />}
-      {vue === 'resume' && <Resume reponses={reponses} setReponses={setReponses} detail={detail} setDetail={setDetail} onDecouvrir={decouvrir} />}
+      {vue === 'accueil' && <Accueil onBack={onBack} onCommencer={() => setVue('avant')} onFin={allerFin} onTexte={() => setVue('texte')} onParadis={() => setVue('paradis')} />}
+      {vue === 'avant' && <Avant onCommencer={commencer} onSoin={() => setVue('patience')} onRetour={() => setVue('accueil')} />}
+      {vue === 'patience' && <Soin onRetour={() => setVue('accueil')} />}
+      {vue === 'soin' && <Soin apres onRetour={() => setVue('accueil')} />}
+      {vue === 'texte' && <Texte titre="Le texte de la séance" etapes={ETAPES} onRetour={() => setVue('accueil')} />}
+      {vue === 'paradis' && <Texte titre="Mon paradis intérieur" note="Texte à relire. Pour les questions, chaque ligne est dite l’une après l’autre, avec un silence pour toucher l’écran." etapes={PARADIS} onRetour={() => setVue('accueil')} />}
+      {vue === 'resume' && <Resume reponses={reponses} setReponses={setReponses} detail={detail} setDetail={setDetail} onDecouvrir={decouvrir} onSoin={finir} />}
       {vue === 'portrait' && <Portrait reponses={reponses} detail={detail} visage={visage} leve={leve} onRefaire={retour} onModifier={() => setVue('resume')} onReessayer={() => creer(creation.current.signature)} />}
     </div>
   )

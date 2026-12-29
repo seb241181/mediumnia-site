@@ -7,7 +7,7 @@
 .vg-seance { position: fixed; inset: 0; z-index: 90; overflow: hidden; background: #FAFAF7; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .vg-seance::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, #cdb47a, #a48c56 75%); opacity: 0; transition: opacity 14s linear; }
 .vg-tamise::before { opacity: 1; }
-.vg-toucher { position: absolute; inset: 0; display: flex; width: 100%; flex-direction: column; align-items: center; justify-content: center; text-align: center; touch-action: manipulation; }
+.vg-toucher { position: absolute; inset: 0; display: flex; width: 100%; flex-direction: column; align-items: center; justify-content: center; text-align: center; touch-action: none; }
 .vg-toucher:focus-visible { outline: 3px solid #C9A84C; outline-offset: -8px; }
 .vg-pause { position: absolute; left: 50%; top: max(.7rem, env(safe-area-inset-top)); transform: translateX(-50%); padding: .75rem 1.1rem; white-space: nowrap; }
 .vg-onde { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); animation: vg-onde 1.1s ease-out forwards; pointer-events: none; }

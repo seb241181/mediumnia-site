@@ -1,8 +1,8 @@
 import reperes from '../../data/visageGuideAudio.json'
-import { ETAPES, choixAuToucher, etapeSuivante } from '../../lib/visageGuide.js'
+import { APAISER, ETAPES, choixAuToucher, etapeSuivante } from '../../lib/visageGuide.js'
 
 const DOSSIER = '/audio/visage-guide/'
-const FICHIERS = [...ETAPES.map((e) => e.id), 'ambiance', 'oui']
+const FICHIERS = [...ETAPES.map((e) => e.id), APAISER.id, 'ambiance', 'oui']
 const sources = {}
 
 // Les voix sont chargées pendant la lecture de l'accueil : une fois les yeux
@@ -18,9 +18,9 @@ const source = (nom) => sources[nom] || `${DOSSIER}${nom}.mp3`
 
 // Déroulé sonore : un lecteur pour la voix, un pour la nappe, un pour le « oui ».
 // Tous démarrent dans le toucher de départ, sinon l'iPhone refuse le son.
-export function creerSeance({ onEtape, onFin, onPause }) {
+export function creerSeance({ onEtape, onFin, onPause, onApaise }) {
   const voix = new Audio(); const fond = new Audio(); const oui = new Audio()
-  let etape = null; let reponses = {}; let repondu = false; let minuteur = 0; let ecran = null; let arrete = false; let enPause = false
+  let etape = null; let avant = null; let reponses = {}; let repondu = false; let minuteur = 0; let ecran = null; let arrete = false; let enPause = false
   fond.loop = true
 
   const garderEcran = async () => { try { ecran = await navigator.wakeLock?.request('screen') } catch { ecran = null } }
@@ -35,7 +35,7 @@ export function creerSeance({ onEtape, onFin, onPause }) {
   }
   const suite = () => jouer(etapeSuivante(etape.id, reponses))
   voix.onerror = () => pause()
-  voix.onended = () => { if (!repondu) suite() }
+  voix.onended = () => { if (etape === APAISER) onApaise(); else if (!repondu) suite() }
 
   // Un toucher n'importe où : « oui » à la proposition que la voix vient de dire.
   function toucher() {
@@ -62,6 +62,17 @@ export function creerSeance({ onEtape, onFin, onPause }) {
     if (repondu) minuteur = setTimeout(suite, 900)
     else lancer(voix)
   }
+  // Arrêt en douceur : la voix en cours se tait, celle du retour au calme prend sa place.
+  function apaiser() {
+    if (arrete || etape === APAISER) return
+    if (enPause) { enPause = false; onPause(false) }
+    avant = etape; garderEcran(); fond.play()?.catch?.(() => {}); jouer(APAISER)
+  }
+  // Doigt laissé par erreur : on reprend au début de l'étape interrompue.
+  function reprendreSeance() {
+    if (!avant) return
+    enPause = false; onPause(false); garderEcran(); fond.play()?.catch?.(() => {}); jouer(avant)
+  }
   const visibilite = () => { if (document.hidden) pause() }
 
   function commencer() {
@@ -76,5 +87,5 @@ export function creerSeance({ onEtape, onFin, onPause }) {
     ecran?.release?.().catch?.(() => {}); ecran = null
     if (!garderFond) fond.pause()
   }
-  return { commencer, toucher, pause, reprendre, arreter, couperFond: () => fond.pause() }
+  return { commencer, toucher, pause, reprendre, apaiser, reprendreSeance, arreter, couperFond: () => fond.pause() }
 }

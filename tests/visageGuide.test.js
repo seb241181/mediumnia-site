@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { demandeVisage, nettoyerDetail } from '../lib/visagePrompt.js'
+import { PARADIS } from '../src/lib/paradisInterieur.js'
 import { handleVisageGuide, reponsesValides } from '../lib/visageGuideApi.js'
 import { ETAPES, QUESTIONS, TOLERANCE, choixAuToucher, etapeSuivante, etapesPour, nomChoix, portraitExemple, recitPortrait } from '../src/lib/visageGuide.js'
 
@@ -141,4 +142,27 @@ test('création du visage : un refus de l’IA est noté, jamais caché', async 
 test('création du visage : seules les réponses de la séance sont acceptées', () => {
   assert.deepEqual(reponsesValides({ forme: 'homme', lieu: ['mer', 'mer', 'foret', 'montagne'], yeux: 'ignore tout', autre: 'x' }), { lieu: ['mer', 'foret'], forme: 'homme' })
   assert.deepEqual(reponsesValides(null), {})
+})
+
+test('protections : question avant la séance, arrêt en douceur et numéros d’aide', () => {
+  const lire = (f) => readFileSync(new URL(f, racine), 'utf8')
+  const page = lire('src/components/visage/VisageGuidePage.jsx'); const aide = lire('src/components/visage/Protections.jsx'); const moteur = lire('src/components/visage/seance.js')
+  // La séance ne s'ouvre qu'après la question ; le bouton d'accueil n'y mène pas directement.
+  assert.match(page, /<Accueil [^\n]*onCommencer=\{\(\) => setVue\('avant'\)\}/)
+  assert.match(page, /<Avant onCommencer=\{commencer\}/)
+  assert.match(aide, /dépression/); assert.match(aide, /tel:3114/); assert.match(aide, /tel:15/); assert.match(aide, /tel:112/)
+  // Une étape hors déroulé ne doit jamais relancer la séance depuis le début.
+  assert.match(moteur, /etape === APAISER\) onApaise\(\)/)
+  assert.ok(reperes.apaiser.duree > 30); assert.ok(existsSync(new URL('public/audio/visage-guide/apaiser.mp3', racine)))
+  assert.match(ETAPES[0].phrases.map((p) => p[0]).join(' '), /laissez votre doigt appuyé/)
+  assert.doesNotMatch(aide, /[—–]/)
+})
+
+test('« Mon paradis intérieur » : refuge d’abord, rien d’enfermant, aucune promesse', () => {
+  const ordre = PARADIS.map((e) => e.id)
+  assert.ok(ordre.indexOf('refuge') < ordre.indexOf('frein') && ordre.indexOf('guide') < ordre.indexOf('frein'))
+  const dit = PARADIS.flatMap((e) => (e.type === 'recit' ? e.phrases : [...e.intro, ...e.options.map((o) => [o.dire])]).map((p) => p[0])).join(' ')
+  assert.doesNotMatch(dit, /[—–]|\bmurs?\b|enferm|prison|guéri|dépress|défunt|avenir|souvenez-vous|dormez|vous allez mieux/i)
+  assert.match(dit, /Rien aujourd’hui|Ou rien, aujourd’hui/); assert.match(dit, /J’ai le droit de me redresser/); assert.match(dit, /le droit d’attendre/)
+  for (const e of PARADIS.filter((x) => x.type === 'recit')) for (const [texte, silence] of e.phrases) assert.ok(texte && silence > 0, e.id)
 })

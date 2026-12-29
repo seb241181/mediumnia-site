@@ -1,0 +1,39 @@
+/* Le Visage de votre Guide : séance les yeux fermés, puis découverte du portrait. */
+.vg-astre { position: relative; display: block; width: 7rem; height: 7rem; border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, #f7e9bf 42%, rgba(201,168,76,.28) 62%, transparent 71%); animation: vg-souffle 9s ease-in-out infinite; }
+.vg-astre span { position: absolute; inset: .9rem; border: 1px solid rgba(201,168,76,.55); border-radius: 50%; }
+@keyframes vg-souffle { 0%, 100% { transform: scale(.86); } 45%, 55% { transform: scale(1.12); } }
+
+/* Pendant la séance, l'écran se tamise en doré : une page blanche gêne derrière les paupières. */
+.vg-seance { position: fixed; inset: 0; z-index: 90; overflow: hidden; background: #FAFAF7; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.vg-seance::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, #cdb47a, #a48c56 75%); opacity: 0; transition: opacity 14s linear; }
+.vg-tamise::before { opacity: 1; }
+.vg-toucher { position: absolute; inset: 0; display: flex; width: 100%; flex-direction: column; align-items: center; justify-content: center; text-align: center; touch-action: manipulation; }
+.vg-toucher:focus-visible { outline: 3px solid #C9A84C; outline-offset: -8px; }
+.vg-pause { position: absolute; left: 50%; top: max(.7rem, env(safe-area-inset-top)); transform: translateX(-50%); padding: .75rem 1.1rem; white-space: nowrap; }
+.vg-onde { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); animation: vg-onde 1.1s ease-out forwards; pointer-events: none; }
+.vg-onde-oui { border-color: #fff; background: rgba(255,255,255,.35); animation-duration: 1.8s; }
+@keyframes vg-onde { to { transform: scale(34); opacity: 0; } }
+
+.vg-choix { -webkit-appearance: none; appearance: none; padding-right: 1.4rem; text-align-last: right; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23C9A84C' stroke-width='1.8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .1rem center; }
+
+/* Le portrait, dans une arche dorée. */
+.vg-cadre { position: relative; width: min(100%, 21.5rem, 62vh); aspect-ratio: 4 / 5; padding: 7px; border-radius: 50% 50% 1.4rem 1.4rem / 40% 40% 1.4rem 1.4rem; background: linear-gradient(150deg, #f3e3b3, #C9A84C 35%, #f7ecc9 55%, #b18f35 85%); box-shadow: 0 18px 50px rgba(120,95,30,.28), 0 0 70px var(--vg-t); }
+.vg-tableau, .vg-voile { position: absolute; inset: 7px; overflow: hidden; border-radius: inherit; }
+.vg-tableau { isolation: isolate; background: #fff; transform: translateZ(0); }
+.vg-tableau > * { filter: blur(16px); transform: scale(1.06); transition: filter 5.5s ease-out 1s, transform 8s ease-out 1s; }
+.vg-visage { position: absolute; left: 15%; bottom: -2%; width: 70%; height: auto; mix-blend-mode: multiply; }
+.vg-leve .vg-tableau > * { filter: blur(0); transform: scale(1); }
+.vg-voile { background: linear-gradient(100deg, #f6e8bd, #fffaf0 30%, #ecd593 52%, #fffdf6 74%, #f1deaa); background-size: 260% 100%; animation: vg-reflet 7s ease-in-out infinite alternate; transition: opacity 6.5s ease-in-out, clip-path 6.5s ease-in-out; clip-path: inset(0 0 0 0); }
+.vg-voile i { position: absolute; top: -10%; bottom: -10%; width: 26%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); filter: blur(9px); animation: vg-pli 8s ease-in-out infinite alternate; }
+.vg-voile i:nth-child(1) { left: 6%; } .vg-voile i:nth-child(2) { left: 38%; animation-delay: -3s; } .vg-voile i:nth-child(3) { left: 70%; animation-delay: -5s; }
+.vg-leve .vg-voile { opacity: 0; clip-path: inset(0 0 100% 0); pointer-events: none; }
+@keyframes vg-reflet { to { background-position: 100% 0; } }
+@keyframes vg-pli { to { transform: translateX(46%) skewX(-7deg); } }
+.vg-recit { opacity: 0; transform: translateY(10px); transition: opacity 2.4s ease 5s, transform 2.4s ease 5s; }
+.vg-visible { opacity: 1; transform: none; }
+.vg-recit:not(.vg-visible) { pointer-events: none; transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-astre, .vg-voile, .vg-voile i, .vg-onde { animation: none; }
+  .vg-tableau > *, .vg-voile, .vg-recit { transition-duration: .8s; transition-delay: 0s; }
+}

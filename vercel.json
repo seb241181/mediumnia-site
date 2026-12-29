@@ -180,6 +180,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/visage-de-votre-guide",
+      "destination": "/index.html"
+    },
+    {
       "source": "/carte-cadeau/:token",
       "destination": "/index.html"
     }

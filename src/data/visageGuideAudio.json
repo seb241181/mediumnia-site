@@ -1,0 +1,138 @@
+{
+ "accueil": {
+  "duree": 61.49
+ },
+ "essai": {
+  "duree": 9.91,
+  "options": [
+   {
+    "valeur": "ok",
+    "debut": 1.0
+   }
+  ]
+ },
+ "voyage": {
+  "duree": 40.83
+ },
+ "cote": {
+  "duree": 21.66,
+  "options": [
+   {
+    "valeur": "gauche",
+    "debut": 6.06
+   },
+   {
+    "valeur": "droite",
+    "debut": 11.25
+   },
+   {
+    "valeur": "face",
+    "debut": 16.44
+   }
+  ]
+ },
+ "forme": {
+  "duree": 25.48,
+  "options": [
+   {
+    "valeur": "femme",
+    "debut": 9.02
+   },
+   {
+    "valeur": "homme",
+    "debut": 14.2
+   },
+   {
+    "valeur": "lumiere",
+    "debut": 19.4
+   }
+  ]
+ },
+ "age": {
+  "duree": 21.4,
+  "options": [
+   {
+    "valeur": "jeune",
+    "debut": 5.64
+   },
+   {
+    "valeur": "mur",
+    "debut": 10.93
+   },
+   {
+    "valeur": "age",
+    "debut": 16.18
+   }
+  ]
+ },
+ "regard": {
+  "duree": 31.55,
+  "options": [
+   {
+    "valeur": "tendresse",
+    "debut": 10.4
+   },
+   {
+    "valeur": "force",
+    "debut": 15.8
+   },
+   {
+    "valeur": "joie",
+    "debut": 21.1
+   },
+   {
+    "valeur": "paix",
+    "debut": 26.35
+   }
+  ]
+ },
+ "couleur": {
+  "duree": 34.5,
+  "options": [
+   {
+    "valeur": "dore",
+    "debut": 8.67
+   },
+   {
+    "valeur": "bleu",
+    "debut": 13.81
+   },
+   {
+    "valeur": "vert",
+    "debut": 18.89
+   },
+   {
+    "valeur": "violet",
+    "debut": 24.03
+   },
+   {
+    "valeur": "rose",
+    "debut": 29.24
+   }
+  ]
+ },
+ "lieu": {
+  "duree": 32.04,
+  "options": [
+   {
+    "valeur": "foret",
+    "debut": 9.87
+   },
+   {
+    "valeur": "mer",
+    "debut": 15.29
+   },
+   {
+    "valeur": "montagne",
+    "debut": 20.86
+   },
+   {
+    "valeur": "etoiles",
+    "debut": 26.19
+   }
+  ]
+ },
+ "retour": {
+  "duree": 55.83
+ }
+}

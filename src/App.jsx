@@ -29,6 +29,7 @@ import FormationParcoursPage from './components/FormationParcoursPage'
 import { FriseDesPortes } from './components/FormationPortes'
 import FormationRencontresPage from './components/FormationRencontresPage'
 import QuestionPage from './components/QuestionPage'
+import VisageGuide from './components/visage/VisageGuide'
 import SiteNav from './components/SiteNav'
 import PageRail from './components/PageRail'
 import DiscoverSection from './components/DiscoverSection'
@@ -187,6 +188,7 @@ function pathToView(p) {
     : p === '/ateliers' ? 'ateliers'
     : p === '/defi-intuition' ? 'defi-intuition'
     : p === '/question' ? 'question'
+    : p === '/visage-de-votre-guide' ? 'visage-guide'
     : p === '/videos' || p.startsWith('/videos/') ? 'videos'
     : p === '/mentions' ? 'mentions'
     : p === '/confidentialite' ? 'confidentialite'
@@ -263,6 +265,7 @@ export default function App() {
   if (view === 'ateliers') return <><AteliersPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'defi-intuition') return <><DefiIntuitionPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'question')      return <><QuestionPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
+  if (view === 'visage-guide')  return <VisageGuide onBack={backHome} />
   if (view === 'videos')        return <><VideosPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'avis')         return <><ReviewsPage onBack={backHome} onNavigate={legalNav} />{guardian}</>
   if (view === 'reseau-dir')   return <><ReseauDirectory onBack={backHome} onNavigate={legalNav} />{guardian}</>

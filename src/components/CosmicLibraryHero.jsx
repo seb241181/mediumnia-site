@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import PetitesEnveloppes from './PetitesEnveloppes'
 import '../styles/cosmic-library-home.css'
 import '../styles/home-simplified.css'
 
@@ -177,6 +178,7 @@ export default function CosmicLibraryHero({ onOpenPro, onOpenFormation, onOpenOr
             <span className="cosmic-library__quiz-caption">Découvrez votre sensibilité et recevez 3 exercices gratuits.</span>
             <span className="cosmic-library__quiz-cta">{COSMIC_HOME_CONFIG.quizAction}<span aria-hidden="true"> →</span></span>
           </a>
+          <PetitesEnveloppes />
         </div>
 
       </div>

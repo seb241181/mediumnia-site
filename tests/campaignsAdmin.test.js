@@ -136,6 +136,25 @@ test('accueil : l’invitation reste après la prise de rendez-vous, sans fenêt
   assert.doesNotMatch(read('src/components/rdv/RdvDashboard.jsx') + read('src/components/FormationPage.jsx'), /CampaignInvitation/)
 })
 
+test('accueil : les petites enveloppes flottent sans rien couvrir, et seulement pendant une campagne', () => {
+  const small = read('src/components/PetitesEnveloppes.jsx')
+  assert.match(small, /if \(!campaign\) return null/)
+  assert.equal(small.match(/<a /g).length, 1)
+  assert.match(small, /href="\/enveloppe\?utm_source=site"/)
+  assert.match(small, /aria-label=\{`\$\{campaign\.intro\}/)
+  const hero = read('src/components/CosmicLibraryHero.jsx')
+  assert.ok(hero.indexOf('<PetitesEnveloppes />') > hero.indexOf('href="/rdv/sebastien-seguin?src=home-hero"'))
+  const css = read('src/styles/petites-enveloppes.css')
+  assert.doesNotMatch(css, /position: fixed/)
+  assert.match(css, /\.petites-enveloppes \{ position: absolute;[^}]*pointer-events: none/)
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\n[^}]*animation: none/)
+  // Une seule demande au serveur pour les deux annonces, et jamais de démonstration sur mediumia.fr.
+  const banner = read('src/lib/campaignBanner.js')
+  assert.equal(banner.match(/fetch\(/g).length, 1)
+  assert.match(banner, /data\.configured === false && window\.location\.hostname\.endsWith\('\.vercel\.app'\)/)
+  assert.doesNotMatch(small + read('src/components/CampaignInvitation.jsx'), /fetch\(/)
+})
+
 test('ChronoSphère : un tirage offert ne fait pas oublier un pack payé', () => {
   const page = read('src/components/ChronospherePage.jsx')
   assert.match(page, /if \(offered && previousPack && previousPack !== packToken\) setPackAside\(previousPack\)/)

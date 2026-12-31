@@ -1,0 +1,45 @@
+/* Petites enveloppes du premier écran. Le lien couvre une zone de la grille sans y prendre
+   de place, et laisse passer les appuis : seules les enveloppes se touchent. */
+.muse-home .petites-enveloppes { position: absolute; z-index: 2; inset: 0 0 0 clamp(185px, 16vw, 240px); grid-column: 1 / 2; grid-row: 1 / 2; color: var(--muse-cream); text-decoration: none; pointer-events: none; }
+.petites-enveloppes .pe { position: absolute; display: block; pointer-events: auto; animation: pe-arrive 1.4s ease-out both; }
+.petites-enveloppes .env { cursor: pointer; width: 100%; }
+.pe-grande { left: 50%; top: 45%; width: clamp(118px, 12.5vw, 176px); margin: calc(clamp(118px, 12.5vw, 176px) * -.4) 0 0 calc(clamp(118px, 12.5vw, 176px) * -.5); }
+.pe-gauche { left: 9%; top: 58%; width: clamp(38px, 4.4vw, 62px); }
+.pe-droite { right: 7%; top: 4%; width: clamp(44px, 5vw, 72px); }
+.pe-appel { display: block; transform-origin: 50% 60%; animation: pe-fremit 9s ease-in-out 3s infinite; }
+.pe-mot { position: relative; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; width: max-content; max-width: 11rem; margin: .5rem 0 0 50%; transform: translateX(-50%); font: italic .95rem/1.2 Georgia, serif; text-align: center; text-shadow: 0 1px 8px #12102a, 0 0 3px #12102a; }
+.petites-enveloppes:hover .pe-mot { text-decoration: underline; text-underline-offset: .25em; }
+.petites-enveloppes:focus-visible { outline: none; }
+.petites-enveloppes:focus-visible .pe-grande { outline: 2px solid #ffe6a3; outline-offset: 8px; border-radius: 10px; }
+
+/* Les deux plus petites dérivent lentement, chacune à son rythme. */
+.pe-gauche .env { animation: pe-derive 13s ease-in-out infinite; }
+.pe-droite .env { animation: pe-derive 16s ease-in-out -6s infinite reverse; }
+.pe-gauche .env-vol { animation-delay: -2.6s; }
+.pe-droite .env-vol { animation-delay: -4.9s; }
+@keyframes pe-arrive { from { opacity: 0; transform: translate3d(0, 26px, 0) scale(.7); } }
+@keyframes pe-derive { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-8deg); } 30% { transform: translate3d(9px, -10px, 0) rotate(5deg); } 60% { transform: translate3d(-7px, -4px, 0) rotate(12deg); } 80% { transform: translate3d(-9px, 7px, 0) rotate(-3deg); } }
+/* De temps en temps, la grande frémit, comme si elle voulait s'ouvrir. */
+@keyframes pe-fremit { 0%, 86%, 100% { transform: none; } 88% { transform: rotate(-4deg) scale(1.04); } 90% { transform: rotate(4deg) scale(1.06); } 92% { transform: rotate(-3.4deg) scale(1.06); } 94% { transform: rotate(3deg) scale(1.04); } 97% { transform: rotate(-1deg); } }
+
+/* Tablette : la place entre le logo et le portrait suffit pour deux. */
+@media (min-width: 761px) and (max-width: 940px) {
+  .pe-grande { left: 40%; }
+  .petites-enveloppes .pe-gauche { display: none; }
+  .pe-droite { right: 0; top: -2%; }
+}
+
+/* Téléphone : de part et d'autre du portrait, sous le menu. */
+@media (max-width: 760px) {
+  .muse-home .petites-enveloppes { inset: 0; grid-row: 1 / 3; }
+  .pe-grande { left: auto; right: calc(50% + 62px + min(3vw, 1rem)); top: 38%; width: clamp(76px, 25vw, 128px); margin: 0; }
+  .pe-mot { max-width: 100%; margin: .75rem auto 0; transform: none; width: auto; font-size: clamp(.78rem, 3.5vw, .95rem); }
+  .pe-gauche { left: auto; right: calc(50% + 62px + 13vw); top: 7%; width: clamp(34px, 11vw, 54px); }
+  /* Sans compte dans le menu (site d'essai), « Mon espace » occupe déjà cette place. */
+  body:not(:has([data-site-nav-account])) .pe-gauche { display: none; }
+  .pe-droite { right: auto; left: calc(50% + 62px + 9vw); top: 46%; width: clamp(42px, 15vw, 74px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .petites-enveloppes .pe, .petites-enveloppes .pe-appel, .petites-enveloppes .env { animation: none; }
+}

@@ -6,7 +6,7 @@ import { GESTION_SCREENS, SECRETARIAT_WINDOWS, requestsToHandle } from '../src/l
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
 test('menu de gestion : un seul menu, les quatre fenêtres gardent leur adresse', () => {
-  assert.deepEqual(GESTION_SCREENS.map(s => s.id), ['aujourdhui', 'demandes', 'planning', 'reglements', 'livre', 'email', 'config'])
+  assert.deepEqual(GESTION_SCREENS.map(s => s.id), ['aujourdhui', 'demandes', 'planning', 'reglements', 'livre', 'email', 'campagnes', 'config'])
   assert.deepEqual(SECRETARIAT_WINDOWS, ['demandes', 'planning', 'reglements', 'livre'])
   for (const screen of GESTION_SCREENS) assert.ok(screen.label && screen.title && screen.detail, screen.id)
   assert.match(read('src/components/rdv/GestionNav.jsx'), /aria-current=\{active \? 'page' : undefined\}/)

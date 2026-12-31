@@ -15,6 +15,7 @@ import { getReviewRequestStats } from '../lib/rdvReviewRequestStats.js'
 import { getPilotageConferenceStats } from '../lib/pilotageConference.js'
 import { oracleIncome } from '../lib/oracleIncome.js'
 import { handleNewsletterAdmin } from '../lib/newsletter.js'
+import { handleCampaignsAdmin } from '../lib/campaignsAdmin.js'
 import { getChronosphereIncome } from '../lib/chronosphereFinance.js'
 import { setFicheAssistantPublic } from '../lib/publicAssistant.js'
 import { cancelSlotOffer, createSlotOffer, listSlotOffers, pendingOffers, sameOfferPerson, updateSlotOfferContact } from '../lib/rdvSlotOffers.js'
@@ -1085,6 +1086,14 @@ export default async function handler(req, res) {
       if (access.error) return res.status(500).json({ error: access.error })
       if (!access.allowed) return res.status(403).json({ error: 'pilotage_forbidden' })
       const result = await handleNewsletterAdmin({ db: supabase, userId, method: req.method, input: req.body || {} })
+      return res.status(result.status).json(result.body)
+    }
+    case 'campaigns': {
+      // Campagnes événementielles (cadeaux ChronoSphère) : administration seulement.
+      const access = await isProPlatformAdmin(supabase, userId)
+      if (access.error) return res.status(500).json({ error: access.error })
+      if (!access.allowed) return res.status(403).json({ error: 'pilotage_forbidden' })
+      const result = await handleCampaignsAdmin({ db: supabase, userId, method: req.method, input: req.body || {} })
       return res.status(result.status).json(result.body)
     }
     case 'pro-members': {

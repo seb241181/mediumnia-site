@@ -6,6 +6,7 @@ import IncompleteReservationsPanel from './IncompleteReservationsPanel.jsx'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../../lib/useAuth'
 import EmailQuestionsPanel from './EmailQuestionsPanel'
+import CampaignsPanel from './CampaignsPanel'
 import AccountingSection from './AccountingSection.jsx'
 import DailyPayments from './DailyPayments.jsx'
 import UnifiedAgenda from './UnifiedAgenda.jsx'
@@ -1827,6 +1828,8 @@ export default function RdvDashboard({ onBack, onOpenPublic, onOpenLumia }) {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   {/* Contenu de la rubrique choisie */}
                   <div className="md:col-span-2 space-y-5 min-w-0" style={activePanel === 'config' ? undefined : { gridColumn: '1 / -1' }}>
+                    {activePanel === 'campagnes' && <CampaignsPanel session={session} />}
+
                     {activePanel === 'email' && activePractitioner.slug === 'sebastien-seguin' && (
                       <EmailQuestionsPanel session={session} onChanged={() => loadAttention(session)} />
                     )}

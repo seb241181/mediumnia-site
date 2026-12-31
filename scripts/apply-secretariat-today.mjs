@@ -118,6 +118,7 @@ once(
 once(
   `          <PilotageDashboard demoMode />`,
   `          <SecretariatToday demoData={makeSecretariatDemo()} ownerFirstName="Sébastien" />
+          <div className="mt-8"><CampaignsPanel demoMode /></div>
           <div className="mt-8"><NewsletterPanel demoMode /></div>
           <details className="mt-5 rounded-2xl border border-gold/25 bg-white/80 px-4 py-2 sm:px-5">
             <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 font-georgia text-xl font-medium text-deep">Statistiques détaillées du site</summary>

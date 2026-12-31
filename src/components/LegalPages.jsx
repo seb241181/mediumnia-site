@@ -215,6 +215,19 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
         </p>
       </Section>
 
+      <Section title="Données collectées : campagnes et tirages offerts">
+        <p>
+          Pour recevoir un tirage offert, vous indiquez une adresse e-mail. Elle sert à vous envoyer un code, puis votre lecture.
+          Pour respecter la règle d’un cadeau par personne, nous gardons une empreinte illisible de cette adresse, pas l’adresse elle-même.
+          Les demandes sans suite sont effacées à la fin de la campagne.
+        </p>
+        <p>
+          Nous comptons les visites et les ouvertures par réseau d’origine (Facebook, Instagram, TikTok…) sans cookie ni identifiant,
+          et ne transmettons aucune donnée personnelle à ces réseaux. L’inscription aux actualités est facultative et n’a aucun effet sur le cadeau.
+          Finalité : attribuer le cadeau et éviter les abus. Base légale : exécution de votre demande et intérêt légitime.
+        </p>
+      </Section>
+
       <Section title="Données collectées : Agents MediumIA (espace Pro)">
         <p>
           L'espace Pro permet de créer des agents IA. Les données suivantes sont stockées dans Supabase :

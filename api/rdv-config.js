@@ -24,6 +24,7 @@ import { handleGiftCards } from '../lib/giftCards.js'
 import { handleFormationPath } from '../lib/formationPath.js'
 import { handleFormationRencontres } from '../lib/formationRencontresApi.js'
 import { handleDefi } from '../lib/defiIntuitionServer.js'
+import { handleCampaigns } from '../lib/campaigns.js'
 import { handleCspReport } from '../lib/cspReport.js'
 import { handleEmailQuestions } from '../lib/emailQuestions.js'
 import { handlePaymentHelp } from '../lib/paymentHelp.js'
@@ -110,6 +111,11 @@ export default async function handler(req, res) {
   const defiAction = req.query?.defiAction
   if (defiAction) {
     return handleDefi(req, res, defiAction)
+  }
+
+  const campaignAction = req.query?.campaignAction
+  if (campaignAction) {
+    return handleCampaigns(req, res, campaignAction)
   }
 
   const giftCardAction = req.query?.giftCardAction

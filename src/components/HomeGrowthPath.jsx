@@ -1,6 +1,7 @@
 // Blocs complémentaires de l'accueil : quiz gratuit et découverte de l'Arche.
 // Les anciennes sections éditoriales restent exclues de la page d'accueil.
 import { trackMediumiaMetric } from '../lib/mediumiaMetrics.js'
+import CampaignInvitation from './CampaignInvitation'
 
 function openWith(onOpen, metric) {
   return (event) => {
@@ -15,6 +16,8 @@ function openWith(onOpen, metric) {
 // payantes, et « Gratuit » se lit avant le titre (demande de Sébastien, 22/12/2026).
 export function QuizInvite({ onOpenQuiz }) {
   return (
+    <>
+    <CampaignInvitation />
     <section id="quiz" className="mx-auto max-w-6xl scroll-mt-28 px-6 pt-16" aria-labelledby="quiz-invite-title">
       <article className="rounded-3xl border-2 border-gold/60 bg-white p-7 shadow-[0_16px_44px_rgba(26,21,53,.08)] md:p-10 lg:p-12">
         <div className="grid gap-9 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
@@ -71,6 +74,7 @@ export function QuizInvite({ onOpenQuiz }) {
         </div>
       </article>
     </section>
+    </>
   )
 }
 

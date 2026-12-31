@@ -103,7 +103,7 @@ source = once(source, `  const canSeePilotage = practitioners.some(p => p.slug =
   if (start < 0 || end < start) throw new Error('Fenêtres du secrétariat : ancre absente : menu')
   source = source.slice(0, start) + `        {(canSeePilotage || practitioners.length > 0) && (
           <GestionNav value={screen} onChange={openScreen} counts={gestionCounts}
-            hidden={[canSeePilotage ? '' : 'aujourdhui', !activePractitioner || activePractitioner.slug === 'sebastien-seguin' ? '' : 'email']} />
+            hidden={[...(canSeePilotage ? [] : ['aujourdhui', 'campagnes']), !activePractitioner || activePractitioner.slug === 'sebastien-seguin' ? '' : 'email']} />
         )}
         <div className={screen === 'aujourdhui' ? 'sr-only' : 'mb-5 flex items-start justify-between gap-3'}>
           <div className="min-w-0">

@@ -7,6 +7,7 @@ export const GESTION_SCREENS = [
   { id: 'reglements', label: 'Règlements', title: 'Règlements', detail: 'Ce qui reste à encaisser, virements, remboursements.' },
   { id: 'livre', label: 'Comptes', title: 'Livre des comptes', detail: 'Encaissements du mois, export Excel.' },
   { id: 'email', label: 'E-mails', title: 'Guidances par e-mail', detail: 'Demandes payées et réponses écrites.' },
+  { id: 'campagnes', label: 'Campagnes', title: 'Campagnes', detail: 'Cadeaux d’événement : enveloppe, dates, quota, résultats.' },
   { id: 'config', label: 'Réglages', title: 'Réglages', detail: 'Google Agenda, prestations, horaires et congés.' },
 ]
 

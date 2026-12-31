@@ -59,3 +59,14 @@ test('annulation réussie lance la synchronisation Google durable', () => {
   assert.match(syncWorker, /\['deleted', 'already_deleted'\]/)
   assert.match(syncWorker, /manual_review/)
 })
+
+
+test('la confirmation sans remboursement proposée par Lumia est comprise', () => {
+  assert.deepEqual(parseBookingCancelChatCommand('GO #A1B2C3 sans remboursement'), { kind: 'approve', shortCode: '#A1B2C3' })
+  assert.deepEqual(parseBookingCancelChatCommand('GO #A1B2C3 sans remboursement automatique'), { kind: 'approve', shortCode: '#A1B2C3' })
+})
+
+test('un GO demandant un remboursement ne peut pas déclencher une annulation', () => {
+  assert.deepEqual(parseBookingCancelChatCommand('GO #A1B2C3 avec remboursement stp'), { kind: 'refund_requires_separate_action', shortCode: '#A1B2C3' })
+  assert.deepEqual(parseBookingCancelChatCommand('GO #A1B2C3 remboursement intégral'), { kind: 'refund_requires_separate_action', shortCode: '#A1B2C3' })
+})

@@ -9,7 +9,12 @@ import { claimGift, countOnce, loadCampaign, memory, readArrival, remember, requ
 
 // Durée de l'ouverture, réglée sur les étapes d'enveloppe.css.
 const OPENING_MS = 4250
+// Animations réduites : la même ouverture en fondu, sans aucun déplacement.
+const CALM_MS = 2000
 const calm = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+// Un code vient de partir : la personne revient de ses e-mails, elle retrouve sa place.
+const CODE_MS = 20 * 60_000
+const awaitsCode = (saved = memory()) => Boolean(saved.email) && Date.now() - (saved.sentAt || 0) < CODE_MS
 const day = (iso, back = 0) => new Date(Date.parse(iso) - back).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).replace(/^1 /, '1er ')
 const FALLBACK = 'Le service est momentanément indisponible. Réessayez dans quelques instants.'
 
@@ -28,7 +33,7 @@ function Cadeau({ campaign, start, source, link, reload }) {
   // Page rechargée pendant qu'on cherche le code dans ses e-mails : on y revient.
   const [pendingEmail] = useState(() => {
     const saved = memory()
-    return !link && saved.slug === campaign.slug && Date.now() - (saved.sentAt || 0) < 20 * 60_000 ? saved.email || '' : ''
+    return !link && saved.slug === campaign.slug && awaitsCode(saved) ? saved.email : ''
   })
   const [step, setStep] = useState(link ? 'link' : pendingEmail ? 'code' : 'offer')
   const [email, setEmail] = useState(pendingEmail)
@@ -152,7 +157,8 @@ export default function EnveloppePage() {
   const [arrival] = useState(() => readArrival())
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
-  const [stage, setStage] = useState(() => (arrival.link || memory().opened ? 'open' : 'sealed'))
+  // L'ouverture se joue à chaque visite, sauf si l'on vient chercher son cadeau.
+  const [stage, setStage] = useState(() => (arrival.link || awaitsCode() ? 'open' : 'sealed'))
   const titleRef = useRef(null)
   const byHand = useRef(false)
   // Vrai seulement après une ouverture animée : la lumière se retire alors sur la lettre.
@@ -171,10 +177,10 @@ export default function EnveloppePage() {
   useEffect(() => { if (slug) countOnce(slug, 'visit', arrival.source) }, [slug, arrival])
   useEffect(() => { if (campaign) document.title = `${campaign.name} | MediumIA` }, [campaign])
 
-  const reveal = useCallback(() => { remember({ opened: 1 }); setStage('open'); window.scrollTo(0, 0) }, [])
+  const reveal = useCallback(() => { setStage('open'); window.scrollTo(0, 0) }, [])
   useEffect(() => {
     if (stage !== 'opening') return undefined
-    const timer = setTimeout(reveal, OPENING_MS)
+    const timer = setTimeout(reveal, calm() ? CALM_MS : OPENING_MS)
     return () => clearTimeout(timer)
   }, [stage, reveal])
   useEffect(() => { if (stage === 'open' && byHand.current) titleRef.current?.focus({ preventScroll: true }) }, [stage])
@@ -182,8 +188,8 @@ export default function EnveloppePage() {
   function open() {
     byHand.current = true
     countOnce(slug, 'open', arrival.source)
-    // Second appui pendant l'animation, ou animations réduites : la carte tout de suite.
-    if (stage === 'opening' || calm()) reveal()
+    // Second appui pendant l'animation : la carte tout de suite.
+    if (stage === 'opening') reveal()
     else { setLit(true); setStage('opening') }
   }
 

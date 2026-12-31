@@ -19,7 +19,8 @@ La scène « forêt enchantée » et le plafond IA de 15 $ (`20261231223000_medi
 
 - `Foret.jsx` : décor plein écran (images peintes, fleurs qui respirent, brume, lucioles sur canevas). `Enveloppe.jsx` : l’enveloppe en calques. `enveloppe.css` : tous les mouvements ; seuls `transform` et `opacity` sont animés.
 - Ouverture en quatre secondes : la cire se fêle, le sceau éclate, le rabat s’ouvre, la carte monte, la lumière laisse place à la lettre. Un second appui ou « Passer l’animation » mène droit à la lettre. Animations réduites : la lettre s’affiche aussitôt.
-- Durée totale : `OPENING_MS` (`EnveloppePage.jsx`) et les délais d’`enveloppe.css` vont ensemble.
+- Durée totale : `OPENING_MS` (`EnveloppePage.jsx`) et les délais d’`enveloppe.css` vont ensemble. Animations réduites : `CALM_MS`, en fondus.
+- L’ouverture se joue à chaque visite, sauf si un code est attendu (20 minutes) ou si l’on arrive par le bouton de l’e-mail.
 - Images : `src/enveloppe/images/`, en WebP. Illustrations créées pour MediumIA avec une IA, puis découpées ; le symbole du sceau (sphère, orbite, étoile) est dessiné pour ChronoSphère.
 - Formats du décor : à changer ensemble dans `Foret.jsx` et dans le préchargement d’`enveloppe.html`.
 - Image de partage : `public/images/enveloppe/enveloppe-foret-partage.jpg`. Changer de nom de fichier à chaque nouvelle version, sinon Facebook garde l’ancienne.

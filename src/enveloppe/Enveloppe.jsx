@@ -28,15 +28,19 @@ const ECLATS = FELURES.map((crack, i) => {
   return { clipPath: `polygon(${points.map(([x, y]) => `${x}% ${y}%`).join(', ')})`, '--x': ENVOLS[i][0], '--y': ENVOLS[i][1], '--r': ENVOLS[i][2] }
 })
 
-export function Sceau({ seal }) {
+export function Sceau({ seal, entier = false }) {
   const image = SCEAUX[seal] || chronosphere
   return (
     <span className="env-sceau">
       <img className="env-cire" src={image} alt="" width="440" height="440" decoding="async" />
-      <span className="env-eclats">{ECLATS.map((style, i) => <img key={i} src={image} alt="" style={style} />)}</span>
-      <svg className="env-felures" viewBox="0 0 100 100" aria-hidden="true">
-        {FELURES.map((crack, i) => <polyline key={i} pathLength="1" points={[COEUR, ...crack].map((p) => p.join(',')).join(' ')} />)}
-      </svg>
+      {!entier && (
+        <>
+          <span className="env-eclats">{ECLATS.map((style, i) => <img key={i} src={image} alt="" style={style} />)}</span>
+          <svg className="env-felures" viewBox="0 0 100 100" aria-hidden="true">
+            {FELURES.map((crack, i) => <polyline key={i} pathLength="1" points={[COEUR, ...crack].map((p) => p.join(',')).join(' ')} />)}
+          </svg>
+        </>
+      )}
     </span>
   )
 }
@@ -66,7 +70,7 @@ export default function Enveloppe({ stage = 'sealed', seal = 'chronosphere', onO
               <img className="env-plein env-poche" src={poche} alt="" decoding="async" />
             </>
           )}
-          <Sceau seal={seal} />
+          <Sceau seal={seal} entier={simple} />
           <span className="env-eclair" />
         </span>
       </span>

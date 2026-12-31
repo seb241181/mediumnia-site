@@ -1,26 +1,14 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense } from 'react'
+import { useCampaignBanner } from '../lib/campaignBanner.js'
 import foret from '../enveloppe/images/foret-ordi-1280.webp'
 
 // Invitation à ouvrir l'enveloppe, posée avec les découvertes gratuites de l'accueil.
 // Ni fenêtre, ni bandeau : elle n'apparaît que pendant une campagne ouverte, plus bas
 // que la prise de rendez-vous, et ne déplace donc rien sous le doigt du visiteur.
 const Enveloppe = lazy(() => import('../enveloppe/Enveloppe.jsx'))
-const DEMO = { seal: 'chronosphere', name: 'L’Enveloppe des Possibles', giftTitle: 'Un tirage ChronoSphère complet offert', intro: 'Une enveloppe vous attend.' }
 
 export default function CampaignInvitation() {
-  const [campaign, setCampaign] = useState(null)
-  useEffect(() => {
-    let active = true
-    fetch('/api/rdv-config?campaignAction=banner')
-      .then((response) => (response.ok ? response.json() : {}))
-      .then((data) => {
-        // Site d'essai sans base : l'invitation se voit quand même. Jamais sur mediumia.fr.
-        const demo = data.configured === false && window.location.hostname.endsWith('.vercel.app')
-        if (active) setCampaign(data.campaign || (demo ? DEMO : null))
-      })
-      .catch(() => {})
-    return () => { active = false }
-  }, [])
+  const campaign = useCampaignBanner()
   if (!campaign) return null
   return (
     <section className="mx-auto max-w-6xl px-6 pt-16" aria-labelledby="enveloppe-invitation" data-campagne="invitation">

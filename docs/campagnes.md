@@ -10,6 +10,7 @@ La scène « forêt enchantée » et le plafond IA de 15 $ (`20261231223000_medi
 
 - Page publique : `/enveloppe` (`enveloppe.html`, `src/enveloppe/`). Page séparée du site, sans traceur ni script tiers.
 - Invitation d’accueil : `src/components/CampaignInvitation.jsx`, après la prise de rendez-vous, visible seulement pendant une campagne ouverte.
+- Petites enveloppes du premier écran : `src/components/PetitesEnveloppes.jsx`, un seul lien, mêmes conditions ; les deux annonces partagent la lecture de `src/lib/campaignBanner.js`.
 - Administration : `/rdv`, rubrique « Campagnes » (`src/components/rdv/CampaignsPanel.jsx`, `lib/campaignsAdmin.js`), réservée au compte MediumIA.
 - Serveur : `lib/campaigns.js`, appelé par `api/rdv-config.js?campaignAction=…` (limite de 12 fonctions Vercel).
 - Base : `supabase/migrations/20261231200000_mediumia_campaigns.sql`. Quota, dates, doublons et plafonds sont décidés là, sous verrou.

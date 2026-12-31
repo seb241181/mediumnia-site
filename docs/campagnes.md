@@ -2,7 +2,9 @@
 
 Première campagne : « L’Enveloppe des Possibles », du 1er au 7 janvier 2027 inclus (heure de Paris), 300 tirages ChronoSphère offerts.
 
-**Statut : prévisualisation. Rien n’est en Production.** La migration n’est pas appliquée sur la base Production et la campagne naît en brouillon.
+**Statut : le système est en Production, la campagne naît en brouillon** et ne s’ouvre qu’après « Activer » dans l’administration.
+
+La scène « forêt enchantée » et le plafond IA de 15 $ (`20261231223000_mediumia_campaigns_plafond_ia.sql`) sont en prévisualisation : ni l’un ni l’autre ne part en Production sans GO de Sébastien.
 
 ## Où se trouve quoi
 
@@ -11,6 +13,15 @@ Première campagne : « L’Enveloppe des Possibles », du 1er au 7 janvier 2027
 - Administration : `/rdv`, rubrique « Campagnes » (`src/components/rdv/CampaignsPanel.jsx`, `lib/campaignsAdmin.js`), réservée au compte MediumIA.
 - Serveur : `lib/campaigns.js`, appelé par `api/rdv-config.js?campaignAction=…` (limite de 12 fonctions Vercel).
 - Base : `supabase/migrations/20261231200000_mediumia_campaigns.sql`. Quota, dates, doublons et plafonds sont décidés là, sous verrou.
+
+## La scène de l’enveloppe
+
+- `Foret.jsx` : décor plein écran (images peintes, fleurs qui respirent, brume, lucioles sur canevas). `Enveloppe.jsx` : l’enveloppe en calques. `enveloppe.css` : tous les mouvements ; seuls `transform` et `opacity` sont animés.
+- Ouverture en quatre secondes : la cire se fêle, le sceau éclate, le rabat s’ouvre, la carte monte, la lumière laisse place à la lettre. Un second appui ou « Passer l’animation » mène droit à la lettre. Animations réduites : la lettre s’affiche aussitôt.
+- Durée totale : `OPENING_MS` (`EnveloppePage.jsx`) et les délais d’`enveloppe.css` vont ensemble.
+- Images : `src/enveloppe/images/`, en WebP. Illustrations créées pour MediumIA avec une IA, puis découpées ; le symbole du sceau (sphère, orbite, étoile) est dessiné pour ChronoSphère.
+- Formats du décor : à changer ensemble dans `Foret.jsx` et dans le préchargement d’`enveloppe.html`.
+- Image de partage : `public/images/enveloppe/enveloppe-foret-partage.jpg`. Changer de nom de fichier à chaque nouvelle version, sinon Facebook garde l’ancienne.
 
 ## Règles tenues par la base
 
@@ -24,6 +35,7 @@ Première campagne : « L’Enveloppe des Possibles », du 1er au 7 janvier 2027
 
 - Chaque cadeau envoie deux e-mails (code, puis lecture), sur le même compte Resend que les rendez-vous. Offre gratuite : 100 e-mails par jour. Réglage par défaut : 30 codes par jour, soit au plus 210 à 240 cadeaux sur la semaine. Pour les 300, augmenter l’offre Resend, puis « Codes par jour » dans l’administration.
 - Variable serveur nécessaire : `RDV_RATE_LIMIT_SECRET` (déjà utilisée par la prise de rendez-vous). La changer pendant une campagne ne fait perdre aucun cadeau : le lien reçu par e-mail le raccorde.
+- Plafond IA : 15 $ pour toute la campagne. Quand il est atteint, les lectures offertes s’arrêtent et les crédits sont conservés ; il se relève dans l’administration.
 - Coût IA : jetons réellement consommés multipliés par le tarif public (`lib/campaignAi.js`). À revoir si le modèle ou le tarif change.
 
 ## Mise en Production, après GO de Sébastien

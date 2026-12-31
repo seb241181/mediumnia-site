@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { MARKETING_CONSENT_TEXT } from '../../lib/marketingConsentText.js'
 import { DEFAULT_APPEARANCE } from '../../lib/campaignOptions.js'
 import { readChronosphereDraft, writeChronosphereDraft } from '../lib/chronosphereDraft.js'
-import Enveloppe, { Particules } from './Enveloppe.jsx'
+import Enveloppe from './Enveloppe.jsx'
+import Foret, { Lucioles } from './Foret.jsx'
 import { paletteStyle } from './palette.js'
 import { claimGift, countOnce, loadCampaign, memory, readArrival, remember, requestCode } from './api.js'
 
-const OPENING_MS = 1950
+// Durée de l'ouverture, réglée sur les étapes d'enveloppe.css.
+const OPENING_MS = 4250
 const calm = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 const day = (iso, back = 0) => new Date(Date.parse(iso) - back).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).replace(/^1 /, '1er ')
 const FALLBACK = 'Le service est momentanément indisponible. Réessayez dans quelques instants.'
@@ -153,6 +155,8 @@ export default function EnveloppePage() {
   const [stage, setStage] = useState(() => (arrival.link || memory().opened ? 'open' : 'sealed'))
   const titleRef = useRef(null)
   const byHand = useRef(false)
+  // Vrai seulement après une ouverture animée : la lumière se retire alors sur la lettre.
+  const [lit, setLit] = useState(false)
 
   const load = useCallback(async () => {
     setFailed(false)
@@ -180,14 +184,14 @@ export default function EnveloppePage() {
     countOnce(slug, 'open', arrival.source)
     // Second appui pendant l'animation, ou animations réduites : la carte tout de suite.
     if (stage === 'opening' || calm()) reveal()
-    else setStage('opening')
+    else { setLit(true); setStage('opening') }
   }
 
   const look = campaign?.appearance || DEFAULT_APPEARANCE
   const showLetter = campaign && stage === 'open' && (readable || arrival.link)
   return (
-    <div className="env-page" style={paletteStyle(look.palette)}>
-      <div className="env-ciel"><Particules level={look.particles} /></div>
+    <div className="env-page" data-env-scene="" style={paletteStyle(look.palette)}>
+      <Foret palette={look.palette} level={look.particles} stage={showLetter ? 'open' : stage === 'opening' ? 'opening' : 'sealed'} />
       <header className="env-entete"><a href="/" aria-label="MediumIA, accueil"><span className="env-symbole" aria-hidden="true" />MediumIA</a></header>
       {data?.demo && <p className="env-demo">Démonstration : rien n’est envoyé ni attribué. Le code est 123 456.</p>}
       <main className="env-scene-page">
@@ -205,12 +209,17 @@ export default function EnveloppePage() {
               <p className="env-intro">{readable || !data ? look.intro : ' '}</p>
             </div>
             <Enveloppe stage={stage === 'open' ? 'sealed' : stage} seal={look.seal} label={look.openLabel} onOpen={readable ? open : undefined} />
-            {readable && <button type="button" className="env-bouton env-ouvrir" onClick={open} tabIndex={stage === 'opening' ? -1 : undefined} style={stage === 'opening' ? { opacity: 0 } : undefined}>{look.openLabel}</button>}
+            {readable && (stage === 'opening'
+              ? <button type="button" className="env-lien env-passer" onClick={open}>Passer l’animation</button>
+              : <button type="button" className="env-bouton env-ouvrir" onClick={open}>{look.openLabel}</button>)}
             {data && !readable && <p className="env-etat" role="status">{CLOSED[campaign?.state]?.(campaign) || 'Aucune enveloppe ne vous attend pour le moment.'}</p>}
             {failed && <p className="env-etat" role="alert">{FALLBACK} <button type="button" className="env-lien" onClick={load}>Réessayer</button></p>}
           </>
         )}
       </main>
+      {!showLetter && <Lucioles avant level={look.particles} stage={stage} />}
+      {stage === 'opening' && <span className="env-lumiere env-lumiere-opening" aria-hidden="true" />}
+      {showLetter && lit && <span className="env-lumiere env-lumiere-open" aria-hidden="true" />}
       <footer className="env-liens"><a href="/rdv/sebastien-seguin">Prendre rendez-vous</a><a href="/chronosphere">ChronoSphère</a><a href="/confidentialite">Confidentialité</a></footer>
     </div>
   )

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { DEFAULT_APPEARANCE, LINK_SOURCES, PALETTES, PARTICLES, SEALS, campaignLink, cleanCampaign, sourceLabel } from '../../../lib/campaignOptions.js'
-import Enveloppe, { Particules } from '../../enveloppe/Enveloppe.jsx'
+import Enveloppe from '../../enveloppe/Enveloppe.jsx'
+import Foret, { Lucioles } from '../../enveloppe/Foret.jsx'
 import { paletteStyle } from '../../enveloppe/palette.js'
 
 // Campagnes événementielles : réglages, chiffres, liens à publier, activation et arrêt.
@@ -45,7 +46,7 @@ const day = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { 
 const EMPTY = { name: '', giftTitle: 'Un tirage ChronoSphère complet offert', giftDescription: 'Trois cartes choisies par vos nombres, reliées à votre thème natal et au ciel du moment.', message: '', appearance: DEFAULT_APPEARANCE, startDay: '', endDay: '', quota: 100, dailyEmailLimit: 30, aiBudgetUsd: 10 }
 // Chiffres fictifs de l'aperçu (?pilotage_demo=1 sur un site d'essai).
 const DEMO = [{
-  ...EMPTY, id: 'demo', slug: 'enveloppe-des-possibles', name: 'L’Enveloppe des Possibles', startDay: '2027-01-01', endDay: '2027-01-07', quota: 300, granted: 128, status: 'active', emergencyStop: false, state: 'open', aiBudgetUsd: 30,
+  ...EMPTY, id: 'demo', slug: 'enveloppe-des-possibles', name: 'L’Enveloppe des Possibles', startDay: '2027-01-01', endDay: '2027-01-07', quota: 300, granted: 128, status: 'active', emergencyStop: false, state: 'open', aiBudgetUsd: 15,
   message: 'Une nouvelle année s’ouvre devant vous. Et si les possibilités étaient plus nombreuses que vous ne l’imaginiez ?\n\nPour accompagner vos premiers pas en 2027, Sébastien et moi vous invitons à découvrir ChronoSphère.\n\nUn tirage vous est offert. Prenez le temps d’explorer ce qu’il pourrait éclairer dans votre cheminement.\n\nLumineuse année 2027.\n\nLumïa 💫',
   stats: {
     visits: 942, opens: 611, gifts: 128, draws: 97, buyers: 9, purchases: 11, purchasesCents: 21900, codesToday: 17,
@@ -126,12 +127,13 @@ function Preview({ form }) {
   const look = form.appearance
   return (
     <div className="self-start lg:sticky lg:top-4">
-      <div className="relative overflow-hidden rounded-2xl px-5 pb-10 pt-8 text-center" style={{ ...paletteStyle(look.palette), background: 'radial-gradient(circle at 50% 45%, var(--env-halo), var(--env-sky) 75%)', color: 'var(--env-light)' }}>
-        <Particules level={look.particles} />
+      <div data-env-scene="" className="relative isolate overflow-hidden rounded-2xl px-5 pb-10 pt-8 text-center" style={{ ...paletteStyle(look.palette), background: '#0b1d42', color: '#fff6dc', textShadow: '0 1px 10px #04081a' }}>
+        <Foret cadre palette={look.palette} level={look.particles} stage={play % 2 ? 'opening' : 'sealed'} />
         <p className="relative font-georgia text-2xl leading-tight">{form.name || 'Nom de la campagne'}</p>
-        <p className="relative mb-6 mt-2 font-georgia text-sm italic">{look.intro}</p>
-        <div className="flex justify-center"><Enveloppe key={play} small palette={look.palette} seal={look.seal} stage={play % 2 ? 'opening' : 'sealed'} /></div>
-        <p className="relative mx-auto mt-7 inline-block rounded-full px-6 py-2.5 font-georgia text-sm font-bold" style={{ background: 'var(--env-gold)', color: '#1a1535' }}>{look.openLabel}</p>
+        <p className="relative mb-12 mt-2 font-georgia text-sm italic">{look.intro}</p>
+        <div className="mx-auto max-w-[260px]"><Enveloppe key={play} seal={look.seal} stage={play % 2 ? 'opening' : 'sealed'} /></div>
+        <Lucioles avant level={look.particles} stage={play % 2 ? 'opening' : 'sealed'} />
+        <p className="relative mx-auto mt-12 inline-block rounded-full px-6 py-2.5 font-georgia text-sm font-bold" style={{ background: 'var(--env-gold)', color: '#1a1535', textShadow: 'none' }}>{look.openLabel}</p>
       </div>
       <button type="button" className={`${btn} mt-2 w-full`} onClick={() => setPlay((value) => value + 1)}>{play % 2 ? 'Refermer l’enveloppe' : 'Voir l’ouverture'}</button>
     </div>
@@ -182,9 +184,9 @@ function CampaignForm({ campaign, save, onDone }) {
         <p className={help}>Chaque cadeau envoie deux e-mails (le code, puis la lecture), sur le même compte que vos confirmations de rendez-vous. La limite de codes par jour protège ces confirmations.</p>
         <div><label className={label} htmlFor={`campagne-${id}-message`}>Message dans l’enveloppe</label><textarea id={`campagne-${id}-message`} className={field} rows={13} maxLength={2000} value={form.message} onChange={set('message')} /><p className={help}>Une ligne vide sépare deux paragraphes. Le message reste caché jusqu’au premier jour.</p></div>
         <div className="grid gap-4 sm:grid-cols-3">
-          {choice('palette', 'Couleurs', PALETTES)}
+          {choice('palette', 'Décor', PALETTES)}
           {choice('seal', 'Sceau', SEALS)}
-          {choice('particles', 'Particules', PARTICLES)}
+          {choice('particles', 'Lucioles', PARTICLES)}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div><label className={label} htmlFor={`campagne-${id}-intro`}>Phrase d’accueil</label><input id={`campagne-${id}-intro`} className={field} maxLength={120} value={form.appearance.intro} onChange={look('intro')} /></div>

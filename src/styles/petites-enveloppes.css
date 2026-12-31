@@ -25,7 +25,7 @@
 /* Tablette : la place entre le logo et le portrait suffit pour deux. */
 @media (min-width: 761px) and (max-width: 940px) {
   .pe-grande { left: 40%; }
-  .pe-gauche { display: none; }
+  .petites-enveloppes .pe-gauche { display: none; }
   .pe-droite { right: 0; top: -2%; }
 }
 

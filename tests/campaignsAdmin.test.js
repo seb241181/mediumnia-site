@@ -127,6 +127,21 @@ test('page de l’enveloppe : seule, légère, sans traceur, calme si les animat
   for (const [, block] of css.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n?\}\n/g)) assert.doesNotMatch(block, /\b(width|height|top|left|margin)\s*:/)
 })
 
+test('page de l’enveloppe : l’ouverture se joue à chaque visite, sauf pour qui vient chercher son cadeau', () => {
+  const page = read('src/enveloppe/EnveloppePage.jsx')
+  assert.match(page, /useState\(\(\) => \(arrival\.link \|\| awaitsCode\(\) \? 'open' : 'sealed'\)\)/)
+  assert.doesNotMatch(page, /opened/)
+  assert.match(page, /if \(stage === 'opening'\) reveal\(\)/)
+  // Animations réduites : une ouverture aussi, en fondus seulement.
+  const css = read('src/enveloppe/enveloppe.css')
+  const calm = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
+  for (const [, name] of calm.matchAll(/animation: (env-[\w-]+)/g)) {
+    const frames = css.match(new RegExp(`@keyframes ${name} \\{(.*)\\}`))[1]
+    assert.doesNotMatch(frames, /transform/, name)
+  }
+  assert.match(calm, /env-lumiere-opening \{ animation/)
+})
+
 test('accueil : l’invitation reste après la prise de rendez-vous, sans fenêtre ni bandeau', () => {
   const invitation = read('src/components/CampaignInvitation.jsx')
   assert.doesNotMatch(invitation, /position: ?fixed|className="[^"]*\bfixed\b|role="dialog"|aria-modal/)

@@ -189,9 +189,16 @@ span.env { cursor: default; }
 /* Écrans bas (téléphone couché) : l'enveloppe reste entière. */
 @media (max-height: 520px) and (orientation: landscape) { .env-page .env { width: min(40vw, 56vh); } .env-titre { font-size: 26px; } .env-scene-page { gap: 18px; } }
 
-/* Animations réduites : tout s'affiche, rien ne bouge. */
+/* Animations réduites : rien ne se déplace. L'ouverture reste, en fondus de deux secondes. */
 @media (prefers-reduced-motion: reduce) {
   .env-decor, .env-plan, .env-pose, .env-annonce { transition: none !important; }
   .env-plan, .env-lueurs, .env-brume, .env-annonce, .env *, .env *::before, .env-lumiere, .env-passer, .env-lettre, .env-message p { animation: none !important; }
   .env-lueurs { opacity: .5; }
+  .env-opening .env-pose { transform: rotate(-6deg); }
+  .env-opening .env-sceau { animation: env-disparait .55s .1s ease-in both !important; }
+  .env-opening .env-rabat { animation: env-disparait .55s .5s ease-in-out both !important; }
+  .env-opening .env-carte { transform: translate3d(0, -50%, 0); animation: env-parait .6s .7s ease-out both !important; }
+  .env-lumiere-opening { animation: env-emplit .6s 1.35s ease-in both !important; }
+  .env-lumiere-open { animation: env-retire 1s ease-out both !important; }
 }
+@keyframes env-parait { from { opacity: 0; } }

@@ -1,4 +1,4 @@
-/* global process, URL, Response, Buffer */
+/* global process, Buffer */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -61,6 +61,8 @@ test('accueil : invitation seulement pendant une campagne ouverte', async () => 
   reset()
   const open = await api('banner')
   assert.equal(open.data.campaign.name, CAMPAIGN.name)
+  assert.deepEqual(Object.keys(open.data.campaign), ['name', 'giftTitle', 'intro', 'seal'])
+  assert.equal(open.data.campaign.seal, 'chronosphere')
   assert.match(open.headers['Cache-Control'], /s-maxage=60/)
   reset({ mediumia_campaign_current: new Error('panne') })
   assert.deepEqual((await api('banner')).data, { campaign: null, configured: true })

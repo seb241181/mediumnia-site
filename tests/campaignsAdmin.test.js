@@ -1,9 +1,9 @@
-/* global URL */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { campaignState, campaignWindow, handleCampaignsAdmin } from '../lib/campaignsAdmin.js'
-import { DEFAULT_APPEARANCE, LINK_SOURCES, campaignLink, cleanAppearance, cleanCampaign, cleanSource, slugFor, sourceFrom, sourceLabel, withoutTracking } from '../lib/campaignOptions.js'
+import { DECORS } from '../src/enveloppe/palette.js'
+import { DEFAULT_APPEARANCE, LINK_SOURCES, PALETTES, SEALS, campaignLink, cleanAppearance, cleanCampaign, cleanSource, slugFor, sourceFrom, sourceLabel, withoutTracking } from '../lib/campaignOptions.js'
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -108,8 +108,14 @@ test('page de l’enveloppe : seule, légère, sans traceur, calme si les animat
   assert.match(read('vite.config.js'), /'enveloppe\.html'/)
   const { rewrites } = JSON.parse(read('vercel.json'))
   assert.ok(rewrites.some((r) => r.source === '/enveloppe' && r.destination === '/enveloppe.html'))
-  assert.ok(existsSync(new URL('../public/images/enveloppe/enveloppe-partage.jpg', import.meta.url)))
-  const files = ['main.jsx', 'EnveloppePage.jsx', 'Enveloppe.jsx', 'api.js', 'demo.js'].map((f) => read(`src/enveloppe/${f}`)).join('\n')
+  const shared = html.match(/og:image" content="https:\/\/mediumia\.fr\/([^"]+)"/)[1]
+  assert.ok(existsSync(new URL(`../public/${shared}`, import.meta.url)))
+  // Les images préchargées et chaque choix de l'administration existent vraiment.
+  const images = [...html.matchAll(/\/(src\/enveloppe\/images\/[\w-]+\.webp)/g)].map((m) => m[1])
+  assert.ok(images.length >= 5)
+  for (const path of [...images, ...Object.keys(SEALS).map((s) => `src/enveloppe/images/sceau-${s}.webp`)]) assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), path)
+  assert.deepEqual(Object.keys(DECORS), Object.keys(PALETTES))
+  const files = ['main.jsx', 'EnveloppePage.jsx', 'Enveloppe.jsx', 'Foret.jsx', 'api.js', 'demo.js'].map((f) => read(`src/enveloppe/${f}`)).join('\n')
   // Aucun pixel ni script publicitaire ; aucun service appelé en dehors du site.
   assert.doesNotMatch(html + files, /fbq|connect\.facebook|analytics\.tiktok|googletagmanager|gtag\(/)
   assert.doesNotMatch(files, /https?:\/\/(?!mediumia\.fr)/)

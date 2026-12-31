@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#070b22" />
+    <meta name="theme-color" content="#050a1e" />
     <!-- Page volontairement séparée du site : elle s'ouvre vite sur téléphone, sans charger
          le reste. Textes neutres : le contenu de la campagne vient du serveur. -->
     <title>Une enveloppe vous attend | MediumIA</title>
@@ -17,15 +17,18 @@
     <meta property="og:title" content="Une enveloppe vous attend" />
     <meta property="og:description" content="MediumIA a laissé un message pour vous. Ouvrez l’enveloppe pour découvrir l’attention qui vous est réservée." />
     <meta property="og:url" content="https://mediumia.fr/enveloppe" />
-    <meta property="og:image" content="https://mediumia.fr/images/enveloppe/enveloppe-partage.jpg" />
+    <meta property="og:image" content="https://mediumia.fr/images/enveloppe/enveloppe-foret-partage.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Enveloppe bleu nuit scellée d’or, sous un ciel étoilé" />
+    <meta property="og:image:alt" content="Enveloppe dorée scellée de cire bleu nuit, en lévitation dans une forêt enchantée" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Le décor part avant le script. Mêmes formats que src/enveloppe/Foret.jsx : à changer ensemble. -->
+    <link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(min-aspect-ratio: 1/1) and (min-width: 640px)" href="/src/enveloppe/images/foret-ordi-1280.webp" imagesrcset="/src/enveloppe/images/foret-ordi-1280.webp 1280w, /src/enveloppe/images/foret-ordi-2048.webp 2048w" imagesizes="100vw" />
+    <link rel="preload" as="image" type="image/webp" fetchpriority="high" media="not all and (min-aspect-ratio: 1/1) and (min-width: 640px)" href="/src/enveloppe/images/foret-tel-720.webp" imagesrcset="/src/enveloppe/images/foret-tel-720.webp 720w, /src/enveloppe/images/foret-tel-960.webp 960w, /src/enveloppe/images/foret-tel-1152.webp 1152w" imagesizes="80vw" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&display=swap" rel="stylesheet" />
-    <style>html{background:#070b22}body{margin:0}</style>
+    <style>html{background:#050a1e}body{margin:0}</style>
   </head>
   <body>
     <div id="root"></div>

@@ -1,113 +1,148 @@
-/* L'Enveloppe : bleu nuit et or. Toutes les classes commencent par « env » : ce style
-   sert aussi à l'aperçu de l'administration, sans toucher au reste du site.
+/* L'Enveloppe : une forêt enchantée, la nuit. Les images sont des illustrations peintes,
+   découpées en calques ; ici, on ne fait que les mettre en mouvement.
+   Toutes les classes commencent par « env » : ce style sert aussi à l'accueil et à l'aperçu
+   de l'administration, sans toucher au reste du site.
    Seuls transform et opacity sont animés : fluide sur un téléphone modeste. */
 
 .env-page {
-  position: relative; isolation: isolate; overflow-x: clip; box-sizing: border-box;
+  position: relative; isolation: isolate; box-sizing: border-box;
+  /* Halo, rayons et éclats débordent : la page ne doit pas s'allonger pour eux. */
+  overflow: hidden; overflow: clip;
   min-height: 100vh; min-height: 100svh;
   display: flex; flex-direction: column;
-  padding: max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
-  color: var(--env-light); background: var(--env-sky);
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  color: var(--env-light); background: #050a1e;
   font-family: Georgia, 'Times New Roman', serif; line-height: 1.6;
   -webkit-text-size-adjust: 100%;
 }
 .env-page *, .env-page *::before, .env-page *::after { box-sizing: border-box; }
-.env-ciel { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.env-ciel::before { content: ''; position: absolute; left: 50%; top: 40%; width: max(130vw, 900px); aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(circle, var(--env-halo) 0%, color-mix(in srgb, var(--env-halo) 45%, transparent) 32%, transparent 66%); }
-/* Étoiles fixes : visibles aussi quand les animations sont réduites. */
-.env-ciel::after {
-  content: ''; position: absolute; inset: 0; opacity: .75;
-  background-image:
-    radial-gradient(1.4px 1.4px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 78% 12%, #fff, transparent),
-    radial-gradient(1.6px 1.6px at 64% 30%, var(--env-gold), transparent), radial-gradient(1px 1px at 30% 44%, #fff, transparent),
-    radial-gradient(1.2px 1.2px at 88% 56%, #fff, transparent), radial-gradient(1.5px 1.5px at 8% 68%, var(--env-gold), transparent),
-    radial-gradient(1px 1px at 46% 78%, #fff, transparent), radial-gradient(1.3px 1.3px at 72% 88%, #fff, transparent);
-  background-size: 340px 460px;
+
+/* Le décor. Fixe : la lettre défile devant la forêt. */
+.env-decor {
+  position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; z-index: -1; overflow: hidden; pointer-events: none;
+  background: radial-gradient(90% 60% at 50% 56%, #1b4774 0%, #0b1d42 58%, #050a1e 100%);
+  transition: transform 4.2s cubic-bezier(.45, .05, .35, 1);
 }
-.env-particules { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.env-particules i {
-  position: absolute; width: var(--taille); height: var(--taille); border-radius: 50%;
-  background: var(--env-light); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--env-gold) 60%, transparent);
-  opacity: 0; animation: env-flotte var(--duree) linear var(--retard) infinite; will-change: transform, opacity;
-}
-@keyframes env-flotte {
-  0% { transform: translate3d(0, 40px, 0) scale(.6); opacity: 0; }
-  25% { opacity: .85; } 70% { opacity: .5; }
-  100% { transform: translate3d(var(--derive), -150px, 0) scale(1); opacity: 0; }
-}
+.env-decor-cadre { position: absolute; inset: 0; height: auto; z-index: 0; }
+.env-decor-opening { transform: scale(1.12); }
+.env-plan { position: absolute; inset: 0; opacity: 0; transform: scale(1.09); transition: opacity 1.3s ease-out; animation: env-avance 34s ease-in-out infinite alternate; }
+.env-decor-pret .env-plan { opacity: 1; }
+@keyframes env-avance { from { transform: scale(1.09); } to { transform: scale(1.01); } }
+.env-foret, .env-lueurs { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 50%; }
+/* Couleur choisie dans l'administration : le ciel et les arbres seulement. */
+.env-teinte { position: absolute; inset: 0; mix-blend-mode: hue; -webkit-mask: linear-gradient(#000 48%, transparent 74%); mask: linear-gradient(#000 48%, transparent 74%); }
+/* Les fleurs et le chemin respirent : seule leur lueur, dans un calque à part, varie. */
+.env-lueurs { opacity: .3; animation: env-fleurs 5.6s ease-in-out infinite; }
+@keyframes env-fleurs { 0%, 100% { opacity: .12; } 50% { opacity: 1; } }
+.env-brume { position: absolute; left: -30%; width: 160%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, rgba(150, 200, 245, .3), rgba(120, 175, 235, .1) 55%, transparent); }
+.env-brume-1 { top: 42%; animation: env-brume 27s ease-in-out infinite alternate; }
+.env-brume-2 { top: 60%; opacity: .75; animation: env-brume 36s ease-in-out -12s infinite alternate-reverse; }
+@keyframes env-brume { from { transform: translate3d(-11%, 0, 0); } to { transform: translate3d(11%, -7%, 0) scale(1.08); } }
+.env-lucioles { position: absolute; inset: 0; width: 100%; height: 100%; }
+.env-lucioles-avant { z-index: 3; pointer-events: none; }
+.env-page > .env-lucioles-avant { position: fixed; }
+/* Assombrit le haut et le bas, où se lisent les textes. */
+.env-voile { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 8, 26, .5) 0%, rgba(4, 8, 26, .2) 26%, transparent 44%, transparent 78%, rgba(4, 8, 26, .66) 100%); }
+.env-decor-open .env-voile { background: rgba(4, 8, 26, .5); }
 
 .env-entete { display: flex; justify-content: center; }
-.env-entete a { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: var(--env-gold); text-decoration: none; font-size: 15px; letter-spacing: .22em; text-transform: uppercase; }
+.env-entete a { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: #f0d796; text-decoration: none; font-size: 15px; letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 1px 10px #04081a; }
 .env-entete .env-symbole { width: 40px; height: 30px; }
 .env-symbole { display: block; background: currentColor; -webkit-mask: url('/images/brand/MEDIUMIA_symbol_header.png') center / contain no-repeat; mask: url('/images/brand/MEDIUMIA_symbol_header.png') center / contain no-repeat; }
 
-.env-scene-page { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(20px, 4.5vh, 40px); padding: 18px 0; text-align: center; }
-/* Le titre s'efface pendant l'ouverture : le rabat passe devant lui. */
-.env-annonce { transition: opacity .5s; }
-.env-efface { opacity: 0; }
-.env-titre { margin: 0; font-family: 'Bodoni Moda', Didot, Georgia, serif; font-weight: 400; font-size: clamp(30px, 8.4vw, 54px); line-height: 1.12; color: var(--env-light); text-wrap: balance; }
-.env-intro { margin: 12px auto 0; max-width: 32ch; font-size: clamp(17px, 4.4vw, 21px); color: color-mix(in srgb, var(--env-light) 82%, transparent); font-style: italic; text-wrap: balance; }
+.env-scene-page { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(22px, 5.4vh, 52px); padding: 8px 0 14px; text-align: center; }
+/* Le titre s'efface pendant l'ouverture : la carte monte devant lui. */
+.env-annonce { transition: opacity .6s; animation: env-pose 1.5s .15s both; }
+.env-annonce.env-efface { opacity: 0; animation: none; }
+@keyframes env-pose { from { opacity: 0; } }
+.env-titre { margin: 0; font-family: 'Bodoni Moda', Didot, Georgia, serif; font-weight: 400; font-size: clamp(31px, 8.6vw, 58px); line-height: 1.1; color: #fff6dc; text-wrap: balance; text-shadow: 0 0 26px rgba(4, 8, 26, .9), 0 2px 12px rgba(4, 8, 26, .85); }
+.env-intro { margin: 10px auto 0; max-width: 32ch; font-size: clamp(18px, 4.6vw, 22px); color: #f6e8c4; font-style: italic; text-wrap: balance; text-shadow: 0 0 16px #04081a, 0 1px 8px #04081a; }
 
-/* L'enveloppe */
-.env { display: block; width: min(86vw, 430px); padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; border-radius: 12px; }
-span.env, .env:disabled { cursor: default; }
-.env-petite { width: min(100%, 260px); }
-.env:focus-visible, .env-page :focus-visible { outline: 2px solid var(--env-gold); outline-offset: 5px; }
-.env-scene { position: relative; display: block; width: 100%; aspect-ratio: 420 / 280; perspective: 1100px; animation: env-respire 6s ease-in-out infinite; }
-@keyframes env-respire { 50% { transform: translateY(-7px); } }
-.env-scene > * { position: absolute; }
-.env-ombre { left: 6%; right: 6%; bottom: -9%; height: 14%; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(16px); }
-.env-dos { inset: 0; border-radius: 10px; border-top: 1.6px solid var(--env-gold); background: linear-gradient(180deg, var(--env-sky), var(--env-fold)); }
-.env-carte { left: 5.5%; right: 5.5%; top: 6%; bottom: 7%; z-index: 1; border-radius: 6px; background: linear-gradient(160deg, #fffdf6, #f3e6c4); color: #a87a22; display: block; padding: 9px; }
-.env-carte-filet { display: flex; height: 100%; justify-content: center; padding-top: 7%; border: 1px solid currentColor; border-radius: 3px; }
-.env-carte .env-symbole { width: 27%; height: 34%; } .env-carte svg { width: 16%; height: 28%; }
-.env-poche { inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 -2px 6px rgba(0, 0, 0, .3)); }
-.env-cote { fill: var(--env-fold); } .env-bas { fill: var(--env-paper); }
-.env-lisere { fill: none; stroke: var(--env-gold); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-.env-lisere-fin { stroke-width: 1; opacity: .5; }
-.env-rabat { inset: 0 0 auto; z-index: 3; height: 67.9%; transform-origin: 50% 0; filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .38)); }
-.env-rabat svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.env-rabat-fond { fill: var(--env-flap); }
-.env-eclat { z-index: 4; left: 50%; top: 40%; width: 150%; aspect-ratio: 1; margin: -75% 0 0 -75%; border-radius: 50%; background: radial-gradient(circle, #fffbe9 0%, color-mix(in srgb, var(--env-light) 70%, transparent) 22%, transparent 62%); opacity: 0; pointer-events: none; }
-.env-sceau { z-index: 5; left: 50%; top: 62%; width: 22%; aspect-ratio: 1; margin: -11% 0 0 -11%; }
-.env-sceau::before { content: ''; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--env-gold) 55%, transparent), transparent 66%); animation: env-pulse 3.4s ease-in-out infinite; }
-@keyframes env-pulse { 0%, 100% { opacity: .35; transform: scale(.94); } 50% { opacity: .85; transform: scale(1.08); } }
-.env-sceau-moitie { position: absolute; inset: 0; }
-/* Entier tant que rien n'est ouvert : la cassure n'apparaît qu'à l'ouverture. */
-.env-sceau-droite { visibility: hidden; }
-.env-opening .env-sceau-droite { visibility: visible; }
-.env-opening .env-sceau-gauche { clip-path: polygon(-10% -10%, 54% -10%, 46% 22%, 56% 40%, 45% 62%, 53% 82%, 48% 110%, -10% 110%); }
-.env-opening .env-sceau-droite { clip-path: polygon(110% -10%, 54% -10%, 46% 22%, 56% 40%, 45% 62%, 53% 82%, 48% 110%, 110% 110%); }
-.env-cire { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 47% 53% 51% 49% / 52% 48% 53% 47%; color: #5b3d0b; background: radial-gradient(circle at 34% 28%, #fff1c2 0%, #e6c067 30%, #bf8f33 68%, #8d6419 100%); box-shadow: inset 0 0 0 3px rgba(255, 240, 190, .35), inset 0 -6px 10px rgba(80, 50, 5, .45), 0 5px 12px rgba(0, 0, 0, .5); }
-.env-cire .env-symbole { width: 66%; height: 52%; } .env-cire svg { width: 48%; height: 48%; }
-.env-fissure { position: absolute; left: 50%; top: -14%; width: 3px; height: 128%; margin-left: -1.5px; border-radius: 3px; background: #fffbe9; box-shadow: 0 0 12px 4px var(--env-light); opacity: 0; transform: scaleY(0); }
+/* L'enveloppe, calque par calque */
+.env { position: relative; display: block; width: min(83vw, 540px, 72vh); max-width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; border-radius: 10px; }
+span.env { cursor: default; }
+/* Halo et rayons débordent du bouton : ils ne doivent jamais capter un appui voisin. */
+.env * { pointer-events: none; }
+.env img { max-width: none; }
+.env:focus-visible, .env-page :focus-visible { outline: 2px solid #ffe6a3; outline-offset: 6px; }
+.env-vol, .env-pose, .env-corps { position: relative; display: block; width: 100%; }
+.env-vol { animation: env-levite 7.6s ease-in-out infinite; }
+@keyframes env-levite { 0%, 100% { transform: translate3d(0, 7px, 0) rotate(-.7deg); } 50% { transform: translate3d(0, -11px, 0) rotate(.9deg); } }
+.env-pose { transform: rotate(-6deg); transition: transform 1.1s cubic-bezier(.4, 0, .2, 1); }
+.env-corps { aspect-ratio: 1200 / 705; perspective: 1500px; }
+.env-corps > * { position: absolute; }
+.env-plein { inset: 0; width: 100%; height: 100%; }
+.env-fond { z-index: 0; visibility: hidden; }
+.env-poche { z-index: 3; }
+/* La lumière déborde du papier, et respire. */
+.env-halo { position: absolute; left: -26.5%; top: -51.5%; width: 153%; height: 203%; animation: env-souffle 5.6s ease-in-out infinite; }
+@keyframes env-souffle { 0%, 100% { opacity: .5; transform: scale(.975); } 50% { opacity: 1; transform: scale(1.035); } }
+.env-rabat { z-index: 4; inset: 0 0 auto; height: 74.18%; transform-origin: 50% 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+.env-rabat img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.env-rabat-dehors { filter: drop-shadow(0 5px 7px rgba(62, 30, 4, .6)); }
+.env-rabat-dedans { transform: rotateX(180deg); }
+/* La carte attend dans la poche : rien ne dépasse sous l'enveloppe. */
+.env-fente { z-index: 2; inset: 0; clip-path: inset(-330% -30% .8% -30%); visibility: hidden; }
+.env-carte { position: absolute; left: 7%; top: 21%; width: 86%; height: auto; aspect-ratio: 1065 / 1854; border-radius: 2px; }
+.env-rayons { position: absolute; left: 50%; top: 40%; width: 230%; aspect-ratio: 1; margin: -115% 0 0 -115%; opacity: 0; border-radius: 50%; background: repeating-conic-gradient(from 8deg, rgba(255, 232, 170, .5) 0deg 3deg, transparent 8deg 17deg, rgba(255, 244, 214, .34) 20deg 22deg, transparent 27deg 40deg); -webkit-mask: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, .4) 45%, transparent 92%); mask: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, .4) 45%, transparent 92%); }
+.env-eclair { z-index: 6; left: 50%; top: 66%; width: 130%; aspect-ratio: 1; margin: -65% 0 0 -65%; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, #fffdf2 0%, rgba(255, 236, 178, .85) 16%, rgba(255, 205, 110, .3) 42%, transparent 82%); }
 
-/* Ouverture : sceau, rabat, carte, lumière. Moins de deux secondes. */
-.env-opening .env-scene { animation: none; }
-.env-opening .env-sceau::before { animation: none; opacity: 0; transition: opacity .3s; }
-.env-opening .env-fissure { animation: env-fissure .55s ease-out forwards; }
-.env-opening .env-sceau-gauche { animation: env-sceau-g .75s .36s cubic-bezier(.4, 0, .7, 1) forwards; }
-.env-opening .env-sceau-droite { animation: env-sceau-d .75s .36s cubic-bezier(.4, 0, .7, 1) forwards; }
-.env-opening .env-rabat { animation: env-rabat .7s .6s cubic-bezier(.5, 0, .3, 1) forwards; }
-.env-opening .env-carte { animation: env-carte .85s 1s cubic-bezier(.22, .8, .3, 1) forwards; }
-.env-opening .env-eclat { animation: env-eclat 1s 1s ease-in forwards; }
-@keyframes env-fissure { 0% { opacity: 0; transform: scaleY(0); } 55% { opacity: 1; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(1); } }
-@keyframes env-sceau-g { to { transform: translate(-46%, 34%) rotate(-24deg); opacity: 0; } }
-@keyframes env-sceau-d { to { transform: translate(46%, 40%) rotate(22deg); opacity: 0; } }
+/* Le sceau : entier, puis fêlé, puis en éclats. */
+.env-sceau { z-index: 5; left: 50%; top: 66%; width: 27%; aspect-ratio: 1; margin: -13.5% 0 0 -13.5%; filter: drop-shadow(0 6px 8px rgba(50, 22, 0, .55)); }
+.env-sceau::before { content: ''; position: absolute; inset: -36%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 247, 214, .95) 40%, rgba(255, 214, 120, .5) 62%, transparent); animation: env-souffle 3.8s ease-in-out infinite; }
+.env-cire, .env-eclats, .env-eclats img, .env-felures { position: absolute; inset: 0; width: 100%; height: 100%; }
+.env-eclats { visibility: hidden; }
+.env-felures { overflow: visible; opacity: 0; fill: none; stroke: #fff4cf; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* Ouverture, en un seul mouvement de quatre secondes :
+   0 s elle se redresse, 0,2 s la cire se fêle, 0,75 s le sceau éclate,
+   1,1 s le rabat s'ouvre, 1,9 s la carte monte, 3,3 s la lumière emplit l'écran. */
+.env-opening .env-vol { animation: none; }
+.env-opening .env-pose { transform: translate3d(0, 9%, 0) rotate(0deg) scale(1.03); }
+.env-opening .env-halo { animation: env-embrase 3.6s .5s both; }
+@keyframes env-embrase { 0% { opacity: .7; transform: none; } 30%, 100% { opacity: 1; transform: scale(1.13); } }
+.env-opening .env-fond, .env-opening .env-fente { visibility: visible; }
+.env-opening .env-felures { animation: env-felure .62s .18s ease-in both; }
+@keyframes env-felure { 0% { opacity: 1; stroke-dashoffset: 1; } 82% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+.env-opening .env-sceau::before { animation: env-disparait .3s .72s both; }
+.env-opening .env-cire { animation: env-disparait .01s .76s both; }
+@keyframes env-disparait { to { opacity: 0; } }
+.env-opening .env-eclats { visibility: visible; }
+.env-opening .env-eclats img { animation: env-envol 1.35s .75s cubic-bezier(.12, .7, .4, 1) both; }
+@keyframes env-envol {
+  0% { transform: none; opacity: 1; }
+  55% { opacity: 1; }
+  100% { transform: translate3d(var(--x), calc(var(--y) + 60%), 0) rotate(var(--r)) scale(.72); opacity: 0; }
+}
+.env-opening .env-eclair { animation: env-eclair 1.1s .7s ease-out both; }
+@keyframes env-eclair { 0% { opacity: 0; transform: scale(.2); } 16% { opacity: 1; transform: scale(.62); } 100% { opacity: 0; transform: scale(1.35); } }
+.env-opening .env-rabat { animation: env-rabat 1s 1.08s cubic-bezier(.5, 0, .25, 1) both; }
 /* À mi-course, le rabat passe derrière la carte. */
-@keyframes env-rabat { 0% { transform: rotateX(0); z-index: 3; } 50% { z-index: 3; } 51% { z-index: 0; } 100% { transform: rotateX(180deg); z-index: 0; } }
-@keyframes env-carte { to { transform: translateY(-41%); } }
-@keyframes env-eclat { 0% { opacity: 0; transform: scale(.35); } 100% { opacity: 1; transform: scale(1.25); } }
+@keyframes env-rabat { 0% { transform: rotateX(0deg); z-index: 4; } 50% { z-index: 4; } 51% { z-index: 1; } 100% { transform: rotateX(180deg); z-index: 1; } }
+.env-opening .env-carte { animation: env-monte 1.9s 1.85s cubic-bezier(.3, .05, .2, 1) both; }
+@keyframes env-monte { to { transform: translate3d(0, -50%, 0); } }
+.env-opening .env-rayons { animation: env-rayons 2.9s 1.3s ease-out both; }
+@keyframes env-rayons { 0% { opacity: 0; transform: rotate(-9deg) scale(.7); } 35% { opacity: .95; } 100% { opacity: .85; transform: rotate(11deg) scale(1.08); } }
+
+/* Invitation de l'accueil : enveloppe fermée d'un seul calque. */
+.env-simple { width: 100%; }
+
+/* La lumière de la carte emplit l'écran, puis se retire sur la lettre. */
+.env-lumiere { position: fixed; inset: 0; z-index: 4; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 42%, #fffef8 0%, #fdf1d0 52%, #f2d391 100%); }
+.env-lumiere-opening { animation: env-emplit .95s 3.3s ease-in both; }
+.env-lumiere-open { animation: env-retire 1.25s ease-out both; }
+@keyframes env-emplit { to { opacity: 1; } }
+@keyframes env-retire { from { opacity: 1; } to { opacity: 0; } }
 
 /* La carte lumineuse */
 .env-lettre {
-  position: relative; width: min(100%, 580px); margin: 0 auto; padding: clamp(26px, 6.5vw, 46px) clamp(20px, 6vw, 46px);
-  border-radius: 16px; text-align: left; color: #2a2140;
-  background: radial-gradient(120% 70% at 50% 0%, #fffefa 0%, #fdf6e2 55%, #f5e7c6 100%);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--env-gold) 80%, transparent), 0 0 70px 6px color-mix(in srgb, var(--env-gold) 34%, transparent), 0 26px 60px rgba(0, 0, 0, .5);
-  animation: env-apparait .8s cubic-bezier(.2, .8, .3, 1) both;
+  position: relative; width: min(100%, 600px); margin: 0 auto; padding: clamp(30px, 8vw, 52px) clamp(24px, 7.4vw, 62px) clamp(74px, 20vw, 108px);
+  text-align: left; color: #2a2140; background: #fdf8e8;
+  /* La carte peinte s'étire entre ses quatre coins ornés, quelle que soit la longueur du texte. */
+  border: 1px solid transparent; border-image: url('./images/carte.webp') 156 fill / clamp(66px, 18.5vw, 108px) stretch;
+  box-shadow: 0 0 46px 4px rgba(255, 224, 150, .5), 0 0 130px 26px rgba(255, 205, 110, .26), 0 26px 60px rgba(0, 0, 0, .5);
+  animation: env-apparait 1.1s cubic-bezier(.2, .8, .3, 1) both;
 }
-.env-lettre::before { content: ''; position: absolute; inset: 9px; border: 1px solid color-mix(in srgb, var(--env-gold) 75%, transparent); border-radius: 10px; pointer-events: none; }
 @keyframes env-apparait { from { opacity: 0; transform: translateY(22px) scale(.97); } }
 .env-lettre > .env-symbole { width: 74px; height: 56px; margin: 0 auto 10px; color: #b0842c; }
 .env-lettre h1, .env-lettre h2 { margin: 0; font-family: 'Bodoni Moda', Didot, Georgia, serif; font-weight: 500; line-height: 1.18; text-align: center; color: #1a1535; text-wrap: balance; }
@@ -129,7 +164,9 @@ span.env, .env:disabled { cursor: default; }
 .env-bouton:hover { filter: brightness(1.05); } .env-bouton:disabled { opacity: .65; cursor: progress; }
 .env-lettre .env-bouton { color: #f8e9bd; background: linear-gradient(180deg, #22336f, #0f1740); }
 .env-lettre .env-bouton:hover { filter: brightness(1.15); }
-.env-ouvrir { width: auto; min-width: min(82vw, 280px); margin: 0; }
+.env-ouvrir { width: auto; min-width: min(82vw, 290px); margin: 0; box-shadow: 0 0 0 1px rgba(255, 246, 214, .55), 0 0 34px rgba(255, 210, 120, .5), 0 8px 22px rgba(4, 8, 26, .6); }
+/* Même hauteur que le bouton qu'il remplace : rien ne bouge. Toujours devant les éclats. */
+.env-lien.env-passer { position: relative; z-index: 2; min-height: 46px; margin: 4px 0; padding: 6px 20px; border-radius: 999px; background: rgba(4, 8, 26, .66); color: #fff6dc; font-size: 16px; text-decoration: none; animation: env-pose .5s .5s both; }
 .env-lien { display: inline-flex; min-height: 44px; align-items: center; padding: 6px 2px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 15px; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
 .env-champ { display: block; margin-top: 18px; font-weight: 700; font-size: 16px; }
 .env-champ input { display: block; width: 100%; min-height: 52px; margin-top: 6px; padding: 11px 14px; border: 1px solid #a58a4c; border-radius: 10px; background: #fff; color: #1a1535; font: 400 17px Georgia, serif; }
@@ -144,16 +181,17 @@ span.env, .env:disabled { cursor: default; }
 .env-info { padding: 11px 13px; border-radius: 9px; background: #e9ecf8; color: #1f2a5a; font-size: 15px !important; }
 .env-piege { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
-.env-etat { max-width: 34ch; margin: 0; font-size: clamp(17px, 4.4vw, 20px); }
+.env-etat { max-width: 34ch; margin: 0; padding: 12px 20px; border-radius: 14px; background: rgba(4, 8, 26, .62); font-size: clamp(17px, 4.4vw, 20px); color: #fff6dc; }
 .env-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; padding-top: 10px; font-size: 14px; }
-.env-liens a { display: inline-flex; min-height: 44px; align-items: center; color: color-mix(in srgb, var(--env-light) 85%, transparent); text-underline-offset: 4px; }
-.env-demo { margin: 0 auto 8px; max-width: 580px; padding: 9px 14px; border: 1px dashed var(--env-gold); border-radius: 9px; font-size: 14px; text-align: center; color: var(--env-light); }
+.env-liens a { display: inline-flex; min-height: 44px; align-items: center; color: #f6e8c4; text-underline-offset: 4px; text-shadow: 0 0 10px #04081a, 0 1px 5px #04081a; }
+.env-demo { margin: 0 auto 8px; max-width: 580px; padding: 9px 14px; border: 1px dashed var(--env-gold); border-radius: 9px; font-size: 14px; text-align: center; color: #fff6dc; background: rgba(4, 8, 26, .6); }
 
 /* Écrans bas (téléphone couché) : l'enveloppe reste entière. */
-@media (max-height: 520px) and (orientation: landscape) { .env-page .env { width: min(46vw, 300px); } .env-titre { font-size: 26px; } }
+@media (max-height: 520px) and (orientation: landscape) { .env-page .env { width: min(40vw, 56vh); } .env-titre { font-size: 26px; } .env-scene-page { gap: 18px; } }
 
 /* Animations réduites : tout s'affiche, rien ne bouge. */
 @media (prefers-reduced-motion: reduce) {
-  .env-particules { display: none; }
-  .env *, .env-scene, .env-sceau::before, .env-lettre, .env-message p { animation: none !important; transition: none !important; }
+  .env-decor, .env-plan, .env-pose, .env-annonce { transition: none !important; }
+  .env-plan, .env-lueurs, .env-brume, .env-annonce, .env *, .env *::before, .env-lumiere, .env-passer, .env-lettre, .env-message p { animation: none !important; }
+  .env-lueurs { opacity: .5; }
 }

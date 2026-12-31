@@ -8,6 +8,10 @@
   },
   "rewrites": [
     {
+      "source": "/enveloppe",
+      "destination": "/enveloppe.html"
+    },
+    {
       "source": "/lumia",
       "destination": "/index.html"
     },

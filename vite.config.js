@@ -30,4 +30,6 @@ if (process.env.MEDIUMIA_ISOLATED_TEST === 'true') {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [publicPriceLabels(), react()],
+  // Deux pages : le site, et l'enveloppe des campagnes, seule et légère.
+  build: { rolldownOptions: { input: ['index.html', 'enveloppe.html'] } },
 })

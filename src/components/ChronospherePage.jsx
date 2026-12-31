@@ -254,6 +254,19 @@ function TextBlock({ content }) {
 
 const PENDING_PAYMENT_KEY = 'chronosphere_packPendingPayment'
 const PACK_TOKEN_KEY = 'chronosphere_packToken'
+// Un tirage offert passe devant un pack payé déjà présent dans ce navigateur, sans le
+// faire oublier : le pack est mis de côté, puis revient une fois le tirage offert utilisé.
+const PACK_ASIDE_KEY = 'chronosphere_packToken_en_attente'
+function readStoredPack() { try { return localStorage.getItem(PACK_TOKEN_KEY) } catch { return null } }
+function setPackAside(token) { try { localStorage.setItem(PACK_ASIDE_KEY, token) } catch {} }
+function forgetPack() {
+  try {
+    const aside = localStorage.getItem(PACK_ASIDE_KEY)
+    localStorage.removeItem(PACK_ASIDE_KEY)
+    if (aside) localStorage.setItem(PACK_TOKEN_KEY, aside)
+    else localStorage.removeItem(PACK_TOKEN_KEY)
+  } catch {}
+}
 const LEGACY_PENDING_PAYMENT_KEY = 'chronosphere_drawToken'
 
 // ── Avis ChronoSphère (uniquement ceux déposés pour ChronoSphère) ──────────
@@ -409,6 +422,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
     const packToken = parseChronosphereResumeHash(hash)
     const cleanUrl = chronosphereUrlWithoutFragment(window.location)
     window.history.replaceState(window.history.state, '', cleanUrl)
+    const previousPack = readStoredPack()
     try { localStorage.removeItem(PACK_TOKEN_KEY) } catch {}
 
     setDrawToken(null)
@@ -433,18 +447,21 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
         if (cancelled) return
         const resume = resolveChronosphereResumeStatus(ok, data)
         if (resume.kind === 'active') {
+          const offered = resume.creditsTotal === 1
+          if (offered && previousPack && previousPack !== packToken) setPackAside(previousPack)
           try { localStorage.setItem(PACK_TOKEN_KEY, packToken) } catch {}
           resumeValidatedTokenRef.current = packToken
           drawTokenRef.current = packToken
           setDrawToken(packToken)
           setCreditState(resume)
-          setResumeMessage('Votre pack Chronosphère a été retrouvé.')
+          setResumeMessage(offered ? 'Votre tirage offert est prêt. Remplissez le formulaire, puis lancez votre lecture.' : 'Votre pack Chronosphère a été retrouvé.')
           messageTimer = window.setTimeout(() => setResumeMessage(''), 6000)
           return
         }
         if (resume.kind === 'exhausted') {
           setCreditState(resume)
-          setResumeMessage('Ce pack a déjà été entièrement utilisé.')
+          if (resume.creditsTotal === 1 && previousPack && previousPack !== packToken) { try { localStorage.setItem(PACK_TOKEN_KEY, previousPack) } catch {} }
+          setResumeMessage(resume.creditsTotal === 1 ? 'Votre tirage offert a déjà été utilisé. Votre lecture vous a été envoyée par e-mail.' : 'Ce pack a déjà été entièrement utilisé.')
           return
         }
         setResumeMessage('Ce lien de reprise n\'est plus valide.')
@@ -476,7 +493,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
           setDrawToken(null)
           drawTokenRef.current = null
           setCreditState(data?.valid ? data : { creditsRemaining: 0, creditsTotal: 3, status: 'exhausted' })
-          try { localStorage.removeItem(PACK_TOKEN_KEY) } catch {}
+          forgetPack()
           return
         }
         setCreditState(data)
@@ -589,7 +606,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
         if (data.creditsRemaining === 0) {
           setDrawToken(null)
           drawTokenRef.current = null
-          try { localStorage.removeItem(PACK_TOKEN_KEY) } catch {}
+          forgetPack()
         }
       }
     } catch (err) {

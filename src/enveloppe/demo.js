@@ -28,7 +28,7 @@ export async function demoCall(action, body = {}) {
         slug: 'enveloppe-des-possibles', name: 'L’Enveloppe des Possibles', state, quota: 300,
         giftTitle: 'Un tirage ChronoSphère complet offert', giftDescription: 'Trois cartes choisies par vos nombres, reliées à votre thème natal et au ciel du moment.',
         message: ['open', 'full'].includes(state) ? MESSAGE : null, startsAt: '2026-12-31T23:00:00Z', endsAt: '2027-01-07T23:00:00Z',
-        todayFull, reopensAt: todayFull ? new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000 + 86_400_000).toISOString() : null,
+        waitlist: true, todayFull, reopensAt: todayFull ? new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000 + 86_400_000).toISOString() : null,
         appearance: { palette: params.get('palette') || 'nuit', seal: params.get('sceau') || 'chronosphere', particles: 'douces', intro: 'Une enveloppe vous attend.', openLabel: 'Ouvrir l’enveloppe' },
       },
     }

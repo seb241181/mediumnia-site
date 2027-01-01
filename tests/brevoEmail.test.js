@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { brevoConfigured, sendBrevoEmail } from '../lib/brevoEmail.js'
+import { brevoAccepted, brevoConfigured, sendBrevoEmail } from '../lib/brevoEmail.js'
 
 const ENV = { BREVO_API_KEY: 'cle-fictive', BREVO_FROM_EMAIL: 'MediumIA <bonjour@exemple.fr>', VERCEL_ENV: 'production' }
 const MAIL = { to: 'lea@example.org', subject: 'Sujet', html: '<p>Bonjour</p>', text: 'Bonjour', messageType: 'campaign_link' }
@@ -48,4 +48,20 @@ test('Brevo : jamais depuis une copie d’essai reliée à la vraie base, ni ver
   assert.deepEqual(await sendBrevoEmail(MAIL, { env, fetcher: () => assert.fail('aucun appel') }), { status: 'not_configured' })
   const files = readdirSync(new URL('../src', import.meta.url), { recursive: true }).filter((name) => /\.jsx?$/.test(name))
   for (const name of files) assert.doesNotMatch(readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'), /BREVO_API_KEY|brevoEmail|api\.brevo\.com/, name)
+})
+
+test('Brevo : journal des envois, oui, non ou « on ne sait pas »', async () => {
+  const look = (status, body, env = ENV) => { const a = answer(status, body); return brevoAccepted('lien-1', { env, fetcher: a.fetcher }).then((r) => [r, a.calls]) }
+  const [yes, calls] = await look(200, { events: [{ event: 'requests', tag: 'lien-1' }] })
+  assert.equal(yes, true)
+  assert.equal(new URL(calls[0][0]).searchParams.get('tags'), '["lien-1"]')
+  assert.doesNotMatch(calls[0][0], /@|cle-fictive/)
+  assert.equal((await look(200, {}))[0], false)
+  assert.equal((await look(200, { events: [{ event: 'requests', tag: 'autre' }] }))[0], false)
+  assert.equal((await look(500, {}))[0], null)
+  assert.equal((await look(200, {}, {}))[0], null)
+  assert.equal(await brevoAccepted('lien-1', { env: ENV, fetcher: async () => { throw new Error('coupure') } }), null)
+  const tagged = answer(201, {})
+  await sendBrevoEmail({ ...MAIL, trackingTag: 'lien-1' }, { env: ENV, fetcher: tagged.fetcher })
+  assert.deepEqual(JSON.parse(tagged.calls[0][1].body).tags, ['lien-1'])
 })

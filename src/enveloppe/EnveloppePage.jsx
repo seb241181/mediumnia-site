@@ -118,6 +118,7 @@ function Cadeau({ campaign, start, source, link, reload, demo }) {
       <label className="env-piege" aria-hidden="true">Ne pas remplir<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></label>
     </>
   )
+  const canWait = Boolean(campaign.reopensAt && campaign.waitlist)
   // Déjà un cadeau : le compte le retrouve même quand plus aucune enveloppe n'est disponible.
   const mine = account && <button type="button" className="env-lien" disabled={busy} onClick={openWithAccount}>Retrouver le cadeau de mon compte</button>
 
@@ -172,18 +173,18 @@ function Cadeau({ campaign, start, source, link, reload, demo }) {
       <p>{quotaMessage(campaign)}</p>
       <p className="env-info">{reopenMessage(campaign)} Vous avez déjà reçu un lien ? Il fonctionne toujours.</p>
       {waiting ? (
-        <p className="env-info" role="status"><strong>C’est noté, merci pour votre patience.</strong> Dès qu’une enveloppe se libère, votre lien personnel arrive par e-mail, dans la matinée. Les liens partent dans l’ordre des inscriptions, dans la limite des cadeaux disponibles.</p>
-      ) : campaign.reopensAt && (
+        <p className="env-info" role="status"><strong>C’est noté, merci pour votre patience.</strong> Les e-mails partent le matin, dans l’ordre des inscriptions et dans la limite des cadeaux disponibles. Quand vous recevez le vôtre, votre enveloppe est réservée : il indique jusqu’à quand.</p>
+      ) : canWait && (
         <form noValidate onSubmit={(event) => { event.preventDefault(); wait() }}>
-          <p>Envie de ne pas manquer la vôtre ? Laissez votre adresse : votre lien personnel vous sera envoyé dès qu’une enveloppe se libère.</p>
+          <p>Envie de ne pas manquer la vôtre ? Laissez votre adresse : dès qu’une enveloppe se libère, elle vous est réservée et votre lien personnel part par e-mail.</p>
           {address}
           {alert}
           <button type="submit" className="env-bouton" disabled={busy}>{busy ? 'Un instant…' : 'Me prévenir'}</button>
           <p className="env-note">Facultatif. Un seul e-mail, sans inscription aux actualités. Votre adresse est effacée dès l’envoi, ou à la fin de la campagne. <a href="/confidentialite" target="_blank" rel="noopener">Confidentialité</a></p>
         </form>
       )}
-      {(waiting || !campaign.reopensAt) && alert}
-      <a className={waiting || !campaign.reopensAt ? 'env-bouton' : 'env-lien'} href="/chronosphere">Découvrir ChronoSphère</a>
+      {(waiting || !canWait) && alert}
+      <a className={waiting || !canWait ? 'env-bouton' : 'env-lien'} href="/chronosphere">Découvrir ChronoSphère</a>
       {mine}
     </section>
   )

@@ -73,7 +73,9 @@ Jamais préfixées `VITE_`, jamais envoyées au navigateur.
 ## Journée complète : « Me prévenir »
 
 - Inscription volontaire, proposée seulement quand les enveloppes du jour sont parties et qu’il reste un lendemain. Table `mediumia_campaign_waitlist`, jamais plus d’inscrits que de cadeaux restants.
-- Chaque matin, la tâche quotidienne (`/api/rdv-balance-cron`, 7 h UTC) envoie à chacun un seul e-mail avec son lien, dans l’ordre d’inscription (`sendWaitingLinks`). Ces liens comptent dans la limite du jour. Les personnes non servies gardent leur rang.
+- Chaque matin, la tâche quotidienne (`/api/rdv-balance-cron`, 7 h UTC) réserve un cadeau à chacun, dans l’ordre d’inscription, PUIS envoie son e-mail (`sendWaitingLinks`, `mediumia_campaign_wait_reserve`). La réservation compte dans la limite du jour et dans le total. Personne d’autre ne peut la prendre avant l’échéance écrite dans l’e-mail : au moins 48 h, sans dépasser la fin de la campagne.
+- E-mail refusé : cadeau libéré, inscription gardée. Issue inconnue : cadeau toujours réservé, inscription gardée, et le journal de Brevo est consulté au passage suivant avant toute relance.
+- Seulement avec Brevo : la liste n’utilise jamais la part de Resend. Une suspension ou un arrêt d’urgence bloque aussi les cadeaux réservés.
 - L’adresse en clair est effacée dès l’envoi, ou à la fin de la campagne. Aucune inscription aux actualités.
 
 ## Plafond IA et coût
@@ -83,7 +85,7 @@ Jamais préfixées `VITE_`, jamais envoyées au navigateur.
 
 ## Mise en Production, après GO de Sébastien
 
-1. **D’abord la base** : appliquer `20270101120000_emails_brevo_lien_magique.sql`, puis `20270101160000_mediumia_campaign_waitlist.sql`. Elles n’ajoutent que des colonnes, des tables et des fonctions ; l’ancien site continue de fonctionner avec.
+1. **D’abord la base** : appliquer `20270101120000_emails_brevo_lien_magique.sql`, puis `20270101160000_mediumia_campaign_waitlist.sql`, puis `20270101180000_mediumia_campaign_reservations.sql`. Elles n’ajoutent que des colonnes, des tables et des fonctions ; l’ancien site continue de fonctionner avec.
 2. Ensuite le code : fusionner la branche et attendre le déploiement.
 3. Vérifier sur `/enveloppe` et dans « Campagnes ». Brevo se choisit plus tard, une fois ses étapes faites.
 

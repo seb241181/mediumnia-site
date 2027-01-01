@@ -16,7 +16,7 @@ const ERRORS = {
   openLabel_invalid: 'Le texte du bouton doit contenir entre 3 et 40 caractères.',
   dates_invalid: 'Vérifiez les dates : la fin doit suivre le début.',
   quota_invalid: 'Le nombre de cadeaux doit être compris entre 1 et 100 000.',
-  quota_below_granted: 'Le nombre de cadeaux ne peut pas descendre sous ceux déjà donnés.',
+  quota_below_granted: 'Le nombre de cadeaux ne peut pas descendre sous ceux déjà donnés ou réservés.',
   daily_email_invalid: 'La limite de cadeaux par jour doit être comprise entre 0 et 5 000.',
   provider_invalid: 'Choisissez Resend ou Brevo.',
   brevo_not_configured: 'Brevo n’est pas encore configuré sur le serveur : ajoutez la clé avant de le choisir.',
@@ -85,7 +85,7 @@ function Figures({ campaign }) {
       <dl className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-3">
         <Tile name="Visiteurs" value={n(s.visits)} detail="une fois par visite, sans cookie" />
         <Tile name="Enveloppes ouvertes" value={n(s.opens)} detail={s.visits ? `${share(s.opens, s.visits)} des visiteurs` : ''} />
-        <Tile name="Cadeaux attribués" value={`${n(campaign.granted)} / ${n(campaign.quota)}`} detail={`reste ${n(campaign.quota - campaign.granted)}`}><Meter value={campaign.granted} max={campaign.quota} name="Cadeaux attribués" /></Tile>
+        <Tile name="Cadeaux attribués" value={`${n(campaign.granted)} / ${n(campaign.quota)}`} detail={`reste ${n(campaign.quota - campaign.granted - (campaign.reserved || 0))}${campaign.reserved ? ` · ${n(campaign.reserved)} réservé${campaign.reserved > 1 ? 's' : ''}` : ''}${campaign.waiting ? ` · ${n(campaign.waiting)} en attente` : ''}`}><Meter value={campaign.granted} max={campaign.quota} name="Cadeaux attribués" /></Tile>
         <Tile name="Tirages réalisés" value={n(s.draws)} detail={s.gifts ? `${share(s.draws, s.gifts)} des cadeaux` : ''} />
         <Tile name="Acheteurs ensuite" value={n(s.buyers)} detail={`${n(s.purchases)} achat${s.purchases > 1 ? 's' : ''}, toutes offres · ${euros(s.purchasesCents)}`} />
         <Tile name="Coût IA réel" value={dollars(s.ai.costMicrousd)} detail={`plafond ${n(campaign.aiBudgetUsd)} $${s.ai.estimated ? ' · en partie estimé' : ''}`}><Meter value={Number(s.ai.costMicrousd) + Number(s.ai.reservedMicrousd)} max={budget} name="Plafond IA utilisé" /></Tile>

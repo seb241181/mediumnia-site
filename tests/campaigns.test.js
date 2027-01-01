@@ -7,7 +7,7 @@ process.env.SUPABASE_URL = 'https://fake.supabase.test'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role'
 process.env.RDV_RATE_LIMIT_SECRET = 'ab'.repeat(32)
 
-const { CLICK_MIN_MS, START_MAX_MS, START_MIN_MS, buildGiftLinkEmail, canonicalEmail, handleCampaigns, isDisposable, sendWaitingLinks } = await import('../lib/campaigns.js')
+const { CLICK_MIN_MS, START_MAX_MS, START_MIN_MS, buildGiftLinkEmail, canonicalEmail, handleCampaigns, isDisposable, reservedUntilText, sendWaitingLinks } = await import('../lib/campaigns.js')
 const { aiCost, isCampaignGift, reserveCampaignAi, settleCampaignAi, UNKNOWN_CALL_MICROUSD } = await import('../lib/campaignAi.js')
 const { summarizeChronosphereIncome } = await import('../lib/chronosphereFinance.js')
 const { MARKETING_CONSENT_SHA256 } = await import('../lib/marketingConsent.js')
@@ -51,7 +51,7 @@ test('la page reçoit la campagne, sans rien révéler de la base', async () => 
   reset({ mediumia_campaign_current: { ...CAMPAIGN, granted_count: 299, status: 'active', aiBudget: 1 } })
   const { status, data } = await api('current')
   assert.equal(status, 200)
-  assert.deepEqual(Object.keys(data.campaign).sort(), ['appearance', 'endsAt', 'giftDescription', 'giftTitle', 'message', 'name', 'quota', 'reopensAt', 'slug', 'startsAt', 'state', 'todayFull'])
+  assert.deepEqual(Object.keys(data.campaign).sort(), ['appearance', 'endsAt', 'giftDescription', 'giftTitle', 'message', 'name', 'quota', 'reopensAt', 'slug', 'startsAt', 'state', 'todayFull', 'waitlist'])
   assert.doesNotMatch(JSON.stringify(data), /299|11111111|service-role|abababab/)
 })
 
@@ -396,34 +396,52 @@ test('me prévenir : inscription volontaire, mêmes protections que la demande d
   assert.equal((await ask({})).status, 429)
 })
 
-test('liste d’attente : chacun son lien dans l’ordre, arrêt net quand la journée est pleine', async () => {
+test('liste d’attente : cadeau réservé AVANT l’e-mail, échéance écrite, arrêt net quand il n’y a plus de place', async () => {
   const { getSupabaseAdmin } = await import('../lib/supabaseAdmin.js')
-  const run = async (names, { request = { ok: true, id: 'd', provider: 'brevo' }, send }) => {
+  const ok = { ok: true, id: 'd', provider: 'brevo', reservedUntil: '2027-01-04T08:00:00+00:00' }
+  const run = async (names, { reserve = ok, pending = [], accepted = async () => assert.fail('journal non attendu'), send }) => {
     const queue = names.map((n) => ({ email: `${n}@exemple.fr`, emailHash: sha(`${n}@exemple.fr`), source: 'facebook' }))
-    reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_wait_next: () => queue.shift() ?? null, mediumia_campaign_wait_done: true, mediumia_campaign_request_code: request })
-    const counts = await sendWaitingLinks(getSupabaseAdmin(), { send, brevo: true, parallel: 1 })
+    reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_wait_pending: pending, mediumia_campaign_wait_next: () => queue.shift() ?? null, mediumia_campaign_wait_done: true, mediumia_campaign_wait_reserve: reserve })
+    const counts = await sendWaitingLinks(getSupabaseAdmin(), { send, accepted, brevo: true, parallel: 1 })
+    assert.equal(called('mediumia_campaign_request_code').length, 0)
     return { counts, done: called('mediumia_campaign_wait_done').map((c) => c.body.p_result), left: queue.length }
   }
   const sent = []
-  const ok = await run(['a', 'b'], { send: async (mail, provider) => { sent.push([mail, provider]); return { status: 'sent' } } })
-  assert.deepEqual([ok.counts, ok.done], [{ sent: 2, failed: 0 }, ['served', 'served']])
-  assert.deepEqual(sent.map(([m, p]) => [m.to, p]), [['a@exemple.fr', 'brevo'], ['b@exemple.fr', 'brevo']])
-  assert.match(sent[0][0].subject, /libérée pour vous/)
-  assert.match(sent[0][0].html, /Vous aviez demandé à être prévenu/)
-  assert.match(sent[0][0].text, /#cadeau=enveloppe-des-possibles\./)
+  const good = await run(['a', 'b'], { send: async (mail, provider) => { assert.equal(calls.at(-1).name, 'mediumia_campaign_wait_reserve', 'réservé juste avant'); sent.push([mail, provider]); return { status: 'sent' } } })
+  assert.deepEqual([good.counts, good.done], [{ sent: 2, failed: 0, checked: 0 }, ['served', 'served']])
+  assert.deepEqual(sent.map(([m, p]) => [m.to, p, m.trackingTag]), [['a@exemple.fr', 'brevo', 'lien-d'], ['b@exemple.fr', 'brevo', 'lien-d']])
+  assert.match(sent[0][0].subject, /vous est réservée/)
+  for (const part of [sent[0][0].html, sent[0][0].text]) {
+    assert.match(part, /Elle vous attend jusqu’au lundi 4 janvier à 9 h \(heure de Paris\)\. D’ici là, personne d’autre ne peut la prendre\./)
+    assert.match(part, /#cadeau=enveloppe-des-possibles\./)
+    assert.doesNotMatch(part, /limite des cadeaux|7 janvier inclus/)
+  }
+  // Pas de réservation : pas d'e-mail. Le rang est gardé.
   let asked = 0
-  const full = await run(['a', 'b', 'c'], { request: () => (++asked > 1 ? { ok: false, reason: 'daily_limit' } : { ok: true, id: 'd', provider: 'brevo' }), send: async () => ({ status: 'sent' }) })
+  const full = await run(['a', 'b', 'c'], { reserve: () => (++asked > 1 ? { ok: false, reason: 'daily_limit' } : ok), send: async () => ({ status: 'sent' }) })
   assert.deepEqual([full.counts.sent, full.done, full.left], [1, ['served', 'keep'], 1])
-  // Adresse refusée : les suivantes passent, elle repart en fin de liste. Envoi incertain : jamais relancé.
+  for (const reason of ['full', 'ai_budget_reached', 'paused']) {
+    const none = await run(['a', 'b'], { reserve: { ok: false, reason }, send: async () => assert.fail('aucun envoi sans réservation') })
+    assert.deepEqual([none.done, none.left], [['keep'], 1], reason)
+  }
+  // Refusé : inscription gardée en fin de liste. Incertain : on ne touche à rien.
   const mixed = await run(['refus', 'doute', 'c'], { send: async (mail) => (mail.to.startsWith('refus') ? { status: 'error' } : mail.to.startsWith('doute') ? { status: 'error', uncertain: true } : { status: 'sent' }) })
-  assert.deepEqual([mixed.counts, mixed.done], [{ sent: 1, failed: 1 }, ['served', 'served', 'later']])
-  // Lien demandé à l'instant : jamais retirée de la liste sans e-mail.
-  let first = true
-  const soon = await run(['a', 'b'], { request: () => { const r = first ? { ok: false, reason: 'too_soon' } : { ok: true, id: 'd', provider: 'brevo' }; first = false; return r }, send: async () => ({ status: 'sent' }) })
-  assert.deepEqual([soon.counts, soon.done], [{ sent: 1, failed: 0 }, ['served', 'later']])
+  assert.deepEqual([mixed.counts, mixed.done], [{ sent: 1, failed: 2, checked: 0 }, ['served', 'later']])
   const quota = await run(['a', 'b'], { send: async () => ({ status: 'error', quotaReached: true }) })
   assert.deepEqual([quota.done, quota.left], [['keep'], 1])
-  reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_current: { ...CAMPAIGN, state: 'paused' } })
+  const lost = await run(['a'], { reserve: new Error('panne'), send: async () => assert.fail('aucun envoi') })
+  assert.deepEqual(lost.done, [])
+  // Le lendemain, le journal de Brevo tranche ; sans réponse claire, rien ne bouge.
+  const pending = ['parti', 'perdu', 'muet'].map((n) => ({ emailHash: sha(n), codeId: n }))
+  const checked = await run([], { pending, accepted: async (tag) => ({ 'lien-parti': true, 'lien-perdu': false, 'lien-muet': null })[tag] })
+  assert.deepEqual(called('mediumia_campaign_wait_done').map((c) => [c.body.p_code_id, c.body.p_result]), [['parti', 'served'], ['perdu', 'keep']])
+  assert.equal(checked.counts.checked, 2)
+  reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_wait_pending: [], mediumia_campaign_current: { ...CAMPAIGN, state: 'paused' } })
   await sendWaitingLinks(getSupabaseAdmin(), { send: async () => assert.fail('pause'), brevo: true })
   assert.equal(called('mediumia_campaign_wait_next').length, 0)
+})
+
+test('réservation : échéance lisible, à l’heure de Paris', () => {
+  assert.equal(reservedUntilText('2027-01-03T08:00:00Z'), 'dimanche 3 janvier à 9 h (heure de Paris)')
+  assert.equal(reservedUntilText('2027-01-07T23:00:00Z'), 'jeudi 7 janvier à 23 h 59 (heure de Paris)')
 })

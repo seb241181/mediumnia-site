@@ -49,7 +49,7 @@ const day = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { 
 const EMPTY = { name: '', giftTitle: 'Un tirage ChronoSphère complet offert', giftDescription: 'Trois cartes choisies par vos nombres, reliées à votre thème natal et au ciel du moment.', message: '', appearance: DEFAULT_APPEARANCE, startDay: '', endDay: '', quota: 100, dailyEmailLimit: 30, aiBudgetUsd: 10, emailProvider: 'resend' }
 // Chiffres fictifs de l'aperçu (?pilotage_demo=1 sur un site d'essai).
 const DEMO = [{
-  ...EMPTY, id: 'demo', slug: 'enveloppe-des-possibles', name: 'L’Enveloppe des Possibles', startDay: '2027-01-01', endDay: '2027-01-07', quota: 300, granted: 128, status: 'active', emergencyStop: false, state: 'open', aiBudgetUsd: 15,
+  ...EMPTY, id: 'demo', slug: 'enveloppe-des-possibles', name: 'L’Enveloppe des Possibles', startDay: '2027-01-01', endDay: '2027-01-07', quota: 300, granted: 128, line: { reserved: 12, expired: 3, waiting: 8, uncertain: 1, uncertainSince: '2027-01-03T07:02:00Z' }, status: 'active', emergencyStop: false, state: 'open', aiBudgetUsd: 15,
   emailProvider: 'resend', message: 'Une nouvelle année s’ouvre devant vous. Et si les possibilités étaient plus nombreuses que vous ne l’imaginiez ?\n\nPour accompagner vos premiers pas en 2027, Sébastien et moi vous invitons à découvrir ChronoSphère.\n\nUn tirage vous est offert. Prenez le temps d’explorer ce qu’il pourrait éclairer dans votre cheminement.\n\nLumineuse année 2027.\n\nLumïa 💫',
   stats: {
     visits: 942, opens: 611, gifts: 128, draws: 97, buyers: 9, purchases: 11, purchasesCents: 21900, codesToday: 17,
@@ -76,6 +76,38 @@ function Meter({ value, max, name }) {
   )
 }
 
+// Où en est chaque cadeau. Les nombres viennent de la base, qui décide seule des attributions.
+function Stock({ campaign }) {
+  const line = campaign.line
+  if (!line) return <p role="alert" className="mt-4 font-georgia text-sm text-red-800">Les réservations n’ont pas pu être lues. Actualisez la page.</p>
+  const rows = [
+    ['Disponibles', campaign.quota - campaign.granted - line.reserved, 'ni donnés, ni réservés'],
+    ['Réservés', line.reserved, 'promis par e-mail, personne d’autre ne peut les prendre'],
+    ['Utilisés', campaign.stats.draws, `tirage fait, sur ${n(campaign.granted)} cadeau${campaign.granted > 1 ? 'x' : ''} attribué${campaign.granted > 1 ? 's' : ''}`],
+    ['Expirés', line.expired, 'réservation non ouverte à temps, cadeau remis à disposition'],
+    ['Envois incertains', line.uncertain, 'cadeau gardé, rien n’est renvoyé'],
+    ['En attente', line.waiting, 'inscrits qui recevront leur e-mail un prochain matin'],
+  ]
+  return (
+    <section className="mt-5">
+      <h4 className="font-georgia text-base text-deep">Suivi des cadeaux</h4>
+      {line.uncertain > 0 && (
+        <p role="alert" className="mt-2 rounded-xl border border-red-300 bg-red-50 p-3 font-georgia text-sm leading-relaxed text-red-900">
+          À surveiller : {n(line.uncertain)} envoi{line.uncertain > 1 ? 's' : ''} sans confirmation{line.uncertainSince ? ` depuis le ${new Date(line.uncertainSince).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}. Le cadeau reste réservé et l’inscription gardée. Nouvelle vérification chaque matin chez Brevo ; aucun second e-mail ne part sans preuve que le premier n’est pas parti.
+        </p>
+      )}
+      <dl className="mt-2 divide-y divide-gold/20 rounded-xl border border-gold/25 bg-white px-4">
+        {rows.map(([name, value, detail]) => (
+          <div key={name} className="flex items-baseline justify-between gap-4 py-2.5 font-georgia">
+            <dt className="text-sm text-deep">{name}<span className="block text-xs leading-relaxed text-mist">{detail}</span></dt>
+            <dd className="text-lg text-deep">{n(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
 function Figures({ campaign }) {
   const s = campaign.stats
   if (!s) return <p role="alert" className="mt-4 font-georgia text-sm text-red-800">Les chiffres n’ont pas pu être lus. Actualisez la page.</p>
@@ -85,11 +117,12 @@ function Figures({ campaign }) {
       <dl className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-3">
         <Tile name="Visiteurs" value={n(s.visits)} detail="une fois par visite, sans cookie" />
         <Tile name="Enveloppes ouvertes" value={n(s.opens)} detail={s.visits ? `${share(s.opens, s.visits)} des visiteurs` : ''} />
-        <Tile name="Cadeaux attribués" value={`${n(campaign.granted)} / ${n(campaign.quota)}`} detail={`reste ${n(campaign.quota - campaign.granted - (campaign.reserved || 0))}${campaign.reserved ? ` · ${n(campaign.reserved)} réservé${campaign.reserved > 1 ? 's' : ''}` : ''}${campaign.waiting ? ` · ${n(campaign.waiting)} en attente` : ''}`}><Meter value={campaign.granted} max={campaign.quota} name="Cadeaux attribués" /></Tile>
+        <Tile name="Cadeaux attribués" value={`${n(campaign.granted)} / ${n(campaign.quota)}`} detail="liens ouverts"><Meter value={campaign.granted} max={campaign.quota} name="Cadeaux attribués" /></Tile>
         <Tile name="Tirages réalisés" value={n(s.draws)} detail={s.gifts ? `${share(s.draws, s.gifts)} des cadeaux` : ''} />
         <Tile name="Acheteurs ensuite" value={n(s.buyers)} detail={`${n(s.purchases)} achat${s.purchases > 1 ? 's' : ''}, toutes offres · ${euros(s.purchasesCents)}`} />
         <Tile name="Coût IA réel" value={dollars(s.ai.costMicrousd)} detail={`plafond ${n(campaign.aiBudgetUsd)} $${s.ai.estimated ? ' · en partie estimé' : ''}`}><Meter value={Number(s.ai.costMicrousd) + Number(s.ai.reservedMicrousd)} max={budget} name="Plafond IA utilisé" /></Tile>
       </dl>
+      <Stock campaign={campaign} />
       <p className={help}>Les cadeaux sont à 0 € et n’entrent pas dans le chiffre d’affaires. Le coût IA est calculé sur la consommation réelle de chaque lecture, au tarif public.</p>
       {s.sources.length > 0 && (
         <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Résultats par origine">

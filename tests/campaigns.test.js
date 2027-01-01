@@ -364,3 +364,11 @@ test('chiffre d’affaires : un tirage offert n’y entre jamais', () => {
   ] })
   assert.deepEqual([summary.gross_cents, summary.count], [990, 1])
 })
+
+test('par Brevo, le lien secret est écrit en clair : aucun <a> que Brevo ferait passer par son serveur', () => {
+  const link = 'https://mediumia.fr/enveloppe#cadeau=a.b.c'
+  const brevo = buildGiftLinkEmail({ campaign: CAMPAIGN, link, plainLink: true })
+  assert.doesNotMatch(brevo.html, /<a[\s>]|href=/)
+  assert.ok(brevo.html.includes(`>${link}<`) && brevo.text.includes(link))
+  assert.match(buildGiftLinkEmail({ campaign: CAMPAIGN, link }).html, /<a href="https:\/\/mediumia\.fr\/enveloppe#cadeau=a\.b\.c"/)
+})

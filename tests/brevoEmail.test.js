@@ -50,18 +50,52 @@ test('Brevo : jamais depuis une copie d’essai reliée à la vraie base, ni ver
   for (const name of files) assert.doesNotMatch(readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'), /BREVO_API_KEY|brevoEmail|api\.brevo\.com/, name)
 })
 
-test('Brevo : journal des envois, oui, non ou « on ne sait pas »', async () => {
-  const look = (status, body, env = ENV) => { const a = answer(status, body); return brevoAccepted('lien-1', { env, fetcher: a.fetcher }).then((r) => [r, a.calls]) }
-  const [yes, calls] = await look(200, { events: [{ event: 'requests', tag: 'lien-1' }] })
+test('Brevo : journal des envois. « Pas parti » exige un journal complet ; un vide ne prouve rien', async () => {
+  const sentAt = '2027-01-02T07:00:00Z'
+  const now = Date.parse('2027-01-03T07:00:00Z')
+  const late = { event: 'requests', tag: 'campaign_link', date: '2027-01-02T12:00:00.000+01:00' }
+  const early = { ...late, date: '2027-01-02T07:30:00.000+01:00' }
+  const look = async (pages, options = {}) => {
+    const urls = []
+    const fetcher = async (url) => { urls.push(new URL(url)); const page = pages[Math.min(urls.length, pages.length) - 1]; if (page instanceof Error) throw page; return typeof page === 'number' ? Response.json({}, { status: page }) : Response.json(page ? { events: page } : {}) }
+    return [await brevoAccepted('lien-1', { env: ENV, fetcher, sentAt, now, ...options }), urls]
+  }
+  const [yes, urls] = await look([[{ event: 'requests', tag: 'lien-1' }]])
   assert.equal(yes, true)
-  assert.equal(new URL(calls[0][0]).searchParams.get('tags'), '["lien-1"]')
-  assert.doesNotMatch(calls[0][0], /@|cle-fictive/)
-  assert.equal((await look(200, {}))[0], false)
-  assert.equal((await look(200, { events: [{ event: 'requests', tag: 'autre' }] }))[0], false)
-  assert.equal((await look(500, {}))[0], null)
-  assert.equal((await look(200, {}, {}))[0], null)
-  assert.equal(await brevoAccepted('lien-1', { env: ENV, fetcher: async () => { throw new Error('coupure') } }), null)
-  const tagged = answer(201, {})
-  await sendBrevoEmail({ ...MAIL, trackingTag: 'lien-1' }, { env: ENV, fetcher: tagged.fetcher })
-  assert.deepEqual(JSON.parse(tagged.calls[0][1].body).tags, ['lien-1'])
+  // Brevo attend l'étiquette en texte simple (vérifié en réel), malgré sa documentation.
+  assert.equal(urls[0].searchParams.get('tags'), 'lien-1')
+  assert.doesNotMatch(urls[0].href, /@|cle-fictive/)
+  assert.equal((await look([null, [late, early]]))[0], false, 'journal complet, envoi absent')
+  assert.equal((await look([null, [late, { event: 'requests', tag: 'lien-1' }]]))[0], true, 'retrouvé à la seconde lecture')
+  assert.equal((await look([null, null]))[0], null, 'journal vide')
+  assert.equal((await look([null, [early]]))[0], null, 'journal arrêté avant l’envoi')
+  const fullPage = Array.from({ length: 2500 }, () => late)
+  assert.equal((await look([null, fullPage]))[0], null, 'trop long pour être lu en entier')
+  assert.equal((await look([null, fullPage, [{ event: 'requests', tag: 'lien-1' }]]))[0], true)
+  for (const broken of [[429], [500], [new Error('coupure')], [null, 429], [null, new Error('coupure')]]) assert.equal((await look(broken))[0], null)
+  assert.equal((await look([null, [late]], { proofOnly: true }))[0], null)
+  assert.equal((await look([null, [late]], { sentAt: undefined }))[0], null)
+  assert.equal((await look([null, [late]], { env: {} }))[0], null)
+})
+
+test('Brevo : réponse perdue, une seule relance avec la même clé anti-doublon', async () => {
+  const log = console.error
+  console.error = () => {}
+  try {
+    const send = async (answers, mail = { ...MAIL, trackingTag: 'lien-1', uniqueId: 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e' }) => {
+      const bodies = []
+      const result = await sendBrevoEmail(mail, { env: ENV, fetcher: async (_url, init) => { bodies.push(JSON.parse(init.body)); const a = answers[bodies.length - 1]; if (a instanceof Error) throw a; return Response.json(a[1], { status: a[0] }) } })
+      return [result, bodies]
+    }
+    const [ok, bodies] = await send([new Error('délai'), [201, { messageId: 'x' }]])
+    assert.equal(ok.status, 'sent')
+    assert.deepEqual(bodies[0], bodies[1])
+    assert.equal(bodies[0].headers.idempotencyKey, 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e')
+    assert.deepEqual(bodies[0].tags, ['lien-1'])
+    const [twice, seen] = await send([[502, {}], [400, { code: 'duplicate_parameter' }]])
+    assert.deepEqual([twice.status, twice.uncertain, seen.length], ['error', true, 2], 'déjà reçue : ni renvoyée, ni tenue pour partie')
+    assert.equal((await send([[502, {}], [502, {}]]))[1].length, 2)
+    assert.equal((await send([[400, { code: 'invalid_parameter' }]]))[1].length, 1, 'refus franc : pas de relance')
+    assert.equal((await send([[502, {}]], MAIL))[1].length, 1, 'sans clé : pas de relance')
+  } finally { console.error = log }
 })

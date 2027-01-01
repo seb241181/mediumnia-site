@@ -74,7 +74,7 @@ Jamais préfixées `VITE_`, jamais envoyées au navigateur.
 
 - Inscription volontaire, proposée seulement quand les enveloppes du jour sont parties et qu’il reste un lendemain. Table `mediumia_campaign_waitlist`, jamais plus d’inscrits que de cadeaux restants.
 - Chaque matin, la tâche quotidienne (`/api/rdv-balance-cron`, 7 h UTC) réserve un cadeau à chacun, dans l’ordre d’inscription, PUIS envoie son e-mail (`sendWaitingLinks`, `mediumia_campaign_wait_reserve`). La réservation compte dans la limite du jour et dans le total. Personne d’autre ne peut la prendre avant l’échéance écrite dans l’e-mail : au moins 48 h, sans dépasser la fin de la campagne.
-- E-mail refusé : cadeau libéré, inscription gardée. Issue inconnue : cadeau toujours réservé, inscription gardée, et le journal de Brevo est consulté au passage suivant avant toute relance.
+- E-mail refusé : cadeau libéré, inscription gardée. Réponse perdue : relance immédiate avec la même clé anti-doublon Brevo (valable 30 minutes). Coupure plus longue : au passage suivant, le journal de Brevo est lu. Envoi trouvé : réglé. Journal complet sans cet envoi : relance avec la même réservation et le même lien. Journal muet ou incomplet : rien n’est renvoyé, le cadeau reste réservé et l’administration affiche « Envois incertains ».
 - Seulement avec Brevo : la liste n’utilise jamais la part de Resend. Une suspension ou un arrêt d’urgence bloque aussi les cadeaux réservés.
 - L’adresse en clair est effacée dès l’envoi, ou à la fin de la campagne. Aucune inscription aux actualités.
 

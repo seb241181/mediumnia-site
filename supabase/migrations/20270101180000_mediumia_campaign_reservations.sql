@@ -4,6 +4,8 @@
 -- seule personne. Il compte aussitôt dans le quota du jour (ligne de demande) et dans le total
 -- (cadeaux donnés + réservés <= quota). Personne d'autre ne peut le prendre avant l'échéance
 -- écrite dans l'e-mail. Passé ce délai, il redevient disponible.
+-- Une seule réservation et un seul lien par envoi, même après une coupure. Issue inconnue :
+-- rien n'est renvoyé, le cadeau reste réservé et l'administration le signale.
 
 create table public.mediumia_campaign_reservations(
  campaign_id uuid not null references public.mediumia_campaigns(id) on delete cascade,
@@ -20,10 +22,17 @@ grant select on public.mediumia_campaign_reservations to service_role;
 -- Demande liée à l'envoi en cours : permet de vérifier plus tard s'il est vraiment parti.
 alter table public.mediumia_campaign_waitlist add column code_id uuid references public.mediumia_campaign_codes(id) on delete set null;
 
+-- Réservation valable : avant l'échéance, ou tant qu'on ignore si son e-mail est parti.
+create function public.mediumia_campaign_held(p_campaign_id uuid, p_at timestamptz) returns setof public.mediumia_campaign_reservations
+language sql stable set search_path='' as $$
+ select r.* from public.mediumia_campaign_reservations r where r.campaign_id=p_campaign_id and (r.expires_at>p_at
+  or exists(select from public.mediumia_campaign_waitlist w where w.campaign_id=r.campaign_id and w.code_id=r.code_id and w.sending_at is not null));
+$$;
+
 -- Cadeaux donnés + réservés. p_except : sa propre réservation ne gêne pas son bénéficiaire.
 create function public.mediumia_campaign_taken(p_campaign_id uuid, p_granted int, p_at timestamptz, p_except text default null) returns int
 language sql stable set search_path='' as $$
- select p_granted+(select count(*)::int from public.mediumia_campaign_reservations r where r.campaign_id=p_campaign_id and r.expires_at>p_at and r.email_hash is distinct from p_except);
+ select p_granted+(select count(*)::int from public.mediumia_campaign_held(p_campaign_id,p_at) r where r.email_hash is distinct from p_except);
 $$;
 
 -- Baisser le nombre de cadeaux ne peut pas annuler une réservation en cours.
@@ -143,8 +152,7 @@ begin
   where campaign_id=c.id and email_hash=p_email_hash and used_at is not null and link_expires_at>v_now order by created_at desc limit 1;
   if v_link is null then return jsonb_build_object('ok',false,'reason','link_expired'); end if;
  else
-  select k.link_hash into v_link from public.mediumia_campaign_reservations r join public.mediumia_campaign_codes k on k.id=r.code_id
-  where r.campaign_id=c.id and r.email_hash=p_email_hash and r.expires_at>v_now;
+  select k.link_hash into v_link from public.mediumia_campaign_held(c.id,v_now) r join public.mediumia_campaign_codes k on k.id=r.code_id where r.email_hash=p_email_hash;
   if v_link is null then
    v_state := public.mediumia_campaign_state(c.status,c.emergency_stop,c.starts_at,c.ends_at,public.mediumia_campaign_taken(c.id,c.granted_count,v_now),c.quota,v_now);
    if v_state<>'open' then return jsonb_build_object('ok',false,'reason',v_state); end if;
@@ -180,92 +188,110 @@ begin
 end $$;
 
 -- Personne suivante. Seules celles qui ont déjà leur cadeau quittent la liste sans e-mail ;
--- une réservation encore valable n'est pas doublée.
+-- une réservation encore valable n'est pas doublée. Les relances (code_id gardé) passent d'abord.
 create or replace function public.mediumia_campaign_wait_next(p_campaign_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare w public.mediumia_campaign_waitlist;
 begin
  delete from public.mediumia_campaign_waitlist x where x.campaign_id=p_campaign_id
   and exists(select from public.mediumia_campaign_claims k where k.campaign_id=x.campaign_id and k.email_hash=x.email_hash);
- update public.mediumia_campaign_waitlist set sending_at=clock_timestamp(), code_id=null
+ update public.mediumia_campaign_waitlist set sending_at=clock_timestamp()
  where campaign_id=p_campaign_id and email_hash=(
   select q.email_hash from public.mediumia_campaign_waitlist q where q.campaign_id=p_campaign_id and q.sending_at is null
-   and not exists(select from public.mediumia_campaign_reservations r where r.campaign_id=q.campaign_id and r.email_hash=q.email_hash and r.expires_at>clock_timestamp())
-  order by q.created_at, q.email_hash limit 1 for update skip locked)
+   and (q.code_id is not null or not exists(select from public.mediumia_campaign_held(p_campaign_id,clock_timestamp()) r where r.email_hash=q.email_hash))
+  order by q.code_id is null, q.created_at, q.email_hash limit 1 for update skip locked)
  returning * into w;
  return case when w.email_hash is not null then jsonb_build_object('emailHash',w.email_hash,'email',w.email,'source',w.source) end;
 end $$;
 
 -- Met le cadeau de côté AVANT l'envoi. Tout ou rien, sous le verrou de la campagne.
-create function public.mediumia_campaign_wait_reserve(p_campaign_id uuid, p_email_hash text, p_contact_hash text, p_code_hash text, p_link_hash text, p_source text, p_brevo boolean) returns jsonb
+-- Relance d'un envoi dont on a la preuve qu'il n'est pas parti : même réservation, même lien,
+-- échéance seulement repoussée. p_code_id est choisi par le serveur, qui en tire le lien.
+create function public.mediumia_campaign_wait_reserve(p_campaign_id uuid, p_code_id uuid, p_email_hash text, p_contact_hash text, p_code_hash text, p_link_hash text, p_source text, p_brevo boolean) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare c public.mediumia_campaigns; w public.mediumia_campaign_waitlist; v_now timestamptz; v_state text; v_id uuid; v_until timestamptz; v_spent bigint; v_due int;
+declare c public.mediumia_campaigns; w public.mediumia_campaign_waitlist; k public.mediumia_campaign_codes; v_now timestamptz; v_state text; v_until timestamptz; v_spent bigint; v_due int;
 begin
  select * into c from public.mediumia_campaigns where id=p_campaign_id for update;
  if c.id is null then return jsonb_build_object('ok',false,'reason','not_found'); end if;
  select * into w from public.mediumia_campaign_waitlist where campaign_id=c.id and email_hash=p_email_hash for update;
- if w.sending_at is null or w.code_id is not null then return jsonb_build_object('ok',false,'reason','not_waiting'); end if;
+ if w.sending_at is null then return jsonb_build_object('ok',false,'reason','not_waiting'); end if;
  v_now := clock_timestamp();
  if exists(select from public.mediumia_campaign_claims where campaign_id=c.id and email_hash=p_email_hash) then return jsonb_build_object('ok',false,'reason','already_served'); end if;
- v_state := public.mediumia_campaign_state(c.status,c.emergency_stop,c.starts_at,c.ends_at,public.mediumia_campaign_taken(c.id,c.granted_count,v_now),c.quota,v_now);
+ if w.code_id is not null then select * into k from public.mediumia_campaign_codes where id=w.code_id for update; end if;
+ v_state := public.mediumia_campaign_state(c.status,c.emergency_stop,c.starts_at,c.ends_at,public.mediumia_campaign_taken(c.id,c.granted_count,v_now,p_email_hash),c.quota,v_now);
  if v_state<>'open' then return jsonb_build_object('ok',false,'reason',v_state); end if;
  if c.email_provider<>'brevo' or not coalesce(p_brevo,false) then return jsonb_build_object('ok',false,'reason','unavailable'); end if;
- if public.mediumia_campaign_today(c.id,v_now)>=c.daily_email_limit then return jsonb_build_object('ok',false,'reason','daily_limit'); end if;
+ -- Jour décidé ici, sous verrou : une demande à cheval sur minuit compte dans un seul jour.
+ if (k.id is null or k.created_at<public.mediumia_utc_day(v_now)) and public.mediumia_campaign_today(c.id,v_now)>=c.daily_email_limit then
+  return jsonb_build_object('ok',false,'reason','daily_limit'); end if;
+ -- Au moins 48 heures, arrondies à l'heure pleine, sans dépasser la fin de la campagne.
+ v_until := least(date_trunc('hour',v_now+interval '49 hours'),c.ends_at);
+ if k.id is not null then
+  update public.mediumia_campaign_codes set created_at=v_now where id=k.id;
+  update public.mediumia_campaign_reservations set expires_at=greatest(expires_at,v_until) where code_id=k.id returning expires_at into v_until;
+  return jsonb_build_object('ok',true,'id',k.id,'linkHash',k.link_hash,'provider','brevo','reservedUntil',v_until,'resumed',true);
+ end if;
  -- Une enveloppe promise doit pouvoir être lue : il faut de quoi payer sa lecture, celles déjà
  -- réservées et celles des cadeaux pas encore lus (moitié du montant maximal d'un appel chacune,
  -- soit 0,05 $ pour un coût réel d'environ 0,03 $).
  select coalesce(sum(case when status='settled' then cost_microusd else reserved_microusd end),0) into v_spent from public.mediumia_campaign_ai_usage where campaign_id=c.id;
  select public.mediumia_campaign_taken(c.id,c.granted_count,v_now)+1
-  -(select count(*) from public.mediumia_campaign_claims k where k.campaign_id=c.id and exists(select from public.mediumia_campaign_ai_usage u where u.pack_id=k.pack_id and u.succeeded)) into v_due;
+  -(select count(*) from public.mediumia_campaign_claims x where x.campaign_id=c.id and exists(select from public.mediumia_campaign_ai_usage u where u.pack_id=x.pack_id and u.succeeded)) into v_due;
  if v_spent+v_due*(c.ai_reserve_microusd/2)>c.ai_budget_microusd then return jsonb_build_object('ok',false,'reason','ai_budget_reached'); end if;
- -- Au moins 48 heures, arrondies à l'heure pleine, sans dépasser la fin de la campagne.
- v_until := least(date_trunc('hour',v_now+interval '49 hours'),c.ends_at);
  delete from public.mediumia_campaign_reservations where campaign_id=c.id and email_hash=p_email_hash and expires_at<=v_now;
- insert into public.mediumia_campaign_codes(campaign_id,email_hash,contact_hash,code_hash,link_hash,source,channel,created_at,expires_at,link_expires_at)
- values(c.id,p_email_hash,p_contact_hash,p_code_hash,p_link_hash,p_source,'brevo',v_now,v_now,c.ends_at) returning id into v_id;
- insert into public.mediumia_campaign_reservations(campaign_id,email_hash,code_id,expires_at) values(c.id,p_email_hash,v_id,v_until);
- update public.mediumia_campaign_waitlist set code_id=v_id where campaign_id=c.id and email_hash=p_email_hash;
- return jsonb_build_object('ok',true,'id',v_id,'provider','brevo','reservedUntil',v_until);
+ insert into public.mediumia_campaign_codes(id,campaign_id,email_hash,contact_hash,code_hash,link_hash,source,channel,created_at,expires_at,link_expires_at)
+ values(p_code_id,c.id,p_email_hash,p_contact_hash,p_code_hash,p_link_hash,p_source,'brevo',v_now,v_now,c.ends_at);
+ insert into public.mediumia_campaign_reservations(campaign_id,email_hash,code_id,expires_at) values(c.id,p_email_hash,p_code_id,v_until);
+ update public.mediumia_campaign_waitlist set code_id=p_code_id where campaign_id=c.id and email_hash=p_email_hash;
+ return jsonb_build_object('ok',true,'id',p_code_id,'linkHash',p_link_hash,'provider','brevo','reservedUntil',v_until,'resumed',false);
 end $$;
 
--- 'served' : e-mail parti, l'adresse est effacée. 'keep' / 'later' : e-mail NON parti, le cadeau
--- est libéré et l'inscription gardée, à son rang ou en fin de liste. p_code_id : n'agit que si
--- c'est bien cet envoi-là, pour que deux vérifications simultanées ne relancent pas deux fois.
+-- 'served' : e-mail parti, l'adresse est effacée.
+-- 'retry'  : rien n'est parti, on recommencera avec la même réservation et le même lien.
+-- 'later'  : premier envoi refusé par la messagerie, cadeau libéré, inscription en fin de liste.
+-- p_code_id : n'agit que si c'est bien cet envoi-là (deux vérifications, une seule relance).
 drop function public.mediumia_campaign_wait_done(uuid,text,text);
 create function public.mediumia_campaign_wait_done(p_campaign_id uuid, p_email_hash text, p_result text, p_code_id uuid default null) returns boolean
 language plpgsql security definer set search_path='' as $$
 declare w public.mediumia_campaign_waitlist;
 begin
- if p_result not in ('served','keep','later') then return false; end if;
+ if p_result not in ('served','retry','later') then return false; end if;
  select * into w from public.mediumia_campaign_waitlist where campaign_id=p_campaign_id and email_hash=p_email_hash and sending_at is not null for update;
  if w.email_hash is null or (p_code_id is not null and w.code_id is distinct from p_code_id) then return false; end if;
  if p_result='served' then
   delete from public.mediumia_campaign_waitlist where campaign_id=p_campaign_id and email_hash=p_email_hash;
+ elsif p_result='retry' then
+  update public.mediumia_campaign_waitlist set sending_at=null where campaign_id=p_campaign_id and email_hash=p_email_hash;
  else
-  update public.mediumia_campaign_waitlist set sending_at=null, code_id=null, created_at=case when p_result='later' then clock_timestamp() else created_at end
-  where campaign_id=p_campaign_id and email_hash=p_email_hash;
-  -- Lien déjà ouvert : l'e-mail était donc arrivé, on n'y touche pas.
+  update public.mediumia_campaign_waitlist set sending_at=null, code_id=null, created_at=clock_timestamp() where campaign_id=p_campaign_id and email_hash=p_email_hash;
   delete from public.mediumia_campaign_codes where id=w.code_id and used_at is null;
  end if;
  return true;
 end $$;
 
--- Envois dont on ignore l'issue (coupure, réponse perdue) : à vérifier chez Brevo. Le cadeau
--- reste réservé et l'inscription gardée en attendant.
+-- Envois dont on ignore l'issue depuis plus d'une heure : à vérifier chez Brevo. Le cadeau
+-- reste réservé et l'inscription gardée en attendant, sans limite de durée avant la fin.
 create function public.mediumia_campaign_wait_pending(p_campaign_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
 begin
  -- Interrompu avant la réservation : rien n'a pu partir.
- update public.mediumia_campaign_waitlist set sending_at=null where campaign_id=p_campaign_id and code_id is null and sending_at<clock_timestamp()-interval '10 minutes';
- return (select coalesce(jsonb_agg(jsonb_build_object('emailHash',q.email_hash,'codeId',q.code_id) order by q.created_at),'[]'::jsonb) from (
-  select * from public.mediumia_campaign_waitlist where campaign_id=p_campaign_id and code_id is not null and sending_at<clock_timestamp()-interval '10 minutes' order by created_at limit 100) q);
+ update public.mediumia_campaign_waitlist set sending_at=null where campaign_id=p_campaign_id and code_id is null and sending_at<clock_timestamp()-interval '1 hour';
+ -- Cadeau ouvert : l'e-mail était donc arrivé.
+ delete from public.mediumia_campaign_waitlist x where x.campaign_id=p_campaign_id
+  and exists(select from public.mediumia_campaign_claims k where k.campaign_id=x.campaign_id and k.email_hash=x.email_hash);
+ return (select coalesce(jsonb_agg(jsonb_build_object('emailHash',q.email_hash,'codeId',q.code_id,'sentAt',q.sending_at) order by q.sending_at),'[]'::jsonb) from (
+  select * from public.mediumia_campaign_waitlist where campaign_id=p_campaign_id and code_id is not null and sending_at<clock_timestamp()-interval '1 hour' order by sending_at limit 100) q);
 end $$;
 
--- Administration : deux nombres, aucune adresse.
+-- Administration : des nombres, aucune adresse. Un envoi en cours depuis moins de dix minutes
+-- n'est pas une anomalie.
 create function public.mediumia_campaign_waiting(p_campaign_id uuid) returns jsonb
 language sql stable security definer set search_path='' as $$
  select jsonb_build_object('reserved',public.mediumia_campaign_taken(p_campaign_id,0,clock_timestamp()),
-  'waiting',(select count(*) from public.mediumia_campaign_waitlist where campaign_id=p_campaign_id and code_id is null));
+  'expired',(select count(*) from public.mediumia_campaign_reservations where campaign_id=p_campaign_id)-public.mediumia_campaign_taken(p_campaign_id,0,clock_timestamp()),
+  'waiting',(select count(*) from public.mediumia_campaign_waitlist where campaign_id=p_campaign_id and code_id is null),
+  'uncertain',(select count(*) from public.mediumia_campaign_waitlist where campaign_id=p_campaign_id and code_id is not null and sending_at<clock_timestamp()-interval '10 minutes'),
+  'uncertainSince',(select min(sending_at) from public.mediumia_campaign_waitlist where campaign_id=p_campaign_id and code_id is not null and sending_at<clock_timestamp()-interval '10 minutes'));
 $$;
 
 create or replace function public.mediumia_campaign_cleanup() returns int
@@ -275,14 +301,13 @@ begin
  delete from public.mediumia_campaign_codes where link_expires_at<now();
  get diagnostics v_count = row_count;
  update public.mediumia_campaign_codes set optin_email=null where optin_email is not null and created_at<now()-interval '7 days';
- delete from public.mediumia_campaign_reservations where expires_at<now();
  delete from public.mediumia_campaign_waitlist w using public.mediumia_campaigns c where c.id=w.campaign_id and c.ends_at<=now();
  return v_count;
 end $$;
 
-revoke all on function public.mediumia_campaign_taken(uuid,int,timestamptz,text), public.mediumia_campaign_quota_guard(), public.mediumia_campaign_wait_reserve(uuid,text,text,text,text,text,boolean),
+revoke all on function public.mediumia_campaign_held(uuid,timestamptz), public.mediumia_campaign_taken(uuid,int,timestamptz,text), public.mediumia_campaign_quota_guard(), public.mediumia_campaign_wait_reserve(uuid,uuid,text,text,text,text,text,boolean),
  public.mediumia_campaign_wait_done(uuid,text,text,uuid), public.mediumia_campaign_wait_pending(uuid), public.mediumia_campaign_waiting(uuid) from public, anon, authenticated;
-grant execute on function public.mediumia_campaign_taken(uuid,int,timestamptz,text), public.mediumia_campaign_wait_reserve(uuid,text,text,text,text,text,boolean),
+grant execute on function public.mediumia_campaign_held(uuid,timestamptz), public.mediumia_campaign_taken(uuid,int,timestamptz,text), public.mediumia_campaign_wait_reserve(uuid,uuid,text,text,text,text,text,boolean),
  public.mediumia_campaign_wait_done(uuid,text,text,uuid), public.mediumia_campaign_wait_pending(uuid), public.mediumia_campaign_waiting(uuid) to service_role;
 
 notify pgrst, 'reload schema';

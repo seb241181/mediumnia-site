@@ -396,48 +396,69 @@ test('me prévenir : inscription volontaire, mêmes protections que la demande d
   assert.equal((await ask({})).status, 429)
 })
 
-test('liste d’attente : cadeau réservé AVANT l’e-mail, échéance écrite, arrêt net quand il n’y a plus de place', async () => {
+test('liste d’attente : cadeau réservé AVANT l’e-mail, même lien à chaque relance, aucun renvoi dans le doute', async () => {
   const { getSupabaseAdmin } = await import('../lib/supabaseAdmin.js')
-  const ok = { ok: true, id: 'd', provider: 'brevo', reservedUntil: '2027-01-04T08:00:00+00:00' }
-  const run = async (names, { reserve = ok, pending = [], accepted = async () => assert.fail('journal non attendu'), send }) => {
+  const until = '2027-01-04T08:00:00+00:00'
+  const fresh = (body) => ({ ok: true, id: body.p_code_id, linkHash: body.p_link_hash, provider: 'brevo', reservedUntil: until, resumed: false })
+  const none = async () => null
+  const run = async (names, { reserve = fresh, pending = [], accepted = none, send, state = 'open' }) => {
     const queue = names.map((n) => ({ email: `${n}@exemple.fr`, emailHash: sha(`${n}@exemple.fr`), source: 'facebook' }))
-    reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_wait_pending: pending, mediumia_campaign_wait_next: () => queue.shift() ?? null, mediumia_campaign_wait_done: true, mediumia_campaign_wait_reserve: reserve })
+    reset({ mediumia_campaign_current: { ...CAMPAIGN, state }, mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_wait_pending: pending, mediumia_campaign_wait_next: () => queue.shift() ?? null, mediumia_campaign_wait_done: true, mediumia_campaign_wait_reserve: reserve })
     const counts = await sendWaitingLinks(getSupabaseAdmin(), { send, accepted, brevo: true, parallel: 1 })
     assert.equal(called('mediumia_campaign_request_code').length, 0)
     return { counts, done: called('mediumia_campaign_wait_done').map((c) => c.body.p_result), left: queue.length }
   }
   const sent = []
-  const good = await run(['a', 'b'], { send: async (mail, provider) => { assert.equal(calls.at(-1).name, 'mediumia_campaign_wait_reserve', 'réservé juste avant'); sent.push([mail, provider]); return { status: 'sent' } } })
-  assert.deepEqual([good.counts, good.done], [{ sent: 2, failed: 0, checked: 0 }, ['served', 'served']])
-  assert.deepEqual(sent.map(([m, p]) => [m.to, p, m.trackingTag]), [['a@exemple.fr', 'brevo', 'lien-d'], ['b@exemple.fr', 'brevo', 'lien-d']])
+  const keep = async (mail, provider) => { assert.equal(calls.at(-1).name, 'mediumia_campaign_wait_reserve', 'réservé juste avant'); sent.push([mail, provider]); return { status: 'sent' } }
+  const good = await run(['a', 'b'], { send: keep })
+  assert.deepEqual([good.counts, good.done], [{ sent: 2, failed: 0, checked: 0, uncertain: 0 }, ['served', 'served']])
+  const ids = called('mediumia_campaign_wait_reserve').map((c) => c.body.p_code_id)
+  assert.match(ids[0], /^[0-9a-f-]{36}$/)
+  assert.deepEqual(sent.map(([m, p]) => [m.to, p, m.trackingTag, m.uniqueId]), [['a@exemple.fr', 'brevo', `lien-${ids[0]}`, ids[0]], ['b@exemple.fr', 'brevo', `lien-${ids[1]}`, ids[1]]])
   assert.match(sent[0][0].subject, /vous est réservée/)
   for (const part of [sent[0][0].html, sent[0][0].text]) {
     assert.match(part, /Elle vous attend jusqu’au lundi 4 janvier à 9 h \(heure de Paris\)\. D’ici là, personne d’autre ne peut la prendre\./)
-    assert.match(part, /#cadeau=enveloppe-des-possibles\./)
-    assert.doesNotMatch(part, /limite des cadeaux|7 janvier inclus/)
+    assert.doesNotMatch(part, /limite des cadeaux|48 heures|7 janvier inclus/)
   }
+  // Relance : la base rend l'ancienne réservation, l'e-mail porte exactement le même lien.
+  const linkOf = (mail) => /#cadeau=([\w.-]+)/.exec(mail.text)[1]
+  const firstHash = called('mediumia_campaign_wait_reserve')[0].body.p_link_hash
+  assert.equal(sha(linkOf(sent[0][0])), firstHash)
+  await run(['a'], { reserve: { ok: true, id: ids[0], linkHash: firstHash, provider: 'brevo', reservedUntil: until, resumed: true }, send: keep })
+  assert.equal(linkOf(sent[2][0]), linkOf(sent[0][0]))
+  assert.equal(sent[2][0].uniqueId, ids[0])
+  // Lien impossible à refaire à l'identique : on n'envoie rien plutôt qu'un second lien.
+  const other = await run(['a'], { reserve: { ok: true, id: ids[0], linkHash: sha('autre'), provider: 'brevo', reservedUntil: until, resumed: true }, send: async () => assert.fail('aucun envoi') })
+  assert.deepEqual([other.done, other.counts.uncertain], [[], 1])
+
   // Pas de réservation : pas d'e-mail. Le rang est gardé.
   let asked = 0
-  const full = await run(['a', 'b', 'c'], { reserve: () => (++asked > 1 ? { ok: false, reason: 'daily_limit' } : ok), send: async () => ({ status: 'sent' }) })
-  assert.deepEqual([full.counts.sent, full.done, full.left], [1, ['served', 'keep'], 1])
+  const full = await run(['a', 'b', 'c'], { reserve: (body) => (++asked > 1 ? { ok: false, reason: 'daily_limit' } : fresh(body)), send: async () => ({ status: 'sent' }) })
+  assert.deepEqual([full.counts.sent, full.done, full.left], [1, ['served', 'retry'], 1])
   for (const reason of ['full', 'ai_budget_reached', 'paused']) {
-    const none = await run(['a', 'b'], { reserve: { ok: false, reason }, send: async () => assert.fail('aucun envoi sans réservation') })
-    assert.deepEqual([none.done, none.left], [['keep'], 1], reason)
+    const stopped = await run(['a', 'b'], { reserve: { ok: false, reason }, send: async () => assert.fail('aucun envoi sans réservation') })
+    assert.deepEqual([stopped.done, stopped.left], [['retry'], 1], reason)
   }
-  // Refusé : inscription gardée en fin de liste. Incertain : on ne touche à rien.
+  // Refusé : inscription gardée en fin de liste. Incertain : on ne touche à rien, et c'est compté.
   const mixed = await run(['refus', 'doute', 'c'], { send: async (mail) => (mail.to.startsWith('refus') ? { status: 'error' } : mail.to.startsWith('doute') ? { status: 'error', uncertain: true } : { status: 'sent' }) })
-  assert.deepEqual([mixed.counts, mixed.done], [{ sent: 1, failed: 2, checked: 0 }, ['served', 'later']])
+  assert.deepEqual([mixed.counts, mixed.done], [{ sent: 1, failed: 2, checked: 0, uncertain: 1 }, ['served', 'later']])
+  // Refusé lors d'une relance : la réservation et le lien restent les mêmes pour la suite.
+  const again = await run(['a'], { reserve: (body) => ({ ...fresh(body), resumed: true }), send: async () => ({ status: 'error' }) })
+  assert.deepEqual(again.done, ['retry'])
+  // Réponse perdue, mais Brevo montre l'e-mail : réglé dans la foulée.
+  const proven = await run(['a'], { accepted: async (tag, { proofOnly }) => { assert.equal(proofOnly, true); return true }, send: async () => ({ status: 'error', uncertain: true }) })
+  assert.deepEqual([proven.done, proven.counts.sent, proven.counts.uncertain], [['served'], 1, 0])
   const quota = await run(['a', 'b'], { send: async () => ({ status: 'error', quotaReached: true }) })
-  assert.deepEqual([quota.done, quota.left], [['keep'], 1])
+  assert.deepEqual([quota.done, quota.left], [['later'], 1])
   const lost = await run(['a'], { reserve: new Error('panne'), send: async () => assert.fail('aucun envoi') })
-  assert.deepEqual(lost.done, [])
-  // Le lendemain, le journal de Brevo tranche ; sans réponse claire, rien ne bouge.
-  const pending = ['parti', 'perdu', 'muet'].map((n) => ({ emailHash: sha(n), codeId: n }))
-  const checked = await run([], { pending, accepted: async (tag) => ({ 'lien-parti': true, 'lien-perdu': false, 'lien-muet': null })[tag] })
-  assert.deepEqual(called('mediumia_campaign_wait_done').map((c) => [c.body.p_code_id, c.body.p_result]), [['parti', 'served'], ['perdu', 'keep']])
-  assert.equal(checked.counts.checked, 2)
-  reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_wait_pending: [], mediumia_campaign_current: { ...CAMPAIGN, state: 'paused' } })
-  await sendWaitingLinks(getSupabaseAdmin(), { send: async () => assert.fail('pause'), brevo: true })
+  assert.deepEqual([lost.done, lost.counts.uncertain], [[], 1])
+
+  // Le lendemain, le journal de Brevo tranche ; muet, en panne ou incomplet : rien ne bouge.
+  const pending = ['parti', 'perdu', 'muet', 'panne'].map((n) => ({ emailHash: sha(n), codeId: n, sentAt: '2027-01-02T07:00:00Z' }))
+  const checked = await run([], { state: 'full', pending, accepted: async (tag, { sentAt }) => { assert.equal(sentAt, '2027-01-02T07:00:00Z'); if (tag === 'lien-panne') throw new Error('panne'); return { 'lien-parti': true, 'lien-perdu': false, 'lien-muet': null }[tag] } })
+  assert.deepEqual(called('mediumia_campaign_wait_done').map((c) => [c.body.p_code_id, c.body.p_result]), [['parti', 'served'], ['perdu', 'retry']])
+  assert.deepEqual([checked.counts.checked, checked.counts.uncertain], [2, 2])
+  await run(['a'], { state: 'paused', send: async () => assert.fail('pause') })
   assert.equal(called('mediumia_campaign_wait_next').length, 0)
 })
 

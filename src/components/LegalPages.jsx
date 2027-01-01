@@ -221,6 +221,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
           l’adresse confirmée de votre compte. Votre lecture s’affiche à l’écran.
           Pour respecter la règle d’un cadeau par personne, nous gardons une empreinte illisible de cette adresse, pas l’adresse elle-même.
           Les demandes sans suite sont effacées à la fin de la campagne.
+          Si vous demandez à être prévenu de la prochaine disponibilité, votre adresse est gardée le temps de vous envoyer cet unique e-mail, et au plus tard jusqu’à la fin de la campagne.
         </p>
         <p>
           Nous comptons les visites et les ouvertures par réseau d’origine (Facebook, Instagram, TikTok…) sans cookie ni identifiant,

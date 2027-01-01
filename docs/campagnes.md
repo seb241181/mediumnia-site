@@ -70,6 +70,12 @@ Jamais préfixées `VITE_`, jamais envoyées au navigateur.
 4. Suivi des clics : Brevo réécrit chaque `<a>` et l’offre gratuite n’a pas de réglage pour l’éviter. Par Brevo, le lien secret du cadeau est donc écrit en clair, sans `<a>` : il n’est pas réécrit. Garder l’expéditeur authentifié et le blocage des adresses IP inconnues désactivé (Vercel en change).
 5. Désinscriptions : `lib/brevoUnsubscribes.js` relit chaque matin, et avant chaque lot de nouvelles, les désinscriptions et signalements faits chez Brevo, puis retire ces personnes des actualités. Lecture impossible : aucune nouvelle ne part. Le droit « lecture des contacts bloqués » de la clé est nécessaire.
 
+## Journée complète : « Me prévenir »
+
+- Inscription volontaire, proposée seulement quand les enveloppes du jour sont parties et qu’il reste un lendemain. Table `mediumia_campaign_waitlist`, jamais plus d’inscrits que de cadeaux restants.
+- Chaque matin, la tâche quotidienne (`/api/rdv-balance-cron`, 7 h UTC) envoie à chacun un seul e-mail avec son lien, dans l’ordre d’inscription (`sendWaitingLinks`). Ces liens comptent dans la limite du jour. Les personnes non servies gardent leur rang.
+- L’adresse en clair est effacée dès l’envoi, ou à la fin de la campagne. Aucune inscription aux actualités.
+
 ## Plafond IA et coût
 
 - Plafond IA : 15 $ pour toute la campagne. Quand il est atteint, les lectures offertes s’arrêtent et les crédits sont conservés ; il se relève dans l’administration.
@@ -77,7 +83,7 @@ Jamais préfixées `VITE_`, jamais envoyées au navigateur.
 
 ## Mise en Production, après GO de Sébastien
 
-1. **D’abord la base** : appliquer `20270101120000_emails_brevo_lien_magique.sql`. Elle n’ajoute que des colonnes, une table et des fonctions ; l’ancien site continue de fonctionner avec.
+1. **D’abord la base** : appliquer `20270101120000_emails_brevo_lien_magique.sql`, puis `20270101160000_mediumia_campaign_waitlist.sql`. Elles n’ajoutent que des colonnes, des tables et des fonctions ; l’ancien site continue de fonctionner avec.
 2. Ensuite le code : fusionner la branche et attendre le déploiement.
 3. Vérifier sur `/enveloppe` et dans « Campagnes ». Brevo se choisit plus tard, une fois ses étapes faites.
 

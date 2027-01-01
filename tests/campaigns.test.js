@@ -7,7 +7,7 @@ process.env.SUPABASE_URL = 'https://fake.supabase.test'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role'
 process.env.RDV_RATE_LIMIT_SECRET = 'ab'.repeat(32)
 
-const { CLICK_MIN_MS, START_MAX_MS, START_MIN_MS, buildGiftLinkEmail, canonicalEmail, handleCampaigns, isDisposable } = await import('../lib/campaigns.js')
+const { CLICK_MIN_MS, START_MAX_MS, START_MIN_MS, buildGiftLinkEmail, canonicalEmail, handleCampaigns, isDisposable, sendWaitingLinks } = await import('../lib/campaigns.js')
 const { aiCost, isCampaignGift, reserveCampaignAi, settleCampaignAi, UNKNOWN_CALL_MICROUSD } = await import('../lib/campaignAi.js')
 const { summarizeChronosphereIncome } = await import('../lib/chronosphereFinance.js')
 const { MARKETING_CONSENT_SHA256 } = await import('../lib/marketingConsent.js')
@@ -371,4 +371,55 @@ test('par Brevo, le lien secret est écrit en clair : aucun <a> que Brevo ferait
   assert.doesNotMatch(brevo.html, /<a[\s>]|href=/)
   assert.ok(brevo.html.includes(`>${link}<`) && brevo.text.includes(link))
   assert.match(buildGiftLinkEmail({ campaign: CAMPAIGN, link }).html, /<a href="https:\/\/mediumia\.fr\/enveloppe#cadeau=a\.b\.c"/)
+})
+
+test('me prévenir : inscription volontaire, mêmes protections que la demande de lien, aucun e-mail immédiat', async () => {
+  const never = async () => assert.fail('aucun envoi attendu')
+  const ask = async (body) => api('wait', { body: { slug: CAMPAIGN.slug, email: ' Lea+x@Gmail.com ', source: 'facebook-pub', start: await start(), ...body }, send: never })
+  reset({ mediumia_campaign_wait: { ok: true } })
+  assert.deepEqual((await ask({})).data, { ok: true })
+  assert.deepEqual(called('mediumia_campaign_wait')[0].body, { p_campaign_id: CAMPAIGN.id, p_email_hash: sha('lea@gmail.com'), p_email: 'lea+x@gmail.com', p_source: 'facebook-pub', p_brevo: false })
+  assert.equal(called('record_mediumia_marketing_consent').length, 0)
+  assert.equal(called('consume_api_rate_limit').at(-1).body.p_endpoint, 'campaign_wait')
+  reset()
+  assert.equal((await ask({ website: 'x' })).status, 200)
+  assert.equal((await ask({ email: 'a@yopmail.com' })).data.error, 'disposable_email')
+  assert.equal((await ask({ start: 'faux' })).data.error, 'session_expired')
+  assert.equal(called('mediumia_campaign_wait').length, 0)
+  for (const reason of ['available', 'last_day', 'wait_full', 'full', 'ended', 'paused']) {
+    reset({ mediumia_campaign_wait: { ok: false, reason } })
+    const refused = await ask({})
+    assert.deepEqual([refused.status, refused.data.error], [409, reason])
+    assert.ok(refused.data.message)
+  }
+  reset({ consume_api_rate_limit: { allowed: false } })
+  assert.equal((await ask({})).status, 429)
+})
+
+test('liste d’attente : chacun son lien dans l’ordre, arrêt net quand la journée est pleine', async () => {
+  const { getSupabaseAdmin } = await import('../lib/supabaseAdmin.js')
+  const run = async (names, { request = { ok: true, id: 'd', provider: 'brevo' }, send }) => {
+    const queue = names.map((n) => ({ email: `${n}@exemple.fr`, emailHash: sha(`${n}@exemple.fr`), source: 'facebook' }))
+    reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_wait_next: () => queue.shift() ?? null, mediumia_campaign_wait_done: true, mediumia_campaign_request_code: request })
+    const counts = await sendWaitingLinks(getSupabaseAdmin(), { send, brevo: true, parallel: 1 })
+    return { counts, done: called('mediumia_campaign_wait_done').map((c) => c.body.p_result), left: queue.length }
+  }
+  const sent = []
+  const ok = await run(['a', 'b'], { send: async (mail, provider) => { sent.push([mail, provider]); return { status: 'sent' } } })
+  assert.deepEqual([ok.counts, ok.done], [{ sent: 2, failed: 0 }, ['served', 'served']])
+  assert.deepEqual(sent.map(([m, p]) => [m.to, p]), [['a@exemple.fr', 'brevo'], ['b@exemple.fr', 'brevo']])
+  assert.match(sent[0][0].subject, /libérée pour vous/)
+  assert.match(sent[0][0].html, /Vous aviez demandé à être prévenu/)
+  assert.match(sent[0][0].text, /#cadeau=enveloppe-des-possibles\./)
+  let asked = 0
+  const full = await run(['a', 'b', 'c'], { request: () => (++asked > 1 ? { ok: false, reason: 'daily_limit' } : { ok: true, id: 'd', provider: 'brevo' }), send: async () => ({ status: 'sent' }) })
+  assert.deepEqual([full.counts.sent, full.done, full.left], [1, ['served', 'keep'], 1])
+  // Adresse refusée : les suivantes passent, elle repart en fin de liste. Envoi incertain : jamais relancé.
+  const mixed = await run(['refus', 'doute', 'c'], { send: async (mail) => (mail.to.startsWith('refus') ? { status: 'error' } : mail.to.startsWith('doute') ? { status: 'error', uncertain: true } : { status: 'sent' }) })
+  assert.deepEqual([mixed.counts, mixed.done], [{ sent: 1, failed: 1 }, ['served', 'served', 'later']])
+  const quota = await run(['a', 'b'], { send: async () => ({ status: 'error', quotaReached: true }) })
+  assert.deepEqual([quota.done, quota.left], [['keep'], 1])
+  reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_current: { ...CAMPAIGN, state: 'paused' } })
+  await sendWaitingLinks(getSupabaseAdmin(), { send: async () => assert.fail('pause'), brevo: true })
+  assert.equal(called('mediumia_campaign_wait_next').length, 0)
 })

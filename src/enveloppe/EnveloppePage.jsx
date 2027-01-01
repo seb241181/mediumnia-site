@@ -6,7 +6,7 @@ import { readAccount } from '../lib/accountSession.js'
 import Enveloppe from './Enveloppe.jsx'
 import Foret, { Lucioles } from './Foret.jsx'
 import { paletteStyle } from './palette.js'
-import { claimGift, claimWithAccount, countOnce, loadCampaign, memory, readArrival, remember, requestLink } from './api.js'
+import { claimGift, claimWithAccount, countOnce, joinWaitlist, loadCampaign, memory, readArrival, remember, requestLink } from './api.js'
 
 // Durée de l'ouverture, réglée sur les étapes d'enveloppe.css.
 const OPENING_MS = 4250
@@ -47,6 +47,7 @@ function Cadeau({ campaign, start, source, link, reload, demo }) {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [url, setUrl] = useState('')
+  const [waiting, setWaiting] = useState(() => memory().waiting === campaign.slug)
   const titleRef = useRef(null)
   const moved = useRef(false)
 
@@ -66,7 +67,7 @@ function Cadeau({ campaign, start, source, link, reload, demo }) {
     try { await action() } catch (failure) {
       setError(failure.text || FALLBACK)
       // Journée complète ou dernier cadeau parti : la page relit la campagne et l'annonce.
-      if (['session_expired', 'daily_limit', 'full'].includes(failure.message)) reload()
+      if (['session_expired', 'daily_limit', 'full', 'available', 'last_day'].includes(failure.message)) reload()
       if (failure.message === 'account_required') { setAccount(null); go('email'); setError(failure.text) }
       if (failure.message === 'link_expired' && campaign.state === 'open') { go('email'); setError(failure.text) }
     }
@@ -78,6 +79,12 @@ function Cadeau({ campaign, start, source, link, reload, demo }) {
     remember({ slug: campaign.slug, email: email.trim(), sentAt: Date.now() })
     if (again) setInfo('Un nouvel e-mail vient de partir. Utilisez le plus récent.')
     else go('sent')
+  })
+
+  const wait = () => run(async () => {
+    await joinWaitlist({ slug: campaign.slug, email, source, start, website })
+    remember({ waiting: campaign.slug })
+    setWaiting(true)
   })
 
   function receive(result) {
@@ -102,6 +109,14 @@ function Cadeau({ campaign, start, source, link, reload, demo }) {
       <input type="checkbox" checked={optIn} onChange={(event) => setOptIn(event.target.checked)} />
       <span>{MARKETING_CONSENT_TEXT}<small>Facultatif. Votre cadeau ne dépend pas de ce choix.</small></span>
     </label>
+  )
+  const address = (
+    <>
+      <label className="env-champ">Votre adresse e-mail
+        <input type="email" name="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
+      </label>
+      <label className="env-piege" aria-hidden="true">Ne pas remplir<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></label>
+    </>
   )
   // Déjà un cadeau : le compte le retrouve même quand plus aucune enveloppe n'est disponible.
   const mine = account && <button type="button" className="env-lien" disabled={busy} onClick={openWithAccount}>Retrouver le cadeau de mon compte</button>
@@ -156,8 +171,19 @@ function Cadeau({ campaign, start, source, link, reload, demo }) {
       <h2 ref={titleRef} tabIndex={-1}>Les enveloppes du jour sont parties</h2>
       <p>{quotaMessage(campaign)}</p>
       <p className="env-info">{reopenMessage(campaign)} Vous avez déjà reçu un lien ? Il fonctionne toujours.</p>
-      {alert}
-      <a className="env-bouton" href="/chronosphere">Découvrir ChronoSphère</a>
+      {waiting ? (
+        <p className="env-info" role="status"><strong>C’est noté, merci pour votre patience.</strong> Dès qu’une enveloppe se libère, votre lien personnel arrive par e-mail, dans la matinée. Les liens partent dans l’ordre des inscriptions, dans la limite des cadeaux disponibles.</p>
+      ) : campaign.reopensAt && (
+        <form noValidate onSubmit={(event) => { event.preventDefault(); wait() }}>
+          <p>Envie de ne pas manquer la vôtre ? Laissez votre adresse : votre lien personnel vous sera envoyé dès qu’une enveloppe se libère.</p>
+          {address}
+          {alert}
+          <button type="submit" className="env-bouton" disabled={busy}>{busy ? 'Un instant…' : 'Me prévenir'}</button>
+          <p className="env-note">Facultatif. Un seul e-mail, sans inscription aux actualités. Votre adresse est effacée dès l’envoi, ou à la fin de la campagne. <a href="/confidentialite" target="_blank" rel="noopener">Confidentialité</a></p>
+        </form>
+      )}
+      {(waiting || !campaign.reopensAt) && alert}
+      <a className={waiting || !campaign.reopensAt ? 'env-bouton' : 'env-lien'} href="/chronosphere">Découvrir ChronoSphère</a>
       {mine}
     </section>
   )
@@ -187,10 +213,7 @@ function Cadeau({ campaign, start, source, link, reload, demo }) {
     <form className="env-cadeau" noValidate onSubmit={(event) => { event.preventDefault(); send(false) }}>
       <h2 ref={titleRef} tabIndex={-1}>À quelle adresse vous écrire ?</h2>
       <p>Vous allez recevoir un seul e-mail, avec votre lien personnel pour ouvrir votre cadeau. Un seul cadeau par personne.</p>
-      <label className="env-champ">Votre adresse e-mail
-        <input type="email" name="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
-      </label>
-      <label className="env-piege" aria-hidden="true">Ne pas remplir<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></label>
+      {address}
       {consent}
       {alert}
       <button type="submit" className="env-bouton" disabled={busy}>{busy ? 'Envoi…' : 'Recevoir mon lien'}</button>

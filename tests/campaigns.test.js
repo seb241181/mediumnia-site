@@ -417,6 +417,10 @@ test('liste d’attente : chacun son lien dans l’ordre, arrêt net quand la jo
   // Adresse refusée : les suivantes passent, elle repart en fin de liste. Envoi incertain : jamais relancé.
   const mixed = await run(['refus', 'doute', 'c'], { send: async (mail) => (mail.to.startsWith('refus') ? { status: 'error' } : mail.to.startsWith('doute') ? { status: 'error', uncertain: true } : { status: 'sent' }) })
   assert.deepEqual([mixed.counts, mixed.done], [{ sent: 1, failed: 1 }, ['served', 'served', 'later']])
+  // Lien demandé à l'instant : jamais retirée de la liste sans e-mail.
+  let first = true
+  const soon = await run(['a', 'b'], { request: () => { const r = first ? { ok: false, reason: 'too_soon' } : { ok: true, id: 'd', provider: 'brevo' }; first = false; return r }, send: async () => ({ status: 'sent' }) })
+  assert.deepEqual([soon.counts, soon.done], [{ sent: 1, failed: 0 }, ['served', 'later']])
   const quota = await run(['a', 'b'], { send: async () => ({ status: 'error', quotaReached: true }) })
   assert.deepEqual([quota.done, quota.left], [['keep'], 1])
   reset({ mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_current: { ...CAMPAIGN, state: 'paused' } })

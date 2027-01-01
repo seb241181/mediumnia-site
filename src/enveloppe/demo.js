@@ -33,7 +33,7 @@ export async function demoCall(action, body = {}) {
       },
     }
   }
-  if (action === 'code' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(body.email).trim())) refuse('invalid_email', 'Vérifiez votre adresse e-mail.')
+  if (['code', 'wait'].includes(action) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(body.email).trim())) refuse('invalid_email', 'Vérifiez votre adresse e-mail.')
   if (action === 'claim') return { outcome: 'granted', url: '/chronosphere' }
   return { ok: true }
 }

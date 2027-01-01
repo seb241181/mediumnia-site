@@ -43,6 +43,7 @@ async function call(action, { body, query = '', token = '' } = {}) {
 
 export const loadCampaign = (slug) => call('current', { query: slug ? `&slug=${encodeURIComponent(slug)}` : '' })
 export const requestLink = (body) => call('code', { body })
+export const joinWaitlist = (body) => call('wait', { body })
 
 // Un bouton touché très vite après l'arrivée : on patiente un instant, une seule fois.
 async function patiently(attempt) {

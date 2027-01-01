@@ -67,7 +67,8 @@ Jamais préfixées `VITE_`, jamais envoyées au navigateur.
 1. Créer le compte gratuit et la clé API.
 2. Authentifier un sous-domaine **dédié** (nouveaux enregistrements DNS seulement ; ne rien modifier sur `mail.mediumia.fr`, qui appartient à Resend).
 3. Ajouter les deux variables dans Vercel, redéployer.
-4. S’envoyer un vrai lien et vérifier qu’il arrive et s’ouvre : Brevo peut faire passer les liens par sa redirection, que l’offre gratuite ne permet pas de désactiver entièrement. L’offre gratuite ajoute aussi « Sent with Brevo » en bas des messages.
+4. Suivi des clics : Brevo réécrit chaque `<a>` et l’offre gratuite n’a pas de réglage pour l’éviter. Par Brevo, le lien secret du cadeau est donc écrit en clair, sans `<a>` : il n’est pas réécrit. Garder l’expéditeur authentifié et le blocage des adresses IP inconnues désactivé (Vercel en change).
+5. Désinscriptions : `lib/brevoUnsubscribes.js` relit chaque matin, et avant chaque lot de nouvelles, les désinscriptions et signalements faits chez Brevo, puis retire ces personnes des actualités. Lecture impossible : aucune nouvelle ne part. Le droit « lecture des contacts bloqués » de la clé est nécessaire.
 
 ## Plafond IA et coût
 

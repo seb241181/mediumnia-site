@@ -19,6 +19,7 @@ const ERRORS = {
   provider_invalid: 'Choisissez Resend ou Brevo.',
   daily_limit_invalid: 'La limite doit être comprise entre 0 et 5 000.',
   brevo_not_configured: 'Brevo n’est pas encore configuré sur le serveur : ajoutez la clé avant de le choisir.',
+  unsubscribes_unavailable: 'Les désinscriptions Brevo n’ont pas pu être relues. Rien n’est parti. Réessayez dans quelques minutes.',
   test_failed: 'L’essai n’est pas parti. Réessayez dans un instant.',
 }
 const field = 'w-full rounded-xl border border-gold/35 bg-white px-3 py-2.5 font-georgia text-base text-deep focus:border-gold focus:outline-none'

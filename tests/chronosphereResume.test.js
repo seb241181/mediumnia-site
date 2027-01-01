@@ -97,3 +97,23 @@ test('retry email conserve le solde du résultat et ne modifie aucun crédit', a
   assert.doesNotMatch(delivery, /credits_remaining|creditsRemaining\s*:/)
   assert.match(email, /idempotencyKey: `chronosphere-result-\$\{drawId\}`/)
 })
+
+test('tirage offert relu par le lien : la lecture revient sans rien dire de la naissance', async () => {
+  const { reviewableReading } = await import('../lib/chronospherePayPal.js')
+  const stored = {
+    theme: 'chemin de vie', cards: [{ number: 3 }], reading: { sections: [] },
+    profile: { fullName: 'Léa Essai', birthDate: '1985-04-12', birthTime: '08:30', birthPlace: 'Dunkerque' },
+    sky: { resolvedBirthPlace: 'Dunkerque, France', timeZone: 'Europe/Paris', ascendant: 'Lion', natal: [{ planet: 'Soleil', longitude: 22.1 }], timing: { primary: null } },
+  }
+  const shown = reviewableReading(stored)
+  assert.deepEqual(shown.profile, { fullName: 'Léa Essai' })
+  assert.deepEqual(shown.sky, { ascendant: 'Lion', timing: { primary: null } })
+  assert.doesNotMatch(JSON.stringify(shown), /1985|08:30|Dunkerque|Europe\/Paris|longitude/)
+  assert.equal(stored.profile.birthDate, '1985-04-12')
+  for (const empty of [null, undefined, {}]) assert.equal(reviewableReading(empty), null)
+  assert.match(await readFile(paypalPath, 'utf8'), /savedReading = reviewableReading\(/)
+
+  const gift = { valid: true, creditsRemaining: 0, creditsTotal: 1, status: 'exhausted', campaignGift: true, savedReading: shown }
+  assert.equal(resolveChronosphereResumeStatus(true, gift).savedReading, shown)
+  assert.equal(resolveChronosphereResumeStatus(true, { ...gift, savedReading: 'x' }).savedReading, undefined)
+})

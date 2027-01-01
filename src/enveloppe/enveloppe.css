@@ -171,7 +171,6 @@ span.env { cursor: default; }
 .env-champ { display: block; margin-top: 18px; font-weight: 700; font-size: 16px; }
 .env-champ input { display: block; width: 100%; min-height: 52px; margin-top: 6px; padding: 11px 14px; border: 1px solid #a58a4c; border-radius: 10px; background: #fff; color: #1a1535; font: 400 17px Georgia, serif; }
 .env-champ input:focus { outline: 2px solid #1a1535; outline-offset: 1px; }
-.env-champ .env-code { text-align: center; font-size: 28px; letter-spacing: .3em; padding-left: calc(14px + .3em); }
 .env-case { display: flex; gap: 12px; margin-top: 18px; padding: 12px; border: 1px solid color-mix(in srgb, #a58a4c 60%, transparent); border-radius: 10px; font-size: 15px; line-height: 1.5; cursor: pointer; }
 .env-case input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: #1a1535; }
 .env-case small { display: block; margin-top: 3px; color: #5c5178; font-size: 14px; }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { EMAIL_PROVIDERS } from '../../../lib/campaignOptions.js'
 import { DEFAULT_WORKSHOP, FIRST_NEWSLETTER, NEWSLETTER_PAGES, buildNewsletterEmail, cleanNewsletter, cleanWorkshop } from '../../../lib/newsletterMessage.js'
 
 // Les nouvelles de MediumIA : qui est intéressé par les ateliers, et l'envoi d'une
@@ -15,6 +16,10 @@ const ERRORS = {
   too_soon: 'Une nouvelle est déjà partie il y a moins de 24 heures.',
   no_subscriber: 'Aucun abonné pour le moment.',
   production_only: 'Les envois sont bloqués sur le site de test.',
+  provider_invalid: 'Choisissez Resend ou Brevo.',
+  daily_limit_invalid: 'La limite doit être comprise entre 0 et 5 000.',
+  brevo_not_configured: 'Brevo n’est pas encore configuré sur le serveur : ajoutez la clé avant de le choisir.',
+  unsubscribes_unavailable: 'Les désinscriptions Brevo n’ont pas pu être relues. Rien n’est parti. Réessayez dans quelques minutes.',
   test_failed: 'L’essai n’est pas parti. Réessayez dans un instant.',
 }
 const field = 'w-full rounded-xl border border-gold/35 bg-white px-3 py-2.5 font-georgia text-base text-deep focus:border-gold focus:outline-none'
@@ -26,6 +31,8 @@ const day = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric',
 const DEMO = {
   subscribers: 38,
   workshop: DEFAULT_WORKSHOP,
+  settings: { provider: 'resend', dailyLimit: 50 },
+  brevoReady: false,
   interests: [['Claire', ['Développer ma médiumnité', 'Pratiquer avec les cartes'], 'weekend', '59140'], ['Marc', ['Écouter mon intuition'], 'week', '62500'], ['Sophie', ['Je me laisse surprendre'], 'any', null]].map(([first_name, themes, moment, postal_code], i) => (
     { first_name, themes, moment, postal_code, email: `essai${i + 1}@exemple.fr`, created_at: '2027-01-04T10:00:00Z' })),
   newsletters: [],
@@ -66,6 +73,37 @@ function WorkshopSettings({ workshop, save }) {
       <div><label className={label} htmlFor="atelier-places">Nombre de places</label><input id="atelier-places" type="number" inputMode="numeric" min={1} max={500} className={`${field} max-w-32`} value={form.places} onChange={(event) => change({ places: event.target.value })} /></div>
       <div><label className={label} htmlFor="atelier-lieu">Adresse du lieu</label><input id="atelier-lieu" className={field} maxLength={200} placeholder="Nom de la salle, rue, code postal, ville" value={form.address} onChange={(event) => change({ address: event.target.value })} /></div>
       <p className="font-georgia text-xs leading-relaxed text-mist">Laissé vide, le nombre de places ou le lieu n’apparaît pas sur la page.</p>
+      <button type="submit" className={btnMain} disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
+      {notice && <p role={notice.bad ? 'alert' : 'status'} className={`font-georgia text-sm ${notice.bad ? 'text-red-800' : 'text-emerald-800'}`}>{notice.text}</p>}
+    </form>
+  )
+}
+
+// Messagerie des nouvelles et limite sur 24 heures. Les rendez-vous ne sont pas concernés.
+function SendSettings({ settings, brevoReady, save }) {
+  const [form, setForm] = useState(settings)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState(null)
+  const change = (patch) => { setNotice(null); setForm((current) => ({ ...current, ...patch })) }
+  async function submit(event) {
+    event.preventDefault()
+    setBusy(true); setNotice(null)
+    try { await save(form); setNotice({ text: 'Enregistré.' }) } catch (error) { setNotice({ bad: true, text: ERRORS[error.message] || 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }) }
+    setBusy(false)
+  }
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4 border-t border-gold/20 p-4">
+      <div>
+        <label className={label} htmlFor="nouvelles-messagerie">Messagerie des nouvelles</label>
+        <select id="nouvelles-messagerie" className={field} value={form.provider} onChange={(event) => change({ provider: event.target.value })}>
+          <option value="resend">Resend, le même compte que les rendez-vous</option>
+          <option value="brevo" disabled={!brevoReady}>{brevoReady ? 'Brevo, réservé aux envois promotionnels' : 'Brevo, pas encore configuré'}</option>
+        </select>
+      </div>
+      <div><label className={label} htmlFor="nouvelles-limite">E-mails par 24 heures</label><input id="nouvelles-limite" type="number" inputMode="numeric" min={0} max={5000} className={`${field} max-w-32`} value={form.dailyLimit} onChange={(event) => change({ dailyLimit: event.target.value })} /></div>
+      <p className="font-georgia text-xs leading-relaxed text-mist">{form.provider === 'brevo'
+        ? `Offre gratuite Brevo : ${EMAIL_PROVIDERS.brevo.free} e-mails par jour, partagés avec les cadeaux de campagne. « Sent with Brevo » apparaît en bas des messages.`
+        : `Offre gratuite Resend : ${EMAIL_PROVIDERS.resend.free} e-mails par jour, partagés avec les rendez-vous. Restez à 50 au plus.`}</p>
       <button type="submit" className={btnMain} disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
       {notice && <p role={notice.bad ? 'alert' : 'status'} className={`font-georgia text-sm ${notice.bad ? 'text-red-800' : 'text-emerald-800'}`}>{notice.text}</p>}
     </form>
@@ -151,6 +189,10 @@ export default function NewsletterPanel({ session, demoMode = false }) {
   const workshop = data?.workshop || DEFAULT_WORKSHOP
   // Un intitulé modifié depuis garde ses réponses, sous son ancien nom.
   const former = [...new Set(interests.flatMap((p) => p.themes))].filter((theme) => !workshop.themes.includes(theme))
+  async function saveSettings(next) {
+    const saved = demoMode ? { settings: next } : await call({ op: 'settings', ...next })
+    setData((current) => ({ ...current, settings: saved.settings }))
+  }
   async function saveWorkshop(next) {
     if (!demoMode) await call({ op: 'workshop', ...next })
     setData((current) => ({ ...current, workshop: next }))
@@ -188,6 +230,12 @@ export default function NewsletterPanel({ session, demoMode = false }) {
         <details className="mt-4 rounded-xl border border-gold/35 bg-white">
           <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-georgia text-base text-deep">Régler l’atelier : intitulés, places, lieu</summary>
           <WorkshopSettings workshop={workshop} save={saveWorkshop} />
+        </details>
+      )}
+      {data?.settings && (
+        <details className="mt-3 rounded-xl border border-gold/35 bg-white">
+          <summary className="gestion-fold flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-georgia text-base text-deep">Régler l’envoi : messagerie, limite</summary>
+          <SendSettings settings={data.settings} brevoReady={data.brevoReady === true} save={saveSettings} />
         </details>
       )}
       <details className="mt-3 rounded-xl border border-gold/35 bg-white">

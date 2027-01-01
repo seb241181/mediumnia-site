@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { brevoAccepted, brevoConfigured, sendBrevoEmail } from '../lib/brevoEmail.js'
+import { brevoConfigured, readBrevoLog, sendBrevoEmail } from '../lib/brevoEmail.js'
 
 const ENV = { BREVO_API_KEY: 'cle-fictive', BREVO_FROM_EMAIL: 'MediumIA <bonjour@exemple.fr>', VERCEL_ENV: 'production' }
 const MAIL = { to: 'lea@example.org', subject: 'Sujet', html: '<p>Bonjour</p>', text: 'Bonjour', messageType: 'campaign_link' }
@@ -50,32 +50,37 @@ test('Brevo : jamais depuis une copie d’essai reliée à la vraie base, ni ver
   for (const name of files) assert.doesNotMatch(readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'), /BREVO_API_KEY|brevoEmail|api\.brevo\.com/, name)
 })
 
-test('Brevo : journal des envois. « Pas parti » exige un journal complet ; un vide ne prouve rien', async () => {
-  const sentAt = '2027-01-02T07:00:00Z'
-  const now = Date.parse('2027-01-03T07:00:00Z')
-  const late = { event: 'requests', tag: 'campaign_link', date: '2027-01-02T12:00:00.000+01:00' }
-  const early = { ...late, date: '2027-01-02T07:30:00.000+01:00' }
-  const look = async (pages, options = {}) => {
-    const urls = []
-    const fetcher = async (url) => { urls.push(new URL(url)); const page = pages[Math.min(urls.length, pages.length) - 1]; if (page instanceof Error) throw page; return typeof page === 'number' ? Response.json({}, { status: page }) : Response.json(page ? { events: page } : {}) }
-    return [await brevoAccepted('lien-1', { env: ENV, fetcher, sentAt, now, ...options }), urls]
-  }
-  const [yes, urls] = await look([[{ event: 'requests', tag: 'lien-1' }]])
-  assert.equal(yes, true)
-  // Brevo attend l'étiquette en texte simple (vérifié en réel), malgré sa documentation.
-  assert.equal(urls[0].searchParams.get('tags'), 'lien-1')
-  assert.doesNotMatch(urls[0].href, /@|cle-fictive/)
-  assert.equal((await look([null, [late, early]]))[0], false, 'journal complet, envoi absent')
-  assert.equal((await look([null, [late, { event: 'requests', tag: 'lien-1' }]]))[0], true, 'retrouvé à la seconde lecture')
-  assert.equal((await look([null, null]))[0], null, 'journal vide')
-  assert.equal((await look([null, [early]]))[0], null, 'journal arrêté avant l’envoi')
-  const fullPage = Array.from({ length: 2500 }, () => late)
-  assert.equal((await look([null, fullPage]))[0], null, 'trop long pour être lu en entier')
-  assert.equal((await look([null, fullPage, [{ event: 'requests', tag: 'lien-1' }]]))[0], true)
-  for (const broken of [[429], [500], [new Error('coupure')], [null, 429], [null, new Error('coupure')]]) assert.equal((await look(broken))[0], null)
-  assert.equal((await look([null, [late]], { proofOnly: true }))[0], null)
-  assert.equal((await look([null, [late]], { sentAt: undefined }))[0], null)
-  assert.equal((await look([null, [late]], { env: {} }))[0], null)
+test('Brevo : journal lu une fois pour tous. « Pas parti » exige un journal complet ; un vide ne prouve rien', async () => {
+  const log = console.error
+  console.error = () => {}
+  try {
+    const sentAt = '2027-01-02T07:00:00Z'
+    const now = Date.parse('2027-01-03T07:00:00Z')
+    const late = { event: 'requests', tag: 'campaign_link', date: '2027-01-02T12:00:00.000+01:00' }
+    const early = { ...late, date: '2027-01-02T07:30:00.000+01:00' }
+    const mine = { event: 'requests', tag: 'lien-1', date: '2027-01-02T08:00:01.000+01:00' }
+    const look = async (answers, options = {}) => {
+      const urls = []
+      const fetcher = async (url) => { urls.push(new URL(url)); const a = answers[urls.length - 1]; if (a instanceof Error) throw a; return typeof a === 'number' ? Response.json({}, { status: a }) : Response.json(a ? { events: a } : {}) }
+      const answer = await readBrevoLog({ since: sentAt, env: ENV, fetcher, now, ...options })
+      return [answer('lien-1', sentAt), urls]
+    }
+    const [yes, urls] = await look([[late, mine]])
+    assert.deepEqual([yes, urls.length], [true, 1])
+    assert.deepEqual([urls[0].searchParams.get('event'), urls[0].searchParams.get('days'), urls[0].searchParams.has('tags')], ['requests', '3', false])
+    assert.doesNotMatch(urls[0].href, /@|cle-fictive/)
+    assert.equal((await look([[late, early]]))[0], false, 'journal complet, envoi absent')
+    assert.equal((await look([null]))[0], null, 'journal vide')
+    assert.equal((await look([[]]))[0], null)
+    assert.equal((await look([[early]]))[0], null, 'journal arrêté avant l’envoi')
+    const fullPage = Array.from({ length: 2500 }, () => late)
+    assert.deepEqual((await look([fullPage, fullPage])).map((v) => v?.length ?? v), [null, 2], 'trop long pour être lu en entier')
+    assert.equal((await look([fullPage, [mine]]))[0], true)
+    assert.equal((await look([fullPage, [early]]))[0], false)
+    for (const broken of [[429], [500], [new Error('coupure')], [fullPage, 429]]) assert.equal((await look(broken))[0], null)
+    assert.equal((await look([[late]], { env: {} }))[0], null)
+    assert.equal((await look([[late]], { since: undefined }))[0], null)
+  } finally { console.error = log }
 })
 
 test('Brevo : réponse perdue, une seule relance avec la même clé anti-doublon', async () => {

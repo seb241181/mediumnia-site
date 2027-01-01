@@ -400,11 +400,11 @@ test('liste d’attente : cadeau réservé AVANT l’e-mail, même lien à chaqu
   const { getSupabaseAdmin } = await import('../lib/supabaseAdmin.js')
   const until = '2027-01-04T08:00:00+00:00'
   const fresh = (body) => ({ ok: true, id: body.p_code_id, linkHash: body.p_link_hash, provider: 'brevo', reservedUntil: until, resumed: false })
-  const none = async () => null
-  const run = async (names, { reserve = fresh, pending = [], accepted = none, send, state = 'open' }) => {
+  const none = async () => () => null
+  const run = async (names, { reserve = fresh, pending = [], readLog = none, send, state = 'open' }) => {
     const queue = names.map((n) => ({ email: `${n}@exemple.fr`, emailHash: sha(`${n}@exemple.fr`), source: 'facebook' }))
     reset({ mediumia_campaign_current: { ...CAMPAIGN, state }, mediumia_campaigns: [{ slug: CAMPAIGN.slug }], mediumia_campaign_wait_pending: pending, mediumia_campaign_wait_next: () => queue.shift() ?? null, mediumia_campaign_wait_done: true, mediumia_campaign_wait_reserve: reserve })
-    const counts = await sendWaitingLinks(getSupabaseAdmin(), { send, accepted, brevo: true, parallel: 1 })
+    const counts = await sendWaitingLinks(getSupabaseAdmin(), { send, readLog, brevo: true, parallel: 1 })
     assert.equal(called('mediumia_campaign_request_code').length, 0)
     return { counts, done: called('mediumia_campaign_wait_done').map((c) => c.body.p_result), left: queue.length }
   }
@@ -446,7 +446,7 @@ test('liste d’attente : cadeau réservé AVANT l’e-mail, même lien à chaqu
   const again = await run(['a'], { reserve: (body) => ({ ...fresh(body), resumed: true }), send: async () => ({ status: 'error' }) })
   assert.deepEqual(again.done, ['retry'])
   // Réponse perdue, mais Brevo montre l'e-mail : réglé dans la foulée.
-  const proven = await run(['a'], { accepted: async (tag, { proofOnly }) => { assert.equal(proofOnly, true); return true }, send: async () => ({ status: 'error', uncertain: true }) })
+  const proven = await run(['a'], { readLog: async ({ pages }) => { assert.equal(pages, 1); return () => true }, send: async () => ({ status: 'error', uncertain: true }) })
   assert.deepEqual([proven.done, proven.counts.sent, proven.counts.uncertain], [['served'], 1, 0])
   const quota = await run(['a', 'b'], { send: async () => ({ status: 'error', quotaReached: true }) })
   assert.deepEqual([quota.done, quota.left], [['later'], 1])
@@ -455,9 +455,13 @@ test('liste d’attente : cadeau réservé AVANT l’e-mail, même lien à chaqu
 
   // Le lendemain, le journal de Brevo tranche ; muet, en panne ou incomplet : rien ne bouge.
   const pending = ['parti', 'perdu', 'muet', 'panne'].map((n) => ({ emailHash: sha(n), codeId: n, sentAt: '2027-01-02T07:00:00Z' }))
-  const checked = await run([], { state: 'full', pending, accepted: async (tag, { sentAt }) => { assert.equal(sentAt, '2027-01-02T07:00:00Z'); if (tag === 'lien-panne') throw new Error('panne'); return { 'lien-parti': true, 'lien-perdu': false, 'lien-muet': null }[tag] } })
+  let reads = 0
+  const checked = await run([], { state: 'full', pending, readLog: async ({ since }) => { reads += 1; assert.equal(since, '2027-01-02T07:00:00Z'); return (tag, sentAt) => { assert.equal(sentAt, since); return { 'lien-parti': true, 'lien-perdu': false }[tag] ?? null } } })
+  assert.equal(reads, 1, 'une seule lecture du journal pour tous')
   assert.deepEqual(called('mediumia_campaign_wait_done').map((c) => [c.body.p_code_id, c.body.p_result]), [['parti', 'served'], ['perdu', 'retry']])
   assert.deepEqual([checked.counts.checked, checked.counts.uncertain], [2, 2])
+  const down = await run([], { pending, readLog: async () => { throw new Error('panne') } })
+  assert.deepEqual([down.done, down.counts.uncertain], [[], 4])
   await run(['a'], { state: 'paused', send: async () => assert.fail('pause') })
   assert.equal(called('mediumia_campaign_wait_next').length, 0)
 })

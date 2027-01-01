@@ -86,7 +86,7 @@ function Stock({ campaign }) {
     ['Utilisés', campaign.stats.draws, `tirage fait, sur ${n(campaign.granted)} cadeau${campaign.granted > 1 ? 'x' : ''} attribué${campaign.granted > 1 ? 's' : ''}`],
     ['Expirés', line.expired, 'réservation non ouverte à temps, cadeau remis à disposition'],
     ['Envois incertains', line.uncertain, 'cadeau gardé, rien n’est renvoyé'],
-    ['En attente', line.waiting, 'inscrits qui recevront leur e-mail un prochain matin'],
+    ['En attente', line.waiting, 'inscrits, servis dans l’ordre tant qu’il reste des cadeaux'],
   ]
   return (
     <section className="mt-5">

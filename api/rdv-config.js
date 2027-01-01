@@ -1,3 +1,4 @@
+import { essaiAttente } from '../lib/essaiAttente.js'
 import { handleOraclePurchase } from '../lib/lumiaOraclePurchase.js'
 import { handleLumiaOracle } from '../lib/lumiaOracle.js'
 import { handleConferencePassPayPal } from '../lib/conferencePassPayPal.js'
@@ -44,6 +45,7 @@ const CONFIG_REQUIRED = (notice, practitioner = null, services = []) => ({
 })
 
 export default async function handler(req, res) {
+  if (req.query?.essaiAttente) return essaiAttente(req, res)
   if (req.query?.oraclePurchaseAction) return handleOraclePurchase(req, res, req.query.oraclePurchaseAction)
   if (req.query?.lumiaOracleAction) return handleLumiaOracle(req, res, req.query.lumiaOracleAction)
   if (req.query?.bankBookingAction) return handleBankBookingPublic(req, res, req.query.bankBookingAction)

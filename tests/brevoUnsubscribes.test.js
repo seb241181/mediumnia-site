@@ -47,5 +47,5 @@ test('sans Brevo rien n’est lu ; lecture impossible : aucune nouvelle ne part'
 test('rendez-vous, paiements et commandes : Resend seul. Brevo ne sert qu’aux cadeaux et aux nouvelles', () => {
   const users = ['lib', 'api'].flatMap((dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true }).map((file) => `${dir}/${file}`))
     .filter((file) => /\.m?js$/.test(file) && /sendPromotion|sendBrevoEmail|api\.brevo\.com/.test(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')))
-  assert.deepEqual(users.sort(), ['lib/brevoEmail.js', 'lib/brevoUnsubscribes.js', 'lib/campaigns.js', 'lib/essaiBrevo.js', 'lib/newsletter.js'])
+  assert.deepEqual(users.sort(), ['lib/brevoEmail.js', 'lib/brevoUnsubscribes.js', 'lib/campaigns.js', 'lib/newsletter.js'])
 })

@@ -31,6 +31,7 @@ import { handlePaymentHelp } from '../lib/paymentHelp.js'
 import { handleKeepBooking } from '../lib/rdvKeepBooking.js'
 import { handleAccountApi } from '../lib/accountApiHandler.js'
 import { handleAvailabilityCalendarSync } from '../lib/availabilityCalendarSyncHandler.js'
+import essaiBrevo from '../lib/essaiBrevo.js'
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,60}[a-z0-9]$/
 
@@ -44,6 +45,7 @@ const CONFIG_REQUIRED = (notice, practitioner = null, services = []) => ({
 })
 
 export default async function handler(req, res) {
+  if (req.query?.essaiBrevo) return essaiBrevo(req, res) // TEMPORAIRE, branche de test
   if (req.query?.oraclePurchaseAction) return handleOraclePurchase(req, res, req.query.oraclePurchaseAction)
   if (req.query?.lumiaOracleAction) return handleLumiaOracle(req, res, req.query.lumiaOracleAction)
   if (req.query?.bankBookingAction) return handleBankBookingPublic(req, res, req.query.bankBookingAction)

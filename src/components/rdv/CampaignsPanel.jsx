@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { DEFAULT_APPEARANCE, LINK_SOURCES, PALETTES, PARTICLES, SEALS, campaignLink, cleanCampaign, sourceLabel } from '../../../lib/campaignOptions.js'
+import { DEFAULT_APPEARANCE, EMAIL_PROVIDERS, LINK_SOURCES, PALETTES, PARTICLES, SEALS, campaignLink, cleanCampaign, quotaMessage, sourceLabel } from '../../../lib/campaignOptions.js'
 import Enveloppe from '../../enveloppe/Enveloppe.jsx'
 import Foret, { Lucioles } from '../../enveloppe/Foret.jsx'
 import { paletteStyle } from '../../enveloppe/palette.js'
@@ -17,7 +17,10 @@ const ERRORS = {
   dates_invalid: 'Vérifiez les dates : la fin doit suivre le début.',
   quota_invalid: 'Le nombre de cadeaux doit être compris entre 1 et 100 000.',
   quota_below_granted: 'Le nombre de cadeaux ne peut pas descendre sous ceux déjà donnés.',
-  daily_email_invalid: 'La limite d’e-mails par jour doit être comprise entre 0 et 5 000.',
+  daily_email_invalid: 'La limite de cadeaux par jour doit être comprise entre 0 et 5 000.',
+  provider_invalid: 'Choisissez Resend ou Brevo.',
+  brevo_not_configured: 'Brevo n’est pas encore configuré sur le serveur : ajoutez la clé avant de le choisir.',
+  quotaMessage_invalid: 'Le message « journée complète » doit contenir entre 10 et 300 caractères, ou rester vide.',
   ai_budget_invalid: 'Le plafond IA doit être compris entre 0 et 1 000 $.',
   name_taken: 'Une campagne porte déjà ce nom. Choisissez-en un autre.',
 }
@@ -43,11 +46,11 @@ const dollars = (micro) => `${(Number(micro || 0) / 1_000_000).toLocaleString('f
 const share = (part, whole) => (whole ? `${Math.round((part / whole) * 100)} %` : '')
 const day = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^1 /, '1er ')
 
-const EMPTY = { name: '', giftTitle: 'Un tirage ChronoSphère complet offert', giftDescription: 'Trois cartes choisies par vos nombres, reliées à votre thème natal et au ciel du moment.', message: '', appearance: DEFAULT_APPEARANCE, startDay: '', endDay: '', quota: 100, dailyEmailLimit: 30, aiBudgetUsd: 10 }
+const EMPTY = { name: '', giftTitle: 'Un tirage ChronoSphère complet offert', giftDescription: 'Trois cartes choisies par vos nombres, reliées à votre thème natal et au ciel du moment.', message: '', appearance: DEFAULT_APPEARANCE, startDay: '', endDay: '', quota: 100, dailyEmailLimit: 30, aiBudgetUsd: 10, emailProvider: 'resend' }
 // Chiffres fictifs de l'aperçu (?pilotage_demo=1 sur un site d'essai).
 const DEMO = [{
   ...EMPTY, id: 'demo', slug: 'enveloppe-des-possibles', name: 'L’Enveloppe des Possibles', startDay: '2027-01-01', endDay: '2027-01-07', quota: 300, granted: 128, status: 'active', emergencyStop: false, state: 'open', aiBudgetUsd: 15,
-  message: 'Une nouvelle année s’ouvre devant vous. Et si les possibilités étaient plus nombreuses que vous ne l’imaginiez ?\n\nPour accompagner vos premiers pas en 2027, Sébastien et moi vous invitons à découvrir ChronoSphère.\n\nUn tirage vous est offert. Prenez le temps d’explorer ce qu’il pourrait éclairer dans votre cheminement.\n\nLumineuse année 2027.\n\nLumïa 💫',
+  emailProvider: 'resend', message: 'Une nouvelle année s’ouvre devant vous. Et si les possibilités étaient plus nombreuses que vous ne l’imaginiez ?\n\nPour accompagner vos premiers pas en 2027, Sébastien et moi vous invitons à découvrir ChronoSphère.\n\nUn tirage vous est offert. Prenez le temps d’explorer ce qu’il pourrait éclairer dans votre cheminement.\n\nLumineuse année 2027.\n\nLumïa 💫',
   stats: {
     visits: 942, opens: 611, gifts: 128, draws: 97, buyers: 9, purchases: 11, purchasesCents: 21900, codesToday: 17,
     ai: { costMicrousd: 2_870_000, reservedMicrousd: 0, calls: 101, readings: 97, estimated: false },
@@ -140,7 +143,7 @@ function Preview({ form }) {
   )
 }
 
-function CampaignForm({ campaign, save, onDone }) {
+function CampaignForm({ campaign, save, onDone, brevoReady }) {
   const id = campaign.id || 'nouvelle'
   const [form, setForm] = useState(campaign)
   const [busy, setBusy] = useState(false)
@@ -166,7 +169,7 @@ function CampaignForm({ campaign, save, onDone }) {
     setBusy(false)
   }
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6 border-t border-gold/20 p-4 lg:grid-cols-[1fr_20rem]">
+    <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-6 border-t border-gold/20 p-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-4">
         {input('name', 'Nom de la campagne', { maxLength: 80 })}
         {input('giftTitle', 'Titre du cadeau', { maxLength: 80 })}
@@ -178,10 +181,21 @@ function CampaignForm({ campaign, save, onDone }) {
         <p className={help}>De minuit le premier jour à minuit le soir du dernier jour, heure de Paris.</p>
         <div className="grid gap-4 sm:grid-cols-3">
           {input('quota', 'Nombre de cadeaux', { type: 'number', inputMode: 'numeric', min: Math.max(1, campaign.granted || 1), max: 100000 })}
-          {input('dailyEmailLimit', 'Codes par jour', { type: 'number', inputMode: 'numeric', min: 0, max: 5000 })}
+          {input('dailyEmailLimit', 'Cadeaux par jour', { type: 'number', inputMode: 'numeric', min: 0, max: 5000 })}
           {input('aiBudgetUsd', 'Plafond IA ($)', { type: 'number', inputMode: 'numeric', min: 0, max: 1000 })}
         </div>
-        <p className={help}>Chaque cadeau envoie deux e-mails (le code, puis la lecture), sur le même compte que vos confirmations de rendez-vous. La limite de codes par jour protège ces confirmations.</p>
+        <p className={help}>Chaque cadeau envoie un seul e-mail, avec son lien. Une personne connectée à son compte n’en reçoit aucun, mais compte aussi dans la limite du jour. La journée repart à 1 h (2 h en été).</p>
+        <div>
+          <label className={label} htmlFor={`campagne-${id}-emailProvider`}>Messagerie des cadeaux</label>
+          <select id={`campagne-${id}-emailProvider`} className={field} value={form.emailProvider || 'resend'} onChange={set('emailProvider')}>
+            <option value="resend">Resend, le même compte que les rendez-vous</option>
+            <option value="brevo" disabled={!brevoReady}>{brevoReady ? 'Brevo, réservé aux envois promotionnels' : 'Brevo, pas encore configuré'}</option>
+          </select>
+          <p className={help}>{form.emailProvider === 'brevo'
+            ? `Offre gratuite Brevo : ${EMAIL_PROVIDERS.brevo.free} e-mails par jour, partagés avec les nouvelles. Gardez la limite des cadeaux en dessous.`
+            : `Offre gratuite Resend : ${EMAIL_PROVIDERS.resend.free} e-mails par jour, partagés avec vos rendez-vous, paiements et commandes. Gardez une limite basse, 30 par exemple.`} Les rendez-vous restent toujours sur Resend.</p>
+        </div>
+        <div><label className={label} htmlFor={`campagne-${id}-quotaMessage`}>Message quand la journée est complète</label><textarea id={`campagne-${id}-quotaMessage`} className={field} rows={3} maxLength={300} placeholder={quotaMessage(form)} value={form.appearance.quotaMessage || ''} onChange={look('quotaMessage')} /><p className={help}>Laissé vide, le texte grisé s’affiche. L’heure de reprise est ajoutée automatiquement.</p></div>
         <div><label className={label} htmlFor={`campagne-${id}-message`}>Message dans l’enveloppe</label><textarea id={`campagne-${id}-message`} className={field} rows={13} maxLength={2000} value={form.message} onChange={set('message')} /><p className={help}>Une ligne vide sépare deux paragraphes. Le message reste caché jusqu’au premier jour.</p></div>
         <div className="grid gap-4 sm:grid-cols-3">
           {choice('palette', 'Décor', PALETTES)}
@@ -207,7 +221,7 @@ const ASK = {
   resume: () => ['Lever l’arrêt d’urgence ? Les tirages offerts repartent.', 'Oui, reprendre'],
 }
 
-function Campaign({ campaign, act, save }) {
+function Campaign({ campaign, act, save, brevoReady }) {
   const [asking, setAsking] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -241,7 +255,7 @@ function Campaign({ campaign, act, save }) {
       )}
       <Figures campaign={campaign} />
       <details className="mt-4 rounded-xl border border-gold/35 bg-white"><summary className={fold}>Liens à publier</summary><Links slug={campaign.slug} /></details>
-      <details className="mt-3 rounded-xl border border-gold/35 bg-white"><summary className={fold}>Modifier la campagne</summary><CampaignForm campaign={campaign} save={save} /></details>
+      <details className="mt-3 rounded-xl border border-gold/35 bg-white"><summary className={fold}>Modifier la campagne</summary><CampaignForm campaign={campaign} save={save} brevoReady={brevoReady} /></details>
     </section>
   )
 }
@@ -251,6 +265,7 @@ export default function CampaignsPanel({ session, demoMode = false }) {
   const [campaigns, setCampaigns] = useState(demoMode ? DEMO : null)
   const [failed, setFailed] = useState('')
   const [creating, setCreating] = useState(false)
+  const [brevoReady, setBrevoReady] = useState(false)
 
   const call = useCallback(async (body) => {
     const response = await fetch('/api/rdv-admin?action=campaigns', {
@@ -264,7 +279,7 @@ export default function CampaignsPanel({ session, demoMode = false }) {
   }, [token])
   const load = useCallback(async () => {
     if (demoMode || !token) return
-    try { setCampaigns((await call()).campaigns); setFailed('') } catch (error) { setFailed(error.message === 'pilotage_forbidden' ? 'hidden' : 'error') }
+    try { const next = await call(); setCampaigns(next.campaigns); setBrevoReady(next.brevoReady === true); setFailed('') } catch (error) { setFailed(error.message === 'pilotage_forbidden' ? 'hidden' : 'error') }
   }, [call, demoMode, token])
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
@@ -294,11 +309,11 @@ export default function CampaignsPanel({ session, demoMode = false }) {
       {demoMode && <p className="rounded-xl border border-dashed border-gold bg-cream px-4 py-3 font-georgia text-sm text-deep">Aperçu de la rubrique « Campagnes ». Chiffres fictifs, rien n’est enregistré.</p>}
       {failed && <p role="alert" className="font-georgia text-sm text-red-800">Les campagnes n’ont pas pu être lues. <button type="button" className="min-h-11 underline" onClick={load}>Réessayer</button></p>}
       {!campaigns && !failed && <p role="status" className="font-georgia text-sm text-mist">Chargement…</p>}
-      {(campaigns || []).map((campaign) => <Campaign key={campaign.id} campaign={campaign} act={act} save={save} />)}
+      {(campaigns || []).map((campaign) => <Campaign key={campaign.id} campaign={campaign} act={act} save={save} brevoReady={brevoReady} />)}
       {campaigns && !demoMode && (
         <details className="rounded-2xl border border-gold/35 bg-white/80" open={creating} onToggle={(event) => setCreating(event.currentTarget.open)}>
           <summary className={fold}>Créer une autre campagne</summary>
-          {creating && <CampaignForm campaign={EMPTY} save={save} onDone={() => setCreating(false)} />}
+          {creating && <CampaignForm campaign={EMPTY} save={save} brevoReady={brevoReady} onDone={() => setCreating(false)} />}
         </details>
       )}
     </div>

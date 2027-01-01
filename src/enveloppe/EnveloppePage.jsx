@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MARKETING_CONSENT_TEXT } from '../../lib/marketingConsentText.js'
-import { DEFAULT_APPEARANCE } from '../../lib/campaignOptions.js'
+import { DEFAULT_APPEARANCE, quotaMessage, reopenMessage } from '../../lib/campaignOptions.js'
 import { readChronosphereDraft, writeChronosphereDraft } from '../lib/chronosphereDraft.js'
+import { readAccount } from '../lib/accountSession.js'
 import Enveloppe from './Enveloppe.jsx'
 import Foret, { Lucioles } from './Foret.jsx'
 import { paletteStyle } from './palette.js'
-import { claimGift, countOnce, loadCampaign, memory, readArrival, remember, requestCode } from './api.js'
+import { claimGift, claimWithAccount, countOnce, loadCampaign, memory, readArrival, remember, requestLink } from './api.js'
 
 // Durée de l'ouverture, réglée sur les étapes d'enveloppe.css.
 const OPENING_MS = 4250
 // Animations réduites : la même ouverture en fondu, sans aucun déplacement.
 const CALM_MS = 2000
 const calm = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-// Un code vient de partir : la personne revient de ses e-mails, elle retrouve sa place.
-const CODE_MS = 20 * 60_000
-const awaitsCode = (saved = memory()) => Boolean(saved.email) && Date.now() - (saved.sentAt || 0) < CODE_MS
+// Un lien vient de partir : la personne qui revient sur la page retrouve sa place.
+const WAIT_MS = 20 * 60_000
+const awaitsLink = (saved = memory()) => Boolean(saved.email) && Date.now() - (saved.sentAt || 0) < WAIT_MS
 const day = (iso, back = 0) => new Date(Date.parse(iso) - back).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).replace(/^1 /, '1er ')
 const FALLBACK = 'Le service est momentanément indisponible. Réessayez dans quelques instants.'
 
@@ -28,18 +29,20 @@ function Message({ text }) {
   return <div className="env-message">{text.split(/\n{2,}/).map((p, i) => <p key={i} style={{ '--rang': i }}>{p}</p>)}</div>
 }
 
-// Adresse → code → cadeau. Chaque étape est refaite et décidée par le serveur.
-function Cadeau({ campaign, start, source, link, reload }) {
-  // Page rechargée pendant qu'on cherche le code dans ses e-mails : on y revient.
+// Adresse → e-mail avec un lien → cadeau. Une personne connectée à un compte vérifié passe
+// directement au cadeau. Chaque étape est refaite et décidée par le serveur.
+function Cadeau({ campaign, start, source, link, reload, demo }) {
+  // Page rechargée pendant qu'on cherche l'e-mail : on y revient.
   const [pendingEmail] = useState(() => {
     const saved = memory()
-    return !link && saved.slug === campaign.slug && awaitsCode(saved) ? saved.email : ''
+    return !link && saved.slug === campaign.slug && awaitsLink(saved) ? saved.email : ''
   })
-  const [step, setStep] = useState(link ? 'link' : pendingEmail ? 'code' : 'offer')
+  const [step, setStep] = useState(link ? 'link' : pendingEmail ? 'sent' : 'offer')
   const [email, setEmail] = useState(pendingEmail)
+  const [account, setAccount] = useState(null)
+  const [byAccount, setByAccount] = useState(false)
   const [optIn, setOptIn] = useState(false)
   const [website, setWebsite] = useState('')
-  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
@@ -50,49 +53,72 @@ function Cadeau({ campaign, start, source, link, reload }) {
   const go = (next) => { moved.current = true; setError(''); setInfo(''); setStep(next) }
   // À chaque étape, la lecture d'écran et le clavier repartent du titre.
   useEffect(() => { if (moved.current) titleRef.current?.focus() }, [step])
+  useEffect(() => {
+    if (link || demo) return undefined
+    let cancelled = false
+    readAccount().then((found) => { if (!cancelled) setAccount(found) })
+    return () => { cancelled = true }
+  }, [link, demo])
 
   async function run(action) {
     if (busy) return
     setBusy(true); setError(''); setInfo('')
     try { await action() } catch (failure) {
       setError(failure.text || FALLBACK)
-      if (failure.message === 'session_expired') reload()
+      // Journée complète ou dernier cadeau parti : la page relit la campagne et l'annonce.
+      if (['session_expired', 'daily_limit', 'full'].includes(failure.message)) reload()
+      if (failure.message === 'account_required') { setAccount(null); go('email'); setError(failure.text) }
       if (failure.message === 'link_expired' && campaign.state === 'open') { go('email'); setError(failure.text) }
     }
     setBusy(false)
   }
 
   const send = (again) => run(async () => {
-    await requestCode({ slug: campaign.slug, email, optIn, source, start, website })
+    await requestLink({ slug: campaign.slug, email, optIn, source, start, website })
     remember({ slug: campaign.slug, email: email.trim(), sentAt: Date.now() })
-    if (again) setInfo('Un nouveau code vient de partir. Seul le dernier reçu fonctionne.')
-    else go('code')
+    if (again) setInfo('Un nouvel e-mail vient de partir. Utilisez le plus récent.')
+    else go('sent')
   })
 
-  const open = () => run(async () => {
-    const result = await claimGift(link && step === 'link' ? { link } : { slug: campaign.slug, email, code })
+  function receive(result) {
     remember({ email: '', sentAt: 0 })
-    if (result.outcome === 'already_used') { go('used'); return }
-    // L'adresse est déjà connue : elle attend la personne dans le formulaire du tirage.
-    if (email) writeChronosphereDraft({ ...readChronosphereDraft(), deliveryEmail: email.trim().toLowerCase() })
     setUrl(result.url)
-    go('ready')
+    go(result.outcome === 'already_used' ? 'used' : 'ready')
+  }
+  const open = () => run(async () => {
+    const result = await claimGift({ link: link || 'demo', start })
+    if (email) writeChronosphereDraft({ ...readChronosphereDraft(), deliveryEmail: email.trim().toLowerCase() })
+    receive(result)
+  })
+  const openWithAccount = () => run(async () => {
+    const result = await claimWithAccount({ slug: campaign.slug, source, start, optIn }, account.token)
+    setByAccount(true)
+    receive(result)
   })
 
   const alert = error && <p className="env-erreur" role="alert">{error}</p>
+  const consent = (
+    <label className="env-case">
+      <input type="checkbox" checked={optIn} onChange={(event) => setOptIn(event.target.checked)} />
+      <span>{MARKETING_CONSENT_TEXT}<small>Facultatif. Votre cadeau ne dépend pas de ce choix.</small></span>
+    </label>
+  )
+  // Déjà un cadeau : le compte le retrouve même quand plus aucune enveloppe n'est disponible.
+  const mine = account && <button type="button" className="env-lien" disabled={busy} onClick={openWithAccount}>Retrouver le cadeau de mon compte</button>
+
   if (step === 'ready') return (
     <section className="env-cadeau">
       <h2 ref={titleRef} tabIndex={-1}>Votre tirage vous attend</h2>
       <p>Il est à vous. Choisissez vos trois nombres, prenez une respiration, et laissez venir votre question.</p>
       <a className="env-bouton" href={url}>Commencer mon tirage</a>
-      <p className="env-note">Pas maintenant ? Gardez l’e-mail que vous venez de recevoir : son bouton vous ramènera ici pendant six mois.</p>
+      <p className="env-note">{byAccount ? 'Pas maintenant ? Revenez sur cette page en étant connecté : votre cadeau vous attendra.' : 'Pas maintenant ? Gardez l’e-mail que vous venez de recevoir : son bouton vous ramènera ici pendant six mois.'}</p>
     </section>
   )
   if (step === 'used') return (
     <section className="env-cadeau">
       <h2 ref={titleRef} tabIndex={-1}>Votre tirage a déjà été fait</h2>
-      <p>Votre lecture vous a été envoyée par e-mail au moment du tirage. Pensez à regarder dans les courriers indésirables.</p>
-      <a className="env-bouton" href="/chronosphere">Découvrir ChronoSphère</a>
+      <p>Votre lecture vous attend, vous pouvez la relire quand vous le souhaitez.</p>
+      <a className="env-bouton" href={url || '/chronosphere'}>Revoir ma lecture</a>
     </section>
   )
   if (step === 'link') return (
@@ -100,55 +126,75 @@ function Cadeau({ campaign, start, source, link, reload }) {
       <h2 ref={titleRef} tabIndex={-1}>{campaign.giftTitle}</h2>
       <p>{campaign.giftDescription}</p>
       {alert}
-      <button type="button" className="env-bouton" disabled={busy} onClick={open}>{busy ? 'Un instant…' : 'Recevoir mon tirage'}</button>
+      <button type="button" className="env-bouton" disabled={busy} onClick={open}>{busy ? 'Un instant…' : 'Ouvrir mon cadeau'}</button>
+    </section>
+  )
+  if (step === 'sent') return (
+    <section className="env-cadeau">
+      <h2 ref={titleRef} tabIndex={-1}>Regardez vos e-mails</h2>
+      <p>Votre lien personnel arrive à <strong style={{ overflowWrap: 'anywhere' }}>{email.trim()}</strong>. Touchez « Ouvrir mon cadeau » dans cet e-mail. Regardez aussi dans les courriers indésirables.</p>
+      {info && <p className="env-info" role="status">{info}</p>}
+      {alert}
+      {demo && <button type="button" className="env-bouton" onClick={() => go('link')}>Démonstration : ouvrir le lien reçu</button>}
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: '0 22px' }}>
+        <button type="button" className="env-lien" disabled={busy} onClick={() => send(true)}>Renvoyer l’e-mail</button>
+        <button type="button" className="env-lien" disabled={busy} onClick={() => go('email')}>Changer d’adresse</button>
+      </p>
     </section>
   )
   if (campaign.state === 'full') return (
     <section className="env-cadeau">
       <h2>Tous les cadeaux ont trouvé leur destinataire</h2>
       <p>Merci d’avoir ouvert cette enveloppe. Si vous avez déjà reçu votre cadeau, le bouton de votre e-mail fonctionne toujours.</p>
+      {alert}
       <a className="env-bouton" href="/chronosphere">Découvrir ChronoSphère</a>
+      {mine}
+    </section>
+  )
+  if (campaign.todayFull) return (
+    <section className="env-cadeau">
+      <h2 ref={titleRef} tabIndex={-1}>Les enveloppes du jour sont parties</h2>
+      <p>{quotaMessage(campaign)}</p>
+      <p className="env-info">{reopenMessage(campaign)} Vous avez déjà reçu un lien ? Il fonctionne toujours.</p>
+      {alert}
+      <a className="env-bouton" href="/chronosphere">Découvrir ChronoSphère</a>
+      {mine}
     </section>
   )
   if (step === 'offer') return (
     <section className="env-cadeau">
       <h2>{campaign.giftTitle}</h2>
       <p>{campaign.giftDescription}</p>
-      <ul className="env-garanties"><li>Aucun paiement, aucune carte bancaire, aucun engagement.</li><li>{campaign.quota.toLocaleString('fr-FR')} tirages offerts, jusqu’au {day(campaign.endsAt, 1)} inclus.</li></ul>
-      <button type="button" className="env-bouton" onClick={() => go('email')}>Recevoir mon tirage</button>
+      <ul className="env-garanties">
+        <li>Aucun paiement, aucune carte bancaire, aucun engagement.</li>
+        <li>{campaign.quota.toLocaleString('fr-FR')} tirages offerts, jusqu’au {day(campaign.endsAt, 1)} inclus.</li>
+        <li>Un nombre limité d’enveloppes s’ouvre chaque jour.</li>
+      </ul>
+      {account ? (
+        <>
+          <p className="env-note">Vous êtes connecté avec <strong style={{ overflowWrap: 'anywhere' }}>{account.email}</strong> : aucun e-mail à attendre.</p>
+          {consent}
+          {alert}
+          <button type="button" className="env-bouton" disabled={busy} onClick={openWithAccount}>{busy ? 'Un instant…' : 'Recevoir mon tirage'}</button>
+          <button type="button" className="env-lien" disabled={busy} onClick={() => { setOptIn(false); go('email') }}>Utiliser une autre adresse</button>
+        </>
+      ) : (
+        <button type="button" className="env-bouton" onClick={() => go('email')}>Recevoir mon tirage</button>
+      )}
     </section>
   )
-  if (step === 'email') return (
+  return (
     <form className="env-cadeau" noValidate onSubmit={(event) => { event.preventDefault(); send(false) }}>
       <h2 ref={titleRef} tabIndex={-1}>À quelle adresse vous écrire ?</h2>
-      <p>Vous allez recevoir un code pour ouvrir votre cadeau. Un seul cadeau par personne.</p>
+      <p>Vous allez recevoir un seul e-mail, avec votre lien personnel pour ouvrir votre cadeau. Un seul cadeau par personne.</p>
       <label className="env-champ">Votre adresse e-mail
         <input type="email" name="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
       </label>
       <label className="env-piege" aria-hidden="true">Ne pas remplir<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></label>
-      <label className="env-case">
-        <input type="checkbox" checked={optIn} onChange={(event) => setOptIn(event.target.checked)} />
-        <span>{MARKETING_CONSENT_TEXT}<small>Facultatif. Votre cadeau ne dépend pas de ce choix.</small></span>
-      </label>
+      {consent}
       {alert}
-      <button type="submit" className="env-bouton" disabled={busy}>{busy ? 'Envoi…' : 'Recevoir mon code'}</button>
-      <p className="env-note">Votre adresse sert à vous envoyer ce code. Pour la règle d’un cadeau par personne, nous n’en gardons qu’une empreinte illisible. <a href="/confidentialite" target="_blank" rel="noopener">Confidentialité</a></p>
-    </form>
-  )
-  return (
-    <form className="env-cadeau" noValidate onSubmit={(event) => { event.preventDefault(); open() }}>
-      <h2 ref={titleRef} tabIndex={-1}>Votre code est parti</h2>
-      <p>Il arrive à <strong style={{ overflowWrap: 'anywhere' }}>{email.trim()}</strong>. Regardez aussi dans les courriers indésirables.</p>
-      <label className="env-champ">Le code à 6 chiffres
-        <input className="env-code" type="text" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required value={code} onChange={(event) => setCode(event.target.value.replace(/[^\d ]/g, ''))} />
-      </label>
-      {info && <p className="env-info" role="status">{info}</p>}
-      {alert}
-      <button type="submit" className="env-bouton" disabled={busy}>{busy ? 'Vérification…' : 'Ouvrir mon cadeau'}</button>
-      <p style={{ display: 'flex', flexWrap: 'wrap', gap: '0 22px' }}>
-        <button type="button" className="env-lien" disabled={busy} onClick={() => send(true)}>Renvoyer un code</button>
-        <button type="button" className="env-lien" disabled={busy} onClick={() => { setCode(''); go('email') }}>Changer d’adresse</button>
-      </p>
+      <button type="submit" className="env-bouton" disabled={busy}>{busy ? 'Envoi…' : 'Recevoir mon lien'}</button>
+      <p className="env-note">Votre adresse sert à vous envoyer ce lien. Pour la règle d’un cadeau par personne, nous n’en gardons qu’une empreinte illisible. <a href="/confidentialite" target="_blank" rel="noopener">Confidentialité</a></p>
     </form>
   )
 }
@@ -158,7 +204,7 @@ export default function EnveloppePage() {
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
   // L'ouverture se joue à chaque visite, sauf si l'on vient chercher son cadeau.
-  const [stage, setStage] = useState(() => (arrival.link || awaitsCode() ? 'open' : 'sealed'))
+  const [stage, setStage] = useState(() => (arrival.link || awaitsLink() ? 'open' : 'sealed'))
   const titleRef = useRef(null)
   const byHand = useRef(false)
   // Vrai seulement après une ouverture animée : la lumière se retire alors sur la lettre.
@@ -199,14 +245,14 @@ export default function EnveloppePage() {
     <div className="env-page" data-env-scene="" style={paletteStyle(look.palette)}>
       <Foret palette={look.palette} level={look.particles} stage={showLetter ? 'open' : stage === 'opening' ? 'opening' : 'sealed'} />
       <header className="env-entete"><a href="/" aria-label="MediumIA, accueil"><span className="env-symbole" aria-hidden="true" />MediumIA</a></header>
-      {data?.demo && <p className="env-demo">Démonstration : rien n’est envoyé ni attribué. Le code est 123 456.</p>}
+      {data?.demo && <p className="env-demo">Démonstration : rien n’est envoyé ni attribué.</p>}
       <main className="env-scene-page">
         {showLetter ? (
           <article className="env-lettre">
             <span className="env-symbole" aria-hidden="true" />
             <h1 ref={titleRef} tabIndex={-1}>{campaign.name}</h1>
             {readable && !arrival.link && <Message text={campaign.message} />}
-            <Cadeau campaign={campaign} start={data.start} source={arrival.source} link={arrival.link} reload={load} />
+            <Cadeau campaign={campaign} start={data.start} source={arrival.source} link={arrival.link} reload={load} demo={Boolean(data.demo)} />
           </article>
         ) : (
           <>

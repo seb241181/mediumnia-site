@@ -217,7 +217,8 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
 
       <Section title="Données collectées : campagnes et tirages offerts">
         <p>
-          Pour recevoir un tirage offert, vous indiquez une adresse e-mail. Elle sert à vous envoyer un code, puis votre lecture.
+          Pour recevoir un tirage offert, vous indiquez une adresse e-mail, à laquelle nous envoyons votre lien personnel, ou vous utilisez
+          l’adresse confirmée de votre compte. Votre lecture s’affiche à l’écran.
           Pour respecter la règle d’un cadeau par personne, nous gardons une empreinte illisible de cette adresse, pas l’adresse elle-même.
           Les demandes sans suite sont effacées à la fin de la campagne.
         </p>
@@ -298,6 +299,7 @@ export function PolitiqueConfidentialite({ onBack, onNavigate }) {
           <li>Vercel Inc. : hébergement du site et des fonctions serveur</li>
           <li>Supabase : base de données et authentification</li>
           <li>Resend : emails transactionnels</li>
+          <li>Brevo : envois promotionnels, cadeaux de campagne et actualités (Resend peut aussi les envoyer)</li>
           <li>Google (Google Calendar) : synchronisation des rendez-vous</li>
           <li>RepU : affichage des avis Google sur les pages publiques concernées</li>
           <li>Anthropic : intelligence artificielle (certaines fonctions)</li>

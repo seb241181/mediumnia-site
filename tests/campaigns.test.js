@@ -7,7 +7,7 @@ process.env.SUPABASE_URL = 'https://fake.supabase.test'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role'
 process.env.RDV_RATE_LIMIT_SECRET = 'ab'.repeat(32)
 
-const { START_MAX_MS, START_MIN_MS, buildGiftCodeEmail, canonicalEmail, handleCampaigns, isDisposable } = await import('../lib/campaigns.js')
+const { CLICK_MIN_MS, START_MAX_MS, START_MIN_MS, buildGiftLinkEmail, canonicalEmail, handleCampaigns, isDisposable } = await import('../lib/campaigns.js')
 const { aiCost, isCampaignGift, reserveCampaignAi, settleCampaignAi, UNKNOWN_CALL_MICROUSD } = await import('../lib/campaignAi.js')
 const { summarizeChronosphereIncome } = await import('../lib/chronosphereFinance.js')
 const { MARKETING_CONSENT_SHA256 } = await import('../lib/marketingConsent.js')
@@ -31,25 +31,27 @@ globalThis.fetch = async (input, init = {}) => {
 }
 const reset = (extra = {}) => {
   calls = []
-  rpc = { consume_api_rate_limit: { allowed: true }, mediumia_campaign_current: CAMPAIGN, mediumia_campaign_request_code: { ok: true, id: 'demande-1' }, mediumia_campaign_claim: { ok: true, outcome: 'granted', optinEmail: null }, record_mediumia_marketing_consent: { ok: true }, ...extra }
+  rpc = { consume_api_rate_limit: { allowed: true }, mediumia_campaign_current: CAMPAIGN, mediumia_campaign_request_code: { ok: true, id: 'demande-1', provider: 'resend' }, mediumia_campaign_claim: { ok: true, outcome: 'granted', optinEmail: null }, mediumia_campaign_claim_account: { ok: true, outcome: 'granted' }, record_mediumia_marketing_consent: { ok: true }, ...extra }
 }
 const called = (name) => calls.filter((c) => c.name === name)
 
 const NOW = Date.parse('2027-01-02T10:00:00Z')
-async function api(action, { method = action === 'current' || action === 'banner' ? 'GET' : 'POST', body, query = {}, now = NOW, send = async () => ({ status: 'sent' }), agent = 'Mozilla/5.0 (iPhone)' } = {}) {
+async function api(action, { method = action === 'current' || action === 'banner' ? 'GET' : 'POST', body, query = {}, now = NOW, send = async () => ({ status: 'sent' }), brevo = false, agent = 'Mozilla/5.0 (iPhone)', authorization } = {}) {
   const headers = {}
   let out = null
   const res = { statusCode: 200, setHeader: (k, v) => { headers[k] = v }, status(code) { res.statusCode = code; return res }, json(data) { out = data; return res }, end() { return res } }
-  await handleCampaigns({ method, query, body, headers: { 'x-forwarded-for': '203.0.113.9', 'user-agent': agent } }, res, action, { now, send })
+  await handleCampaigns({ method, query, body, headers: { 'x-forwarded-for': '203.0.113.9', 'user-agent': agent, ...(authorization ? { authorization } : {}) } }, res, action, { now, send, brevo })
   return { status: res.statusCode, data: out, headers }
 }
 const start = async (at = NOW - 60_000) => (await api('current', { now: at })).data.start
+// Lien reçu par e-mail : la page ouverte, puis le bouton touché.
+const linkFor = (email) => `${CAMPAIGN.slug}.${Buffer.from(sha(email), 'hex').toString('base64url')}.${'a'.repeat(32)}`
 
 test('la page reçoit la campagne, sans rien révéler de la base', async () => {
   reset({ mediumia_campaign_current: { ...CAMPAIGN, granted_count: 299, status: 'active', aiBudget: 1 } })
   const { status, data } = await api('current')
   assert.equal(status, 200)
-  assert.deepEqual(Object.keys(data.campaign).sort(), ['appearance', 'endsAt', 'giftDescription', 'giftTitle', 'message', 'name', 'quota', 'slug', 'startsAt', 'state'])
+  assert.deepEqual(Object.keys(data.campaign).sort(), ['appearance', 'endsAt', 'giftDescription', 'giftTitle', 'message', 'name', 'quota', 'reopensAt', 'slug', 'startsAt', 'state', 'todayFull'])
   assert.doesNotMatch(JSON.stringify(data), /299|11111111|service-role|abababab/)
 })
 
@@ -79,7 +81,7 @@ test('sans configuration : rien ne s’ouvre, rien ne s’appelle', async () => 
   process.env.RDV_RATE_LIMIT_SECRET = secret
 })
 
-test('code : l’adresse n’est transmise qu’en empreinte, et le code n’est jamais stocké', async () => {
+test('lien : un seul e-mail, l’adresse n’est transmise qu’en empreinte', async () => {
   reset()
   const sent = []
   const token = await start()
@@ -94,11 +96,13 @@ test('code : l’adresse n’est transmise qu’en empreinte, et le code n’est
   // « true » en texte n'est pas une case cochée.
   assert.equal(request.body.p_optin_email, null)
   assert.doesNotMatch(JSON.stringify(calls), /gmail|203\.0\.113/i)
-  const code = /(\d{3}) (\d{3})/.exec(sent[0].subject).slice(1).join('')
-  assert.doesNotMatch(JSON.stringify(calls), new RegExp(`"${code}"`))
+  // Plus de code à recopier : l'e-mail ne porte qu'un lien, la base reçoit une valeur au hasard.
+  assert.doesNotMatch(sent[0].subject + sent[0].text, /\b\d{3} ?\d{3}\b/)
+  assert.match(request.body.p_code_hash, /^[0-9a-f]{64}$/)
+  assert.equal(request.body.p_brevo, false)
   const link = /#cadeau=(\S+)/.exec(sent[0].text)[1]
   assert.equal(request.body.p_link_hash, sha(link))
-  assert.deepEqual(Object.keys(request.body).sort(), ['p_campaign_id', 'p_code_hash', 'p_contact_hash', 'p_email_hash', 'p_link_hash', 'p_optin_email', 'p_source'])
+  assert.deepEqual(Object.keys(request.body).sort(), ['p_brevo', 'p_campaign_id', 'p_code_hash', 'p_contact_hash', 'p_email_hash', 'p_link_hash', 'p_optin_email', 'p_source'])
 })
 
 test('accord aux actualités : facultatif, transmis seulement si la case est cochée', async () => {
@@ -190,15 +194,16 @@ test('cadeau : même jeton à chaque retour, jamais transmis à la base, jamais 
   assert.ok(!JSON.stringify(calls).includes(token))
   const other = await api('claim', { body: { ...body, email: 'max@example.org' } })
   assert.notEqual(other.data.url, first.data.url)
+  // Tirage déjà fait : le même lien reste la porte pour relire la lecture.
   reset({ mediumia_campaign_claim: { ok: true, outcome: 'already_used' } })
-  assert.deepEqual((await api('claim', { body })).data, { outcome: 'already_used' })
+  assert.deepEqual((await api('claim', { body })).data, { outcome: 'already_used', url: first.data.url })
 })
 
 test('lien reçu par e-mail : un lien trafiqué n’atteint pas la base', async () => {
   reset()
   const emailHash = sha('lea@example.org')
   const link = `${CAMPAIGN.slug}.${Buffer.from(emailHash, 'hex').toString('base64url')}.${'a'.repeat(32)}`
-  const ok = await api('claim', { body: { link } })
+  const ok = await api('claim', { body: { link, start: await start() } })
   assert.equal(ok.data.outcome, 'granted')
   assert.deepEqual([called('mediumia_campaign_claim')[0].body.p_link_hash, called('mediumia_campaign_claim')[0].body.p_code_hash], [sha(link), null])
   calls = []
@@ -223,11 +228,113 @@ test('méthodes et actions inconnues refusées', async () => {
   assert.equal((await api('stats', { method: 'GET' })).status, 404)
 })
 
-test('e-mail du code : clair, sans tiret long, contenu protégé', () => {
-  const mail = buildGiftCodeEmail({ campaign: { ...CAMPAIGN, name: 'Fête <script>' }, code: '048213', link: 'https://mediumia.fr/enveloppe#cadeau=a.b.c' })
-  assert.match(mail.subject, /048 213/)
-  for (const part of [mail.html, mail.text]) { assert.match(part, /048 213/); assert.match(part, /#cadeau=a\.b\.c/); assert.doesNotMatch(part, /[—–]/) }
+test('e-mail du lien : clair, sans tiret long, contenu protégé, une seule action', () => {
+  const mail = buildGiftLinkEmail({ campaign: { ...CAMPAIGN, name: 'Fête <script>' }, link: 'https://mediumia.fr/enveloppe#cadeau=a.b.c' })
+  assert.match(mail.subject, /cadeau vous attend/)
+  for (const part of [mail.html, mail.text]) { assert.match(part, /#cadeau=a\.b\.c/); assert.match(part, /ne le transférez pas/); assert.match(part, /avant le 7 janvier inclus/); assert.doesNotMatch(part, /[—–]/) }
+  assert.equal(mail.html.match(/<a /g).length, 1)
   assert.doesNotMatch(mail.html, /<script>|<img/)
+})
+
+test('robots des messageries : ouvrir la page ou envoyer le lien sans navigateur ne consomme rien', async () => {
+  reset()
+  const link = linkFor('lea@example.org')
+  const page = await start()
+  for (const [options, body, error] of [
+    [{ agent: 'Mozilla/5.0 (compatible; SafeLinks-Scanner/1.0)' }, { link, start: page }, 'open_in_browser'],
+    [{ agent: 'python-requests/2.31' }, { link, start: page }, 'open_in_browser'],
+    [{ agent: '' }, { link, start: page }, 'open_in_browser'],
+    [{}, { link }, 'link_stale'],
+    [{}, { link, start: 'forge' }, 'link_stale'],
+    [{ now: NOW + START_MAX_MS + 1 }, { link, start: page }, 'link_stale'],
+    [{ now: NOW - 60_000 + CLICK_MIN_MS - 1 }, { link, start: page }, 'too_fast'],
+  ]) assert.equal((await api('claim', { ...options, body })).data.error, error, error)
+  assert.equal(called('mediumia_campaign_claim').length, 0)
+  // Ouvrir le lien n'est qu'une lecture : rien n'est attribué sans le POST de la page.
+  assert.equal((await api('claim', { method: 'GET', query: { link } })).status, 405)
+  // Un vrai téléphone, même de marque « CUBOT ».
+  assert.equal((await api('claim', { agent: 'Mozilla/5.0 (Linux; Android 13; CUBOT P80) Chrome/130', body: { link, start: page } })).data.outcome, 'granted')
+})
+
+test('messagerie : la base choisit, le serveur dit seulement si Brevo est prêt', async () => {
+  const body = async () => ({ slug: CAMPAIGN.slug, email: 'lea@example.org', start: await start() })
+  for (const [brevo, provider] of [[true, 'brevo'], [false, 'resend']]) {
+    reset({ mediumia_campaign_request_code: { ok: true, id: 'demande-1', provider } })
+    const used = []
+    await api('code', { brevo, body: await body(), send: async (mail, via) => { used.push(via); return { status: 'sent' } } })
+    assert.equal(called('mediumia_campaign_request_code')[0].body.p_brevo, brevo)
+    assert.deepEqual(used, [provider])
+  }
+  // Quota de la messagerie atteint : message clair, demande retirée.
+  reset()
+  const refused = await api('code', { body: await body(), send: async () => ({ status: 'error', httpStatus: 402, quotaReached: true }) })
+  assert.deepEqual([refused.status, refused.data.error], [429, 'mail_quota'])
+  assert.equal(called('mediumia_campaign_codes')[0]?.method, 'DELETE')
+})
+
+test('journée complète : message réglable, heure de reprise, dernier jour sans fausse promesse', async () => {
+  const ask = async (campaign, now = NOW) => {
+    reset({ mediumia_campaign_current: campaign, mediumia_campaign_request_code: { ok: false, reason: 'daily_limit' } })
+    return api('code', { now, body: { slug: CAMPAIGN.slug, email: 'lea@example.org', start: await start(now - 60_000) } })
+  }
+  const plain = await ask(CAMPAIGN)
+  assert.equal(plain.data.reopensAt, '2027-01-03T00:00:00.000Z')
+  assert.match(plain.data.message, /^L’Enveloppe des Possibles rencontre un très beau succès/)
+  assert.match(plain.data.message, /demain à partir de 1 h/)
+  assert.match(plain.data.message, /liens déjà reçus fonctionnent toujours/)
+  const custom = await ask({ ...CAMPAIGN, appearance: { quotaMessage: 'Quel succès ! Revenez bientôt.' } })
+  assert.match(custom.data.message, /^Quel succès ! Revenez bientôt\. De nouvelles enveloppes/)
+  const last = await ask(CAMPAIGN, Date.parse('2027-01-07T15:00:00Z'))
+  assert.equal(last.data.reopensAt, null)
+  assert.match(last.data.message, /dernière journée/)
+  assert.doesNotMatch(last.data.message, /demain/)
+})
+
+test('compte vérifié : adresse prise à la session, mêmes contrôles, aucun e-mail', async () => {
+  const auth = (user) => { rpc.user = user }
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input?.url || input))
+    if (url.pathname !== '/auth/v1/user') return realFetch(input, init)
+    return rpc.user ? Response.json(rpc.user) : Response.json({ code: 401, msg: 'jeton refusé' }, { status: 401 })
+  }
+  try {
+    const verified = { id: '22222222-2222-4222-8222-222222222222', email: 'Lea.Essai@gmail.com', email_confirmed_at: '2026-12-01T00:00:00Z' }
+    const claim = async (options = {}, extra = {}) => api('account', { authorization: 'Bearer jeton', ...options, body: { slug: CAMPAIGN.slug, source: 'facebook', start: await start(), email: 'pirate@example.org', ...extra } })
+    const never = async () => assert.fail('aucun e-mail')
+
+    reset(); auth(verified)
+    const granted = await claim({ send: never })
+    assert.match(granted.data.url, /^\/chronosphere#resume=/)
+    const [request] = called('mediumia_campaign_claim_account')
+    assert.equal(request.body.p_email_hash, sha('leaessai@gmail.com'))
+    assert.equal(request.body.p_contact_hash, sha('lea.essai@gmail.com'))
+    assert.doesNotMatch(JSON.stringify(calls), /pirate|gmail|jeton"/)
+    // Le même jeton que par e-mail : une personne, un seul cadeau.
+    const byLink = await api('claim', { body: { link: linkFor('leaessai@gmail.com'), start: await start() } })
+    assert.equal(byLink.data.url, granted.data.url)
+    assert.equal(called('record_mediumia_marketing_consent').length, 0)
+    reset(); auth(verified)
+    await claim({}, { optIn: true })
+    assert.equal(called('record_mediumia_marketing_consent')[0].body.p_email, 'lea.essai@gmail.com')
+
+    for (const [user, error] of [[null, 'account_required'], [{ ...verified, email_confirmed_at: null }, 'account_required'], [{ ...verified, email: 'x@yopmail.com' }, 'disposable_email']]) {
+      reset(); auth(user)
+      assert.equal((await claim()).data.error, error)
+      assert.equal(called('mediumia_campaign_claim_account').length, 0)
+    }
+    reset(); auth(verified)
+    assert.equal((await claim({ authorization: undefined })).data.error, 'account_required')
+    assert.equal((await claim({ agent: 'Googlebot/2.1' })).data.error, 'open_in_browser')
+    assert.equal((await claim({}, { start: 'forge' })).data.error, 'session_expired')
+    rpc.consume_api_rate_limit = { allowed: false }
+    assert.equal((await claim()).data.error, 'rate_limited')
+    assert.equal(called('mediumia_campaign_claim_account').length, 0)
+    for (const reason of ['paused', 'full', 'ended', 'daily_limit']) {
+      reset({ mediumia_campaign_claim_account: { ok: false, reason } }); auth(verified)
+      assert.equal((await claim()).data.error, reason)
+    }
+  } finally { globalThis.fetch = realFetch }
 })
 
 test('coût IA : au jeton près, et au maximum quand le décompte manque', () => {

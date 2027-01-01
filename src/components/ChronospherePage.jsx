@@ -459,8 +459,16 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
           return
         }
         if (resume.kind === 'exhausted') {
-          setCreditState(resume)
+          const { savedReading, ...credits } = resume
+          setCreditState(credits)
           if (resume.creditsTotal === 1 && previousPack && previousPack !== packToken) { try { localStorage.setItem(PACK_TOKEN_KEY, previousPack) } catch {} }
+          // Tirage offert par une campagne : la lecture enregistrée se rouvre ici.
+          if (savedReading) {
+            setResult({ ...savedReading, creditsRemaining: 0, delivery: { email: 'none' } })
+            setResumeMessage('Voici la lecture de votre tirage offert.')
+            return
+          }
+          if (resume.campaignGift) { setResumeMessage('Votre tirage offert a déjà été utilisé. Retrouvez votre lecture dans votre espace MediumIA.'); return }
           setResumeMessage(resume.creditsTotal === 1 ? 'Votre tirage offert a déjà été utilisé. Votre lecture vous a été envoyée par e-mail.' : 'Ce pack a déjà été entièrement utilisé.')
           return
         }
@@ -521,13 +529,16 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
     return () => { cancelled = true }
   }, [])
 
+  // Tirage offert par une campagne : ni adresse à saisir, ni e-mail de lecture.
+  const campaignGift = creditState?.campaignGift === true
+
   function validateForm() {
     if (!fullName.trim() || fullName.trim().length < 2) return 'Indiquez votre prénom et votre nom.'
     if (!birthDate) return 'Indiquez votre date de naissance.'
     if (!birthTime && !birthTimeUnknown) return 'Indiquez votre heure exacte de naissance, ou cochez « Je ne connais pas mon heure ».'
     if (!birthPlace.trim() || birthPlace.trim().length < 2) return 'Indiquez votre lieu de naissance (ville et pays).'
     const normalizedEmail = deliveryEmail.trim().toLowerCase()
-    if (!normalizedEmail || normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (!campaignGift && (!normalizedEmail || normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail))) {
       return 'Indiquez une adresse e-mail valide.'
     }
     const ids = numbers.map((v) => Number.parseInt(v, 10))
@@ -559,7 +570,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
     const ids = numbers.map((v) => Number.parseInt(v, 10))
     return {
       ...(legacy ? { drawToken: token } : { packToken: token }),
-      deliveryEmail: deliveryEmail.trim().toLowerCase(),
+      ...(campaignGift ? {} : { deliveryEmail: deliveryEmail.trim().toLowerCase() }),
       theme: theme === 'autre' ? customTheme.trim() : theme,
       numbers: ids,
       profile: {
@@ -592,9 +603,10 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
       setResult(data)
       setResultToken({ token, legacy })
       if (Number.isInteger(data.creditsRemaining)) {
-        setCreditState({ creditsRemaining: data.creditsRemaining, creditsTotal: data.creditsTotal || 3, status: data.creditsRemaining ? 'active' : 'exhausted' })
+        setCreditState({ creditsRemaining: data.creditsRemaining, creditsTotal: data.creditsTotal || 3, status: data.creditsRemaining ? 'active' : 'exhausted', ...(campaignGift ? { campaignGift } : {}) })
       }
-      if (data.delivery?.email === 'sent') {
+      // « none » : tirage offert par une campagne, la lecture reste à l'écran sans e-mail.
+      if (data.delivery?.email === 'sent' || data.delivery?.email === 'none') {
         clearPendingPayment()
         if (legacy) {
           setLegacyDrawToken(null)
@@ -949,7 +961,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               <li>✦ Trois leviers pour éclairer vos prochains choix</li>
             </ul>
             <p className="mt-4 border-t border-gold/20 pt-3 font-georgia text-xs leading-relaxed text-mist">
-              Lecture affichée à l'écran après paiement, avec une copie envoyée par e-mail. Cette interprétation symbolique reste ouverte à vos décisions.
+              {campaignGift ? 'Lecture affichée à l’écran. Cette interprétation symbolique reste ouverte à vos décisions.' : 'Lecture affichée à l’écran après paiement, avec une copie envoyée par e-mail. Cette interprétation symbolique reste ouverte à vos décisions.'}
             </p>
           </div>
 
@@ -1187,6 +1199,9 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               ))}
             </div>
 
+            {campaignGift ? (
+              <p className="mb-7 rounded-xl border border-gold/35 bg-gold/[.08] px-4 py-3 font-georgia text-sm text-deep">Votre lecture s’affiche ici même. Vous pourrez la relire avec le lien de votre enveloppe, ou dans votre espace MediumIA.</p>
+            ) : (
             <label className="mb-7 block">
               <span className="mb-2 block font-georgia text-[13px] uppercase tracking-[0.14em] text-gold">Où recevoir votre lecture</span>
               <input
@@ -1204,6 +1219,7 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
               />
               <span className="mt-2 block font-georgia text-xs text-mist">Votre lecture s’affiche à l’écran et une copie complète vous est envoyée à cette adresse.</span>
             </label>
+            )}
 
             {!result && !showPayment && !pendingPayment && !legacyPendingPayment && !hasToken && (
               <fieldset ref={offersRef} className="mb-6 scroll-mt-28">
@@ -1450,6 +1466,12 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                 </p>
               )}
 
+              {result.delivery?.email === 'none' && (
+                <p className="chrono-no-print rounded-xl border border-gold/35 bg-gold/[.08] px-4 py-3 text-center font-georgia text-sm text-deep">
+                  Cette lecture reste à vous : relisez-la avec le lien de votre enveloppe ou dans votre espace MediumIA, ou enregistrez-la en PDF ci-dessous.
+                </p>
+              )}
+
               {result.delivery?.email === 'error' && (
                 <div className="rounded-xl border border-gold/35 bg-gold/[.08] px-4 py-4 text-center">
                   <p className="font-georgia text-sm text-deep">Votre ligne de temps est bien créée. L’envoi par e-mail n’a pas pu être confirmé. Vous pouvez réessayer l’envoi sans repayer.</p>
@@ -1660,8 +1682,13 @@ export default function ChronospherePage({ onBack, onNavigate, onOpenOracle, onO
                       <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
                         <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Profil</span>
                         <strong className="mt-1 block text-deep">{esc(result.profile.fullName)}</strong>
-                        <span>Naissance le {fullDate(result.profile.birthDate)}{result.profile.birthTime ? ` à ${result.profile.birthTime}` : ', heure inconnue'}</span>
-                        <span className="block">{esc(result.sky.resolvedBirthPlace)}</span>
+                        {/* Relecture par le lien d'une enveloppe : la naissance n'est pas renvoyée. */}
+                        {result.profile.birthDate && (
+                          <>
+                            <span>Naissance le {fullDate(result.profile.birthDate)}{result.profile.birthTime ? ` à ${result.profile.birthTime}` : ', heure inconnue'}</span>
+                            <span className="block">{esc(result.sky.resolvedBirthPlace)}</span>
+                          </>
+                        )}
                       </div>
                       <div className="rounded-2xl border border-gold/20 bg-white/70 p-4">
                         <span className="block text-[10px] uppercase tracking-[0.14em] text-gold">Calcul</span>

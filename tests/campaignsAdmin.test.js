@@ -121,6 +121,12 @@ test('page de l’enveloppe : seule, légère, sans traceur, calme si les animat
   assert.doesNotMatch(files, /https?:\/\/(?!mediumia\.fr)/)
   assert.doesNotMatch(files, /process\.env|SERVICE_ROLE|localStorage/)
   assert.match(files, /useState\(false\)[\s\S]*checked=\{optIn\}/)
+  // Compte déjà connecté : la session est seulement lue, et la bibliothèque n'est chargée
+  // que si elle existe. Rien n'est écrit sur l'appareil.
+  const session = read('src/lib/accountSession.js')
+  assert.doesNotMatch(session, /setItem|removeItem|document\.cookie|https?:/)
+  assert.match(session, /if \(!stored\) return null\n\s*const \{ supabase \} = await import\('\.\/supabase\.js'\)/)
+  assert.doesNotMatch(files, /from '\.\.\/lib\/supabase\.js'/)
   assert.match(files, /hostname\.endsWith\('\.vercel\.app'\)/)
   const css = read('src/enveloppe/enveloppe.css')
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important/)
@@ -129,7 +135,7 @@ test('page de l’enveloppe : seule, légère, sans traceur, calme si les animat
 
 test('page de l’enveloppe : l’ouverture se joue à chaque visite, sauf pour qui vient chercher son cadeau', () => {
   const page = read('src/enveloppe/EnveloppePage.jsx')
-  assert.match(page, /useState\(\(\) => \(arrival\.link \|\| awaitsCode\(\) \? 'open' : 'sealed'\)\)/)
+  assert.match(page, /useState\(\(\) => \(arrival\.link \|\| awaitsLink\(\) \? 'open' : 'sealed'\)\)/)
   assert.doesNotMatch(page, /opened/)
   assert.match(page, /if \(stage === 'opening'\) reveal\(\)/)
   // Animations réduites : une ouverture aussi, en fondus seulement.

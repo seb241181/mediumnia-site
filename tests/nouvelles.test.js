@@ -11,7 +11,7 @@ const ENV = { VERCEL_ENV: 'production', BOOKING_NOTIFICATION_EMAIL: 'proprietair
 const hash = (value) => createHash('sha256').update(value).digest('hex')
 const tokenFor = (email) => `jeton-${email}`
 
-function fakeDb({ queue = [], start = 'started' } = {}) {
+function fakeDb({ queue = [], start = 'started', provider = 'resend' } = {}) {
   const status = new Map(queue.map((email) => [email, 'queued']))
   const calls = []
   return {
@@ -22,12 +22,16 @@ function fakeDb({ queue = [], start = 'started' } = {}) {
       if (name === 'mediumia_newsletter_claim') {
         const picked = [...status].filter(([, s]) => s === 'queued').slice(0, args.p_limit).map(([email]) => email)
         picked.forEach((email) => status.set(email, 'sending'))
-        return { data: picked.map((email) => ({ email, unsubscribe_hash: hash(email === 'autre-cle@exemple.fr' ? 'x' : tokenFor(email)) })) }
+        return { data: picked.map((email) => ({ email, unsubscribe_hash: hash(email === 'autre-cle@exemple.fr' ? 'x' : tokenFor(email)), provider })) }
       }
-      status.set(args.p_email, args.p_status === 'retry' ? 'queued' : args.p_status)
+      status.set(args.p_email, ['retry', 'release'].includes(args.p_status) ? 'queued' : args.p_status)
       return { data: true }
     },
     from(table) {
+      if (table === 'mediumia_email_settings') return {
+        select: () => ({ maybeSingle: async () => ({ data: { newsletter_provider: provider, newsletter_daily_limit: 50 } }) }),
+        upsert: async (row) => { calls.push(['settings', row]); return {} },
+      }
       if (table === 'mediumia_newsletters') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { subject: 'Une nouvelle', message: 'Un message assez long', button_label: 'Oui', button_path: '/ateliers' } }) }) }) }
       return { select: () => ({ eq: async () => ({ data: [...status.values()].map((s) => ({ status: s })) }) }) }
     },
@@ -65,6 +69,30 @@ test('l’essai part uniquement chez Sébastien', async () => {
   assert.deepEqual(sent.map((m) => m.to), ['proprietaire@exemple.fr'])
   assert.match(sent[0].subject, /^\[Essai\]/)
   assert.equal(db.calls.length, 0)
+})
+
+test('messagerie des nouvelles : celle choisie par la base, arrêt net quand son quota est atteint', async () => {
+  const db = fakeDb({ queue: ['a@exemple.fr', 'b@exemple.fr', 'c@exemple.fr'], provider: 'brevo' }), used = []
+  const result = await handleNewsletterAdmin({ db, userId: 'u', method: 'POST', input: { op: 'continue', id: ID } }, {
+    env: ENV, tokenFor, pause: async () => {},
+    send: async (mail, provider) => { used.push([mail.to, provider]); return used.length === 2 ? { status: 'error', quotaReached: true } : { status: 'sent' } },
+  })
+  assert.deepEqual(used, [['a@exemple.fr', 'brevo'], ['b@exemple.fr', 'brevo']])
+  assert.equal(result.body.paused, true)
+  assert.deepEqual([...db.status.values()], ['sent', 'queued', 'queued'])
+  assert.deepEqual(db.calls.filter(([name]) => name === 'mediumia_newsletter_finish').map(([, args]) => args.p_status), ['sent', 'release', 'release'])
+})
+
+test('réglages d’envoi : valeurs fermées, Brevo refusé sans sa clé', async () => {
+  const db = fakeDb(), sent = []
+  const env = { ...ENV, BREVO_API_KEY: '', BREVO_FROM_EMAIL: '' }
+  for (const [input, error] of [[{ provider: 'autre', dailyLimit: 10 }, 'provider_invalid'], [{ provider: 'resend', dailyLimit: -1 }, 'daily_limit_invalid'], [{ provider: 'resend', dailyLimit: '1e3' }, 'daily_limit_invalid'], [{ provider: 'brevo', dailyLimit: 100 }, 'brevo_not_configured']]) {
+    assert.equal((await admin(db, { op: 'settings', ...input }, sent, env)).body.error, error)
+  }
+  assert.equal(db.calls.length, 0)
+  const ready = { ...env, BREVO_API_KEY: 'cle-fictive', BREVO_FROM_EMAIL: 'MediumIA <bonjour@exemple.fr>' }
+  assert.deepEqual((await admin(db, { op: 'settings', provider: 'brevo', dailyLimit: '200' }, sent, ready)).body.settings, { provider: 'brevo', dailyLimit: 200 })
+  assert.deepEqual([db.calls[0][1].newsletter_provider, db.calls[0][1].newsletter_daily_limit], ['brevo', 200])
 })
 
 test('le message est échappé et le bouton reste sur le site', () => {
